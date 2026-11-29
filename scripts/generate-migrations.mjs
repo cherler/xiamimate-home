@@ -11,7 +11,7 @@ const entries = {
   services: ['在线服务说明', '主站已调整为静态作品入口。原登录、积分、云同步、在线 AI 与定时任务不在静态站中提供。'],
   feedback: ['问题与建议', '请通过邮箱联系，或在对应公开项目的 GitHub Issues 中反馈。'],
   privacy: ['隐私说明', '本站不提供账号登录、业务数据上传或云端保存，也不调用 AI 服务。访问托管站点仍会产生托管商的基础访问日志。进入各应用后，以对应应用的数据说明为准。'],
-  terms: ['使用说明', '各作品的功能范围、数据性质与适用条件见对应应用和仓库说明。代码与第三方内容的使用遵循各项目所附许可。'],
+  terms: ['使用说明', '主页六个应用当前版本的原创代码采用 PolyForm Noncommercial 1.0.0，允许许可范围内的个人与其他非商业使用；商业使用需另行授权。具体范围见<a href="../about/#license">源码使用许可</a>及各版本所附条款。第三方内容沿用原许可，既有历史版本授权不被追溯撤销。'],
 };
 function html(title, text, legacy = '', prefix = '../') {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · 虾米伙伴</title><style>body{margin:0;background:#f7fbfb;color:#152b34;font:16px/1.8 system-ui,sans-serif}main{max-width:740px;margin:10vh auto;padding:32px}h1{font-size:30px}a{color:#087b76}nav{display:flex;gap:24px;flex-wrap:wrap}.notice{border-left:4px solid #087b76;padding:16px 24px;background:white;margin:28px 0}small{color:#52656e}a[hidden]{display:none}</style></head><body data-legacy-path="${legacy}"><main><a href="${prefix}">虾米伙伴 · AI 应用实验室</a><h1>${title}</h1><div class="notice"><p>${text}</p><p>各应用已迁移到 GitHub Pages。需要完整服务时，可参考仓库文档在本机运行。</p></div><nav><a data-migration-entry hidden>前往应用展示版</a><a href="${prefix}">查看全部作品</a><a href="mailto:cherler2011@gmail.com">联系作者</a></nav><p><small>原服务数据不会因打开此页自动迁移到浏览器。如需处理原账号或数据，请联系作者。</small></p></main><script type="module" src="${prefix}migration.js"></script></body></html>`;
