@@ -1,0 +1,50 @@
+# 虾米伙伴 · 静态作品入口
+
+保留虾米伙伴原首页的白底黑字、青绿标题、应用卡片、词云和品牌页眉页脚。目标域名为 `xiamimate.com`，也可先发布到 [GitHub Pages 项目地址](https://cherler.github.io/xiamimate-home/)。
+
+这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、品牌图标、联系二维码和词云词表均在本目录内。
+
+## 预览
+
+在本目录运行：
+
+```sh
+python3 -m http.server 8769 --bind 127.0.0.1 --directory .
+```
+
+然后打开 <http://127.0.0.1:8769/>。只把本目录作为服务器根目录，不要发布工作区的上级目录。
+
+## 应用入口
+
+| 应用 | 在线体验 | 公开仓库 |
+| --- | --- | --- |
+| 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
+| 虾米看股 | [GitHub Pages](https://cherler.github.io/xiamimate-stock-lab/) | [源码](https://github.com/cherler/xiamimate-stock-lab) |
+| 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
+| 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
+| 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
+
+股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。
+
+## 文件与维护
+
+- `index.html`：完整首页和五个应用入口；禁用 JavaScript 后仍可阅读和导航。
+- `about/index.html`：作品介绍、功能范围、邮箱和企业微信二维码。
+- `assets/site.css`：原首页布局与本地页眉页脚样式，支持窄屏和键盘焦点。
+- `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
+- `assets/vocab.js`：词云所用的本地展示词，不包含生成脚本或私有目录信息。
+- `assets/favicon.svg`、`assets/about-qiwei.png`：从原站公开资源中选择性保留的品牌和联系方式。
+- `assets/fonts/`：本地 Geist 字体及随字体分发的原始 `OFL.txt`。
+- `DEPLOYMENT.md`：GitHub Pages 与域名切换说明。
+
+入口与介绍写在 HTML 内；修改应用地址时，同步更新首页卡片、顶部菜单、页脚和关于页。所有页面资源采用相对地址，兼容域名根目录和 `/xiamimate-home/` 项目路径。
+
+## 功能边界
+
+本站只负责作品展示、导航和联系，不提供登录、积分、云端同步、AI 对话、在线训练、客户数据上传或 Agent 执行。各应用的使用范围以其页面说明为准。
+
+首页和关于页没有业务 API、远程共享页眉页脚、统计脚本或第三方 CDN 资源。内容安全策略将连接请求限制为 `connect-src 'none'`。打开外部应用或仓库链接时，才会前往对应网站。
+
+词云仅是展示效果：窄屏不绘制漂浮文字，系统要求减少动态效果时静态呈现，标签页隐藏时暂停。网站不需要 Cookie 或本地存储。
+
+仅发布本静态目录；无需复制原项目源码、环境变量、后端、运营台或下载包。本仓库没有额外声明项目许可证；随字体保留的许可文件仅适用于相应字体。

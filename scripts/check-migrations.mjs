@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { migrationTarget as target } from '../migration.js';
+assert.equal(target('/model-lab/', '', '#forecast?case=uci'), 'https://cherler.github.io/xiamimate-model-lab/#forecast?case=uci');
+assert.equal(target('/cslab/', '?exp=cpu-pipeline&token=private'), 'https://cherler.github.io/xiamimate-cs-lab/?exp=cpu-pipeline');
+assert.equal(target('/cslab/cards/'), 'https://cherler.github.io/xiamimate-cs-lab/cards/');
+assert.equal(target('/crossborder/tools/profit'), 'https://cherler.github.io/xiamimate-crossborder/crossborder/tools/profit');
+assert.equal(target('/stocks/companies/123', '?token=private'), 'https://cherler.github.io/xiamimate-stock-lab/');
+assert.equal(target('/model-lab/api/assistant/run'), null);
+assert.equal(target('/cslab/ai/chat'), null);
+assert.equal(target('/v1/session'), null);
+assert.equal(target('/unknown'), null);
+console.log('Migration checks passed: 9');
