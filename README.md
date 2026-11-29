@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-保留虾米伙伴原首页的白底黑字、青绿标题、应用卡片、词云和品牌页眉页脚。目标域名为 `xiamimate.com`，也可先发布到 [GitHub Pages 项目地址](https://cherler.github.io/xiamimate-home/)。
+保留虾米伙伴原首页的白底黑字、青绿标题、应用卡片、词云和品牌页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站已迁移至 GitHub Pages，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、品牌图标、联系二维码和词云词表均在本目录内。
 
