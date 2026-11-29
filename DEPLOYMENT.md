@@ -17,7 +17,7 @@
 - 默认网址：`https://cherler.github.io/xiamimate-home/`。
 - 自定义域名：`xiamimate.com`；设置后默认网址会转向自定义域名。
 - 静态文件直接发布，无需 Node 服务。`node scripts/generate-migrations.mjs` 仅用于更新旧路径说明页。
-- 修改后检查：`node scripts/check-migrations.mjs`，并核对主页、关于页、五个应用入口和手机布局。
+- 修改后检查：`node scripts/check-migrations.mjs`，并核对主页、关于页、全部应用入口和手机布局。
 
 ## 阿里云 DNS
 

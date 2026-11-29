@@ -23,12 +23,13 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
 | 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
+| 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 
-股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。
+股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。微光游戏提供十款浏览器小游戏，无需登录；单人进度与纪录保存在当前浏览器，部分玩法支持好友房。
 
 ## 文件与维护
 
-- `index.html`：完整首页和五个应用入口；禁用 JavaScript 后仍可阅读和导航。
+- `index.html`：完整首页和六个应用入口；禁用 JavaScript 后仍可阅读和导航。
 - `about/index.html`：作品介绍、功能范围、邮箱和企业微信二维码。
 - `assets/site.css`：原首页布局与本地页眉页脚样式，支持窄屏和键盘焦点。
 - `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
