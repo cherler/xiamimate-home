@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="宝宝守护计划，一款全程 AI 开发的塔防卡牌游戏。带着吞吞和精灵守住身体王国的三章战役，让你的打法影响下一版。">
+<meta name="theme-color" content="#192f2b"><title>宝宝守护计划 · 虾米伙伴</title>
+<link rel="canonical" href="https://xiamimate.com/guard/"><meta property="og:image" content="https://xiamimate.com/guard/kingdom.webp">
+<link rel="stylesheet" href="./guard.css?v=0ddb0537a4b4"><script defer src="./guard.js?v=0ddb0537a4b4"></script>
+</head><body data-build="0ddb0537a4b4">
+<main id="welcome">
+  <a class="brand" href="../"><span aria-hidden="true">✦</span> 虾米伙伴</a>
+  <div class="hero"><div class="hero-inner">
+    <p class="overline">身体王国 · 塔防 × 卡牌</p>
+    <h1>宝宝守护计划</h1>
+    <p class="lead">让吞吞守住岔路，还是留一张牌救场？<br>带上你的打法，守住身体王国。</p>
+    <button id="start" class="gold">开始试玩 <span aria-hidden="true">→</span></button>
+    <p class="save">三章 · 28 波　｜　进度保存在此浏览器</p>
+  </div></div>
+  <footer><div><strong>全程 AI 开发</strong><span>你的反馈决定玩法怎么改。</span></div>
+    <button class="text-action" data-feedback>给个建议 ↗</button>
+    <details><summary>制作与许可</summary><div class="license">游戏与美术 © 虾米伙伴 · <a href="./game-license.txt">代码许可</a> · <a href="./font-license.txt">字体许可</a> · <a href="https://godotengine.org/license/">Godot 引擎及第三方许可</a></div></details>
+  </footer>
+</main>
+<section id="session" aria-label="守护战场" hidden>
+  <header><a href="./" aria-label="返回试玩首页">‹ <span>试玩首页</span></a><b>宝宝守护计划</b><span class="rotate-hint">横屏更清楚</span>
+    <div><button data-feedback>反馈玩法</button><button id="fullscreen">全屏</button></div></header>
+  <div class="field"><iframe title="宝宝守护计划 · Godot 实机" id="game" allow="autoplay; fullscreen"></iframe>
+    <div id="loading" aria-live="polite"><div><b id="load-title">正在准备战场</b><progress id="progress"></progress><span id="load-status">正在启动游戏</span><button id="retry" hidden>重新载入</button></div></div>
+  </div>
+</section>
+<dialog id="feedback" aria-labelledby="feedback-title"><form id="feedback-form">
+  <button class="close" type="button" aria-label="关闭反馈">×</button>
+  <p class="overline">写给开发者</p><h2 id="feedback-title">哪一刻，你想改玩法？</h2>
+  <p id="context"></p><label for="note">你的想法</label>
+  <textarea id="note" required maxlength="900" rows="4" placeholder="例如：第二波漏了飞兵，我没看出哪座塔能打它。"></textarea>
+  <div class="channels"><button class="gold" type="submit" value="email">用邮件反馈</button><button type="submit" value="github">发到 GitHub ↗</button></div>
+  <p class="small">邮件会打开你的邮箱，GitHub 需登录后提交。</p>
+  <div class="bottom"><button class="text-action" id="copy" type="button">复制反馈</button><a href="https://github.com/cherler/xiamimate-guard-game/issues" target="_blank" rel="noopener">看玩家建议 ↗</a></div>
+  <p id="feedback-status" role="status"></p>
+</form></dialog>
+<noscript>请开启 JavaScript 以运行游戏。</noscript>
+</body></html>
