@@ -75,14 +75,14 @@ dialog.addEventListener("close",() => { if (ready) frame.focus(); });
 function draft() {
   const note = el("note").value.trim();
   if (!note) { el("note").setCustomValidity("写一句你的想法就好。"); el("note").reportValidity(); return null; }
-  return { title: "试玩反馈 · " + context, body: note + "\n\n游戏：宝宝守护计划\n位置：" + context + "\n版本：" + build };
+  return { title: "宝宝守护计划 · 试玩反馈 · " + context, body: note + "\n\n游戏：宝宝守护计划\n位置：" + context + "\n版本：" + build };
 }
 el("note").oninput = () => el("note").setCustomValidity("");
 el("feedback-form").onsubmit = event => {
   event.preventDefault();
   const entry = draft(); if (!entry) return;
   if (event.submitter?.value === "github") {
-    const url = new URL("https://github.com/cherler/xiamimate-guard-game/issues/new");
+    const url = new URL("https://github.com/cherler/xiamimate-home/issues/new");
     url.searchParams.set("title",entry.title); url.searchParams.set("body",entry.body);
     window.open(url.href,"_blank","noopener,noreferrer");
   } else location.href = "mailto:cherler2011@gmail.com?subject=" + encodeURIComponent(entry.title) + "&body=" + encodeURIComponent(entry.body);
