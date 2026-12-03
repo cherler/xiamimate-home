@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>宝宝守护计划 · 战场</title><style>html,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;background:#172b25}canvas{display:block;touch-action:none;outline:none}#notice{position:absolute;inset:40% 10% auto;text-align:center;font:18px system-ui;color:#ffe9b5}</style></head>
+<body><canvas id="canvas" tabindex="0" aria-label="守护地图与战场"></canvas><div id="notice"></div><script>
+"use strict";
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31305100,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const canvas=document.getElementById("canvas");
+const notice=document.getElementById("notice");
+function send(type,data={}) {if(parent!==window) parent.postMessage({type,...data},location.origin);}
+window.guardReady=()=>{send("ready");canvas.focus();};
+window.guardFeedback=(chapter,wave,tier)=>send("feedback",{chapter,wave,tier});
+window.guardHome=()=>{if(parent!==window) send("home");else location.assign("../../");};
+function failed(message){notice.textContent=message;send("error",{message});}
+const script=document.createElement("script");script.src=config.executable+".js";
+script.onerror=()=>failed("游戏引擎下载失败，请重新载入。");
+script.onload=async()=>{
+  if(!Engine.isWebGLAvailable(2)){failed("这个浏览器无法开启 WebGL 2。可启用图形加速，或换用现代浏览器。");return;}
+  try {
+    const engine=new Engine(config);
+    await engine.startGame({canvas,onProgress:(loaded,total)=>send("progress",{loaded,total}),
+      onExit:code=>{if(code)failed("游戏已中断，请重新载入。");}});
+  } catch(error){console.error(error);failed("游戏加载失败，请检查网络后重新载入。");}
+};document.head.append(script);
+</script></body></html>
