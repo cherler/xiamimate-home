@@ -1,0 +1,37 @@
+/* A quiet footer entry; payment posters remain unchanged in assets/support/. */
+.support-entry{display:inline-flex;align-items:center;gap:7px;flex:none;padding:8px 11px;border:1px solid #d8e4dc;border-radius:7px;background:#f4f8f4;color:#235445;font-size:12.5px;font-weight:600;text-decoration:none}
+.support-entry:hover{background:#eaf3ec;border-color:#aac9b4}
+.support-entry svg{width:17px;height:17px;flex:none}
+html.support-is-open{overflow:hidden}
+.support-dialog{width:400px;max-width:calc(100% - 28px);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);margin:auto;padding:28px;border:1px solid #dce6dd;border-radius:18px;background:#fff;color:#203b31;box-shadow:0 24px 80px #183b3429;overflow:auto;overscroll-behavior:contain}
+.support-dialog::backdrop{background:#18342e66}
+.support-dialog *{box-sizing:border-box}
+.support-close{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#617469;font-size:26px;line-height:1;cursor:pointer}
+.support-close:hover{background:#f0f5f0}
+.support-heading{display:flex;align-items:center;gap:12px;padding-right:20px}
+.support-cup{display:grid;place-items:center;width:38px;height:42px;flex:none;border-radius:10px;background:#fcf5df;color:#98702b}
+.support-cup svg{width:25px;height:25px}
+.support-heading h2{margin:0;font-size:24px;line-height:1.4;font-weight:680;letter-spacing:-.025em}
+.support-heading p{margin:3px 0 0;font-size:12px;color:#738277}
+.support-intro{margin:18px 0;color:#53665a;font-size:14px;line-height:1.7}
+.support-tabs{display:flex;gap:6px;padding:4px;border-radius:9px;background:#f1f5f1}
+.support-tab{min-width:0;flex:1;min-height:40px;border:1px solid transparent;border-radius:6px;background:transparent;color:#64746a;font-size:14px;cursor:pointer}
+.support-tab[aria-selected="true"]{border-color:#cbded0;background:#fff;color:#235445;font-weight:650}
+#support-tab-alipay[aria-selected="true"]{border-color:#c9ddff;color:#1767c9}
+.support-panel{padding-top:18px;text-align:center}
+.support-panel[hidden]{display:none}
+.support-code{position:relative;width:260px;max-width:100%;aspect-ratio:1;margin:0 auto;overflow:hidden;background:#fff}
+.support-code img{position:absolute;display:block;height:auto;max-width:none}
+/* Original 1344x1344 poster: display x=300..1040, y=150..890, including clear margins. */
+.support-code--wechat img{width:181.621622%;left:-40.540541%;top:-20.270270%}
+/* Original 1182x1772 poster: display x=260..920, y=725..1385. The QR and its quiet zone stay intact. */
+.support-code--alipay img{width:179.090909%;left:-39.393939%;top:-109.848485%}
+.support-scan{margin:8px 0 16px;color:#405e4c;font-size:14px;line-height:1.6}
+.support-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 15px}
+.support-save{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid #c9dacd;border-radius:7px;background:#f3f8f3;color:#235445;font-size:13px;font-weight:600;text-decoration:none}
+.support-save:hover{background:#eaf3ec}
+.support-original{display:inline-flex;align-items:center;min-height:42px;color:#63786a;font-size:13px;text-underline-offset:4px}
+.support-note{margin:17px 0 0;padding-top:16px;border-top:1px solid #e7ede7;text-align:center;color:#78877c;font-size:12px;line-height:1.6}
+.support-dialog button:focus-visible,.support-dialog a:focus-visible,.support-entry:focus-visible{outline:2px solid #16806b;outline-offset:3px}
+@media(max-width:380px){.support-dialog{padding:22px 20px}.support-heading{gap:9px}.support-heading h2{font-size:22px}.support-intro{margin:15px 0}.support-close{top:7px;right:7px}}
+@media(max-height:600px){.support-dialog{padding-top:22px;padding-bottom:20px}.support-code{width:210px}.support-intro{margin:12px 0}.support-panel{padding-top:10px}.support-scan{margin:5px 0 10px}.support-note{margin-top:12px;padding-top:10px}}
