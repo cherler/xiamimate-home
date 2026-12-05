@@ -30,12 +30,10 @@
       <section id="support-panel-wechat" class="support-panel" role="tabpanel" aria-labelledby="support-tab-wechat">
         <div class="support-code support-code--wechat"><img src="${files.wechat}" width="1344" height="1344" alt="JayHai 的微信赞赏码"></div>
         <p class="support-scan">打开微信扫一扫</p>
-        <div class="support-actions"><a class="support-save" href="${files.wechat}" download="JayHai-微信赞赏码.png">保存微信原图</a><a class="support-original" href="${files.wechat}" target="_blank" rel="noopener noreferrer" aria-label="查看微信赞赏码完整图片（新窗口）">查看完整图片</a></div>
       </section>
       <section id="support-panel-alipay" class="support-panel" role="tabpanel" aria-labelledby="support-tab-alipay" hidden>
         <div class="support-code support-code--alipay"><img src="${files.alipay}" width="1182" height="1772" alt="支付宝收款二维码"></div>
         <p class="support-scan">打开支付宝扫一扫</p>
-        <div class="support-actions"><a class="support-save" href="${files.alipay}" download="JayHai-支付宝收钱码.jpg">保存支付宝原图</a><a class="support-original" href="${files.alipay}" target="_blank" rel="noopener noreferrer" aria-label="查看支付宝收款码完整图片（新窗口）">查看完整图片</a></div>
       </section>
       <p class="support-note">自愿支持，金额随意。</p>`;
     document.body.append(dialog);

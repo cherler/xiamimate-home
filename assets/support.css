@@ -26,12 +26,8 @@ html.support-is-open{overflow:hidden}
 .support-code--wechat img{width:181.621622%;left:-40.540541%;top:-20.270270%}
 /* Original 1182x1772 poster: display x=260..920, y=725..1385. The QR and its quiet zone stay intact. */
 .support-code--alipay img{width:179.090909%;left:-39.393939%;top:-109.848485%}
-.support-scan{margin:8px 0 16px;color:#405e4c;font-size:14px;line-height:1.6}
-.support-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 15px}
-.support-save{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid #c9dacd;border-radius:7px;background:#f3f8f3;color:#235445;font-size:13px;font-weight:600;text-decoration:none}
-.support-save:hover{background:#eaf3ec}
-.support-original{display:inline-flex;align-items:center;min-height:42px;color:#63786a;font-size:13px;text-underline-offset:4px}
+.support-scan{margin:8px 0 0;color:#405e4c;font-size:14px;line-height:1.6}
 .support-note{margin:17px 0 0;padding-top:16px;border-top:1px solid #e7ede7;text-align:center;color:#78877c;font-size:12px;line-height:1.6}
-.support-dialog button:focus-visible,.support-dialog a:focus-visible,.support-entry:focus-visible{outline:2px solid #16806b;outline-offset:3px}
+.support-dialog button:focus-visible,.support-entry:focus-visible{outline:2px solid #16806b;outline-offset:3px}
 @media(max-width:380px){.support-dialog{padding:22px 20px}.support-heading{gap:9px}.support-heading h2{font-size:22px}.support-intro{margin:15px 0}.support-close{top:7px;right:7px}}
-@media(max-height:600px){.support-dialog{padding-top:22px;padding-bottom:20px}.support-code{width:210px}.support-intro{margin:12px 0}.support-panel{padding-top:10px}.support-scan{margin:5px 0 10px}.support-note{margin-top:12px;padding-top:10px}}
+@media(max-height:600px){.support-dialog{padding-top:22px;padding-bottom:20px}.support-code{width:210px}.support-intro{margin:12px 0}.support-panel{padding-top:10px}.support-scan{margin:5px 0 0}.support-note{margin-top:12px;padding-top:10px}}
