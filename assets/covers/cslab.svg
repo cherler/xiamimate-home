@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+  <rect width="560" height="260" fill="#f5e4df"/>
+  <g stroke="#c49f91" stroke-width="3" fill="none"><path d="m280 57-111 65m111-65 111 65M169 122l-63 76m63-76 57 76m165-76-57 76m57-76 63 76"/></g>
+  <g font-family="sans-serif" font-size="20" font-weight="600" text-anchor="middle"><g fill="#fffaf6" stroke="#d4b6a8" stroke-width="2"><circle cx="280" cy="57" r="25"/><circle cx="169" cy="122" r="25"/><circle cx="391" cy="122" r="25"/><circle cx="106" cy="198" r="23"/><circle cx="226" cy="198" r="23"/><circle cx="334" cy="198" r="23"/><circle cx="454" cy="198" r="23"/></g><circle cx="169" cy="122" r="25" fill="#bf6a58"/><g fill="#82645a"><text x="280" y="64">8</text><text x="391" y="129">12</text><text x="106" y="205">2</text><text x="226" y="205">6</text><text x="334" y="205">10</text><text x="454" y="205">14</text></g><text x="169" y="129" fill="white">4</text></g>
+  <g transform="translate(34 27)"><rect width="116" height="30" rx="6" fill="#fff7f0"/><path d="m14 9 10 6-10 6z" fill="#aa6553"/><text x="35" y="21" font-family="sans-serif" font-size="14" fill="#9f6351">单步执行</text></g>
+  <path d="m280 57-81 48" stroke="#b35d4a" stroke-width="4" stroke-dasharray="6 6"/>
+</svg>

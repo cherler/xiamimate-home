@@ -30,7 +30,7 @@
         else
             band = { top: 0, bot: CH };
         boxes = [];
-        board.querySelectorAll(".mp-card").forEach((d, i) => {
+        board.querySelectorAll(".mp-card:not([hidden])").forEach((d, i) => {
             const r = d.getBoundingClientRect();
             boxes.push({ key: d.dataset.key ?? "", x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height,
                 tint: getComputedStyle(d).getPropertyValue("--tint").trim() || "12,148,136", acc: 0, seq: i * 5, wind: 1 });
@@ -141,7 +141,7 @@
         const d = e.target.closest?.(".mp-card");
         if (!d)
             return;
-        hot = Array.from(board.querySelectorAll(".mp-card")).indexOf(d);
+        hot = Array.from(board.querySelectorAll(".mp-card:not([hidden])")).indexOf(d);
     };
     const out = () => { hot = -1; };
     const onVis = () => { document.hidden ? stop() : (reduce ? draw() : start()); };

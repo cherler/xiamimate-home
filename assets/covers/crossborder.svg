@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+  <rect width="560" height="260" fill="#f0e8d8"/>
+  <path d="M0 204h560M0 224h560" stroke="#e4d7bd"/>
+  <g transform="translate(54 55)"><path d="m0 42 83-43 82 43v100l-82 44L0 142z" fill="#c58e52"/><path d="m0 42 83 43 82-43-82-43z" fill="#e7bc80"/><path d="M83 85v101l82-44V42z" fill="#ae7944"/><path d="m45 19 82 44v42l-26 14V77L21 32z" fill="#f7d59d"/><path d="m14 93 40 21v23l-40-21z" fill="#f6e8c9"/></g>
+  <g transform="translate(291 25) rotate(7 90 100)"><path d="M0 0h178v215l-12-7-13 7-12-7-13 7-13-7-13 7-13-7-13 7-13-7-13 7-13-7-13 7-13-7-11 7z" fill="#fffdf7"/><text x="20" y="36" font-size="16" font-family="sans-serif" font-weight="600" fill="#88613c">经营测算</text><path d="M20 50h137" stroke="#e6d8c0"/><g font-family="sans-serif" font-size="15" fill="#8c7d67"><text x="20" y="80">售价</text><text x="20" y="112">成本</text><text x="20" y="144">运费与税费</text></g><path d="M115 76h42m-42 32h42m-18 32h18" stroke="#b7a483" stroke-width="5" stroke-linecap="round"/><path d="M20 163h137" stroke="#dec5a0" stroke-dasharray="4 3"/><text x="20" y="188" font-family="sans-serif" font-size="17" font-weight="600" fill="#96622e">利润</text><path d="M112 184h45" stroke="#bb8645" stroke-width="7" stroke-linecap="round"/></g>
+</svg>

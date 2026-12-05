@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+  <rect width="560" height="260" fill="#dcece4"/>
+  <g transform="translate(76 32) rotate(-6 135 94)"><rect width="277" height="195" rx="9" fill="#b4d0bf"/><rect x="8" y="-7" width="277" height="195" rx="9" fill="#f8fcf8"/><text x="31" y="29" fill="#406956" font-family="sans-serif" font-size="17" font-weight="600">公司研究档案</text><path d="M31 43h227" stroke="#d8e7dd"/><g stroke="#e4eee7"><path d="M31 75h227m-227 35h227m-227 35h227"/></g><path d="m32 128 33-16 27 8 30-34 29 12 31-37 24 17 33-13 19 7" fill="none" stroke="#4f9581" stroke-width="4" stroke-linecap="round"/><path d="M31 167h90m12 0h52" stroke="#bed2c4" stroke-width="5" stroke-linecap="round"/></g>
+  <g transform="translate(337 70)"><rect width="156" height="132" rx="12" fill="#244e3e"/><g font-family="sans-serif" font-size="16" fill="#e7f4e9"><text x="42" y="33">买入理由</text><text x="42" y="71">事实与证据</text><text x="42" y="109">持续复核</text></g><g fill="none" stroke="#8fc2a1" stroke-width="2"><path d="m18 25 5 5 8-10m-13 43 5 5 8-10"/><circle cx="24" cy="103" r="7"/></g></g>
+</svg>

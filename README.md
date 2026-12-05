@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-保留虾米伙伴原首页的白底黑字、青绿标题、应用卡片、词云和品牌页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站已迁移至 GitHub Pages，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+虾米伙伴的应用作品入口：首排展示《宝宝守护计划》和微光游戏，其他应用以经营测算、投资研究、AI 能力地图、计算机学习和数据建模的功能示意区分。保留青绿品牌、轻量词云和统一页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、品牌图标、联系二维码和词云词表均在本目录内。
 
@@ -18,26 +18,31 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 | 应用 | 在线体验 | 公开仓库 |
 | --- | --- | --- |
+| 宝宝守护计划 | [浏览器试玩](https://xiamimate.com/guard/) | 试玩内容许可见 [说明](guard/game-license.txt) |
+| 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
 | 虾米看股 | [GitHub Pages](https://cherler.github.io/xiamimate-stock-lab/) | [源码](https://github.com/cherler/xiamimate-stock-lab) |
 | 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
 | 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
-| 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
+
+首页支持按游戏、实用工具、研究与建模、交互学习筛选。筛选只改变本页显示，不访问网络；禁用 JavaScript 时七个应用仍可直接打开。功能封面是用于辨认应用用途的示意图，不代表实际评估结果。
 
 股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。微光游戏提供十款浏览器小游戏，无需登录；单人进度与纪录保存在当前浏览器，部分玩法支持好友房。
 
 ## 应用许可
 
-主页展示的六个应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**：允许许可范围内的个人与其他非商业使用，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
+主页六个提供源码的应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**：允许许可范围内的个人与其他非商业使用，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。宝宝守护计划的试玩内容按其独立许可说明使用。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
 
 [查看网站许可说明](https://xiamimate.com/about/#license)。第三方内容的原许可，以及已经授出的历史版本许可，不被本次修改撤销。
 
 ## 文件与维护
 
-- `index.html`：完整首页和六个应用入口；禁用 JavaScript 后仍可阅读和导航。
+- `index.html`：完整首页和七个应用入口；禁用 JavaScript 后仍可阅读和导航。
 - `about/index.html`：作品介绍、功能范围、邮箱和企业微信二维码。
-- `assets/site.css`：原首页布局与本地页眉页脚样式，支持窄屏和键盘焦点。
+- `assets/site.css`：共享页眉页脚与关于页样式，支持窄屏和键盘焦点。
+- `assets/home.css`、`assets/home.js`：首页布局、卡片层次和按用途筛选；兼顾手机与键盘操作。
+- `assets/covers/`：本地 SVG 功能示意与游戏封面；宝宝守护计划复用 `guard/kingdom.webp` 王国地图。
 - `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
 - `assets/vocab.js`：词云所用的本地展示词，不包含生成脚本或私有目录信息。
 - `assets/favicon.svg`、`assets/about-qiwei.png`：从原站公开资源中选择性保留的品牌和联系方式。
