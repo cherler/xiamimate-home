@@ -44,6 +44,8 @@
 .card-source:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .card--stocks{--accent:#287864;--tint:40,120,100}
 .card--atlas{--accent:#6460b5;--tint:100,96,181}
+.card--atlas .card-art{background:#142129}
+.card--atlas .card-art img{object-fit:contain}
 .card--cslab{--accent:#b44e40;--tint:180,78,64}
 .card--model-lab{--accent:#3564ac;--tint:53,100,172}
 .card--featured{grid-column:span 5;min-height:252px;border:0;color:#fff;isolation:isolate}
@@ -117,6 +119,7 @@
   .card--games .card-art{left:20%}
   .card--games:before{background:linear-gradient(90deg,#302746 5%,rgba(48,39,70,.88) 48%,rgba(48,39,70,.5) 100%)}
   .card-art{aspect-ratio:2.8}
+  .card--atlas .card-art{aspect-ratio:2.08}
   .application-gallery[data-filter="all"] .app-card:nth-last-child(-n+2) .card-art{aspect-ratio:2.8}
   .card-copy{padding:17px 21px 0}
   .card-description{font-size:16px;margin-bottom:12px}
