@@ -47,7 +47,9 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `assets/covers/`：本地 SVG 功能示意与游戏封面；宝宝守护计划复用 `guard/kingdom.webp` 王国地图。
 - `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
 - `assets/vocab.js`：词云所用的本地展示词，不包含生成脚本或私有目录信息。
-- `assets/favicon.svg`、`assets/about-qiwei.png`：从原站公开资源中选择性保留的品牌和联系方式。
+- `assets/brand-mark.svg`：虾米伙伴矢量标志，以深绿色轮廓和青绿色尾部表现简洁的虾形；`brand-mark.png` 是透明背景的 512px 导出图。
+- `assets/favicon.svg`、`assets/favicon-32.png`、`assets/apple-touch-icon.png`：浏览器与手机收藏图标，使用浅色底保证深色标签页中的辨识度。首页和关于页的图标引用使用版本号，更新时同步替换。
+- `assets/about-qiwei.png`：原站保留的企业微信联系方式二维码。
 - `assets/fonts/`：本地 Geist 字体及随字体分发的原始 `OFL.txt`。
 - `DEPLOYMENT.md`：GitHub Pages 与域名切换说明。
 
