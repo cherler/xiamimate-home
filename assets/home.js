@@ -18,7 +18,7 @@
     for (const card of cards) card.hidden = selected !== 'all' && card.dataset.category !== selected;
     gallery.dataset.filter = selected;
     const count = cards.filter(card => !card.hidden).length;
-    summary.textContent = selected === 'all' ? '7 个应用，打开即可体验' : `${names[selected]} · ${count} 个应用`;
+    summary.textContent = selected === 'all' ? `${count} 个应用，打开即可体验` : `${names[selected]} · ${count} 个应用`;
     window.dispatchEvent(new Event('resize'));
   });
 })();
