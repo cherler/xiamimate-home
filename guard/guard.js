@@ -3,7 +3,7 @@ const el = id => document.getElementById(id);
 const build = document.body.dataset.build;
 const frame = el("game");
 const dialog = el("feedback");
-let context = "试玩首页";
+let context = "游戏首页";
 let ready = false;
 let watchdog;
 function loading(text, failed = false) {
@@ -36,20 +36,28 @@ full.onclick = async () => {
   catch { full.textContent = "全屏不可用"; }
 };
 document.addEventListener("fullscreenchange",() => { full.textContent = document.fullscreenElement ? "退出全屏" : "全屏"; });
-function showFeedback(place) {
+function showFeedback(place, chapter = "") {
   if (dialog.open) return;
   context = place;
-  el("context").textContent = context;
+  el("context").textContent = "当前位置 · " + context;
+  if (chapter && Array.from(el("chapter").options).some(option => option.value === chapter)) {
+    el("chapter").value = chapter;
+  }
   el("feedback-status").textContent = "";
   // Keep native dialog visible when the game container owns fullscreen.
   (document.fullscreenElement || document.body).append(dialog);
   dialog.showModal();
-  el("note").focus();
+  dialog.querySelector('input[name="again"]:checked, input[name="again"]').focus();
 }
 document.querySelectorAll("[data-feedback]").forEach(button => button.onclick = () => {
   if (ready && typeof frame.contentWindow.requestGuardFeedback === "function") frame.contentWindow.requestGuardFeedback();
-  else showFeedback(el("session").hidden ? "试玩首页" : "游戏加载");
+  else showFeedback(el("session").hidden ? "游戏首页" : "游戏加载");
 });
+function openLinkedSurvey() {
+  if (location.hash === "#survey") showFeedback("游戏首页");
+}
+window.addEventListener("hashchange", openLinkedSurvey);
+openLinkedSurvey();
 window.addEventListener("message", event => {
   if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
   const msg = event.data || {};
@@ -66,18 +74,28 @@ window.addEventListener("message", event => {
   } else if (msg.type === "error") {
     clearTimeout(watchdog); loading(msg.message || "请检查网络，并使用支持 WebGL 2 的浏览器。", true);
   } else if (msg.type === "feedback") {
-    const place = [msg.chapter, msg.wave > 0 ? "第 " + msg.wave + " 波" : "选关", msg.tier].filter(Boolean).join(" · ");
-    showFeedback(place);
+    const place = [msg.chapter, msg.wave > 0 ? "第 " + msg.wave + " 波" : "", msg.place, msg.tier].filter(Boolean).join(" · ");
+    showFeedback(place, msg.place === "八章结局" ? "已通关八章" : msg.chapter);
   } else if (msg.type === "home") location.assign("./");
 });
 dialog.querySelector(".close").onclick = () => dialog.close();
-dialog.addEventListener("close",() => { if (ready) frame.focus(); });
+dialog.addEventListener("close",() => {
+  if (location.hash === "#survey") history.replaceState(null, "", location.pathname + location.search);
+  if (ready) frame.focus();
+});
 function draft() {
-  const note = el("note").value.trim();
-  if (!note) { el("note").setCustomValidity("写一句你的想法就好。"); el("note").reportValidity(); return null; }
-  return { title: "宝宝守护计划 · 试玩反馈 · " + context, body: note + "\n\n游戏：宝宝守护计划\n位置：" + context + "\n版本：" + build };
+  if (!el("feedback-form").reportValidity()) return null;
+  const chapter = el("chapter").value || "还没开始／记不清";
+  const answers = [
+    "玩到哪里：" + chapter,
+    "还想再玩一局：" + new FormData(el("feedback-form")).get("again"),
+    "影响选择：" + (el("topic").value || "未填"),
+    "具体时刻：" + (el("note").value.trim() || "未填"),
+    "打开问卷的位置：" + context,
+    "游戏版本：" + build
+  ];
+  return { title: "宝宝守护计划 · 玩家问卷 · " + chapter, body: answers.join("\n") };
 }
-el("note").oninput = () => el("note").setCustomValidity("");
 el("feedback-form").onsubmit = event => {
   event.preventDefault();
   const entry = draft(); if (!entry) return;
@@ -85,10 +103,18 @@ el("feedback-form").onsubmit = event => {
     const url = new URL("https://github.com/cherler/xiamimate-home/issues/new");
     url.searchParams.set("title",entry.title); url.searchParams.set("body",entry.body);
     window.open(url.href,"_blank","noopener,noreferrer");
-  } else location.href = "mailto:cherler2011@gmail.com?subject=" + encodeURIComponent(entry.title) + "&body=" + encodeURIComponent(entry.body);
+    el("feedback-status").textContent = "在 GitHub 确认创建 Issue 后，回答才会公开。";
+  } else {
+    location.href = "mailto:cherler2011@gmail.com?subject=" + encodeURIComponent(entry.title) + "&body=" + encodeURIComponent(entry.body);
+    el("feedback-status").textContent = "请在邮箱中点发送。如果邮箱没有打开，可复制回答或使用 GitHub。";
+  }
 };
 el("copy").onclick = async () => {
   const entry = draft(); if (!entry) return;
   try { await navigator.clipboard.writeText(entry.title + "\n" + entry.body); el("feedback-status").textContent = "已复制，可粘贴给开发者。"; }
-  catch { el("feedback-status").textContent = "可选中并复制上方文字。"; el("note").select(); }
+  catch {
+    el("feedback-status").textContent = entry.title + "\n" + entry.body;
+    const range = document.createRange(); range.selectNodeContents(el("feedback-status"));
+    const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  }
 };

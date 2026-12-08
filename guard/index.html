@@ -1,39 +1,50 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="宝宝守护计划，一款全程 AI 开发的塔防卡牌游戏。带着吞吞和精灵守住身体王国的三章战役，让你的打法影响下一版。">
+<meta name="description" content="免费在线玩《宝宝守护计划》。和吞吞、精灵一起守住身体王国的八章战役，探索泥潮支线，留下你的玩法建议。">
 <meta name="theme-color" content="#192f2b"><title>宝宝守护计划 · 虾米伙伴</title>
 <link rel="canonical" href="https://xiamimate.com/guard/"><meta property="og:image" content="https://xiamimate.com/guard/kingdom.webp">
-<link rel="stylesheet" href="./guard.css?v=e3cabd1ab312"><script defer src="./guard.js?v=e3cabd1ab312"></script>
-</head><body data-build="e3cabd1ab312">
+<link rel="stylesheet" href="./guard.css?v=871f59b10eda"><script defer src="./guard.js?v=871f59b10eda"></script>
+</head><body data-build="871f59b10eda">
 <main id="welcome">
   <a class="brand" href="../"><span aria-hidden="true">✦</span> 虾米伙伴</a>
   <div class="hero"><div class="hero-inner">
     <p class="overline">身体王国 · 塔防 × 卡牌</p>
     <h1>宝宝守护计划</h1>
     <p class="lead">让吞吞守住岔路，还是留一张牌救场？<br>带上你的打法，守住身体王国。</p>
-    <button id="start" class="gold">开始试玩 <span aria-hidden="true">→</span></button>
-    <p class="save">三章 · 28 波　｜　进度保存在此浏览器</p>
+    <button id="start" class="gold">开始守护 <span aria-hidden="true">→</span></button>
+    <p class="save">免费畅玩 · 八章主线＋泥潮支线 · 共 82 波<br>波间自动保存，可用此浏览器继续</p>
   </div></div>
   <footer><div><strong>全程 AI 开发</strong><span>你的反馈决定玩法怎么改。</span></div>
-    <button class="text-action" data-feedback>给个建议 ↗</button>
+    <button class="text-action" data-feedback>玩家问卷 ↗</button>
     <details><summary>制作与许可</summary><div class="license">游戏与美术 © 虾米伙伴 · <a href="./game-license.txt">代码许可</a> · <a href="./font-license.txt">字体许可</a> · <a href="https://godotengine.org/license/">Godot 引擎及第三方许可</a></div></details>
   </footer>
 </main>
 <section id="session" aria-label="守护战场" hidden>
-  <header><a href="./" aria-label="返回试玩首页">‹ <span>试玩首页</span></a><b>宝宝守护计划</b><span class="rotate-hint">横屏更清楚</span>
-    <div><button data-feedback>反馈玩法</button><button id="fullscreen">全屏</button></div></header>
+  <header><a href="./" aria-label="返回游戏首页">‹ <span>游戏首页</span></a><b>宝宝守护计划</b><span class="rotate-hint">横屏更清楚</span>
+    <div><button data-feedback>玩家问卷</button><button id="fullscreen">全屏</button></div></header>
   <div class="field"><iframe title="宝宝守护计划 · Godot 实机" id="game" allow="autoplay; fullscreen"></iframe>
     <div id="loading" aria-live="polite"><div><b id="load-title">正在准备战场</b><progress id="progress"></progress><span id="load-status">正在启动游戏</span><button id="retry" hidden>重新载入</button></div></div>
   </div>
 </section>
 <dialog id="feedback" aria-labelledby="feedback-title"><form id="feedback-form">
-  <button class="close" type="button" aria-label="关闭反馈">×</button>
-  <p class="overline">写给开发者</p><h2 id="feedback-title">哪一刻，你想改玩法？</h2>
-  <p id="context"></p><label for="note">你的想法</label>
-  <textarea id="note" required maxlength="900" rows="4" placeholder="例如：第二波漏了飞兵，我没看出哪座塔能打它。"></textarea>
-  <div class="channels"><button class="gold" type="submit" value="email">用邮件反馈</button><button type="submit" value="github">发到 GitHub ↗</button></div>
-  <p class="small">邮件会打开你的邮箱，GitHub 需登录后提交。</p>
+  <button class="close" type="button" aria-label="关闭问卷">×</button>
+  <p class="overline">写给开发者</p><h2 id="feedback-title">玩家问卷</h2>
+  <p id="context"></p>
+  <label for="chapter">玩到哪里了？</label>
+  <select id="chapter"><option value="">还没开始／记不清</option><option>肝脏要塞</option><option>纤毛隘口</option><option>肺部两翼</option><option>肝小叶腹地</option><option>循环枢纽</option><option>中枢屏障</option><option>中枢深处</option><option>长脊防线</option><option>泥潮回廊</option><option>已通关八章</option></select>
+  <fieldset><legend>还想再玩一局吗？</legend><div class="choices">
+    <label><input type="radio" name="again" value="想" required>想</label>
+    <label><input type="radio" name="again" value="说不准">说不准</label>
+    <label><input type="radio" name="again" value="暂时不想">暂时不想</label>
+    <label><input type="radio" name="again" value="没能开始">没能开始</label>
+  </div></fieldset>
+  <label for="topic">什么最影响你的选择？（选填）</label>
+  <select id="topic"><option value="">请选择</option><option>建塔与升级</option><option>手牌与配合</option><option>敌人与关卡</option><option>难度与节奏</option><option>画面、声音与提示</option><option>加载、卡顿或存档</option><option>其他</option></select>
+  <label for="note">哪一刻最有意思，或最想退出？（选填）</label>
+  <textarea id="note" maxlength="600" rows="2" placeholder="比如：看到右翼飞兵时，我正好把箭击用掉了。"></textarea>
+  <div class="channels"><button class="gold" type="submit" value="email">用邮件发送</button><button type="submit" value="github">用 GitHub 提交 ↗</button></div>
+  <p class="small">邮件会打开草稿，点发送后开发者才能收到。GitHub 需登录，回答会公开。</p>
   <div class="bottom"><button class="text-action" id="copy" type="button">复制反馈</button><a href="https://github.com/cherler/xiamimate-home/issues?q=is%3Aissue+in%3Atitle+%22%E5%AE%9D%E5%AE%9D%E5%AE%88%E6%8A%A4%E8%AE%A1%E5%88%92%22" target="_blank" rel="noopener">看玩家建议 ↗</a></div>
   <p id="feedback-status" role="status"></p>
 </form></dialog>

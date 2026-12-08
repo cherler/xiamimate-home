@@ -329,10 +329,8 @@ label {
   margin:.8rem 0 .35rem;
 }
 
-textarea {
+select,textarea {
   width:100%;
-  resize:vertical;
-  min-height:80px;
   background:#112a24;
   color:var(--ink);
   font:inherit;
@@ -341,6 +339,16 @@ textarea {
   border-radius:4px;
   padding:10px;
 }
+
+textarea {resize:vertical;min-height:58px}
+#feedback fieldset {margin:.9rem 0;padding:0;border:0}
+#feedback legend {font-size:.86rem;margin-bottom:.4rem}
+.choices {display:flex;flex-wrap:wrap;gap:.4rem}
+.choices label {display:flex;align-items:center;gap:.25rem;margin:0;padding:.35rem .55rem;border:1px solid #79886e;border-radius:5px;cursor:pointer}
+.choices input {accent-color:#e5c783}
+.choices label:has(:checked) {border-color:#e5c783;background:#334d3c}
+select:focus-visible,.choices label:focus-within {outline:2px solid var(--gold);outline-offset:2px}
+#feedback-status {white-space:pre-wrap;overflow-wrap:anywhere}
 
 .channels,.bottom {
   display:flex;
