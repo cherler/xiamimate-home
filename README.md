@@ -24,7 +24,6 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | 潮生里 | [进入鹭湾](https://cherler.github.io/chaoshengli/) | [浏览器试玩包](https://github.com/cherler/chaoshengli) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
-| 虾米看股 | [GitHub Pages](https://cherler.github.io/xiamimate-stock-lab/) | [源码](https://github.com/cherler/xiamimate-stock-lab) |
 | 投资星仪 | [3D 协作展厅](https://cherler.github.io/xiamimate-stock-lab/construct/) | [同仓维护源码](https://github.com/cherler/xiamimate-stock-lab/tree/main/apps/agent-construct) |
 | 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
@@ -76,4 +75,4 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 本站只展示收款图片，不发起支付、不读取交易记录，也不判断付款是否成功。实际收款人、金额、适用场景与到账状态以微信／支付宝为准。二维码仅用于本站所有者接收自愿支持，不是供其他项目复用的示例收款信息。
 
-2026-12-10：首页在「虾米看股」旁新增「投资星仪」，使用实际 3D 场景截图作为封面。桌面应用卡片按三列排布，研究筛选包含四项。公开展厅提供协作机理动画和已公开历史样例；本机 Agent 的任务与账户资料不会上传。
+2026-12-10：投资类入口收拢到「投资星仪」，使用实际 3D 场景截图作为封面。首页不再单列「虾米看股」，从星仪顶部的「虾米看股 ↗」跳转进入。首页共八项应用，研究筛选包含三项。公开展厅提供协作机理动画和已公开历史样例；本机 Agent 的任务与账户资料不会上传。
