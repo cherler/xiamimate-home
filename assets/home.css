@@ -43,6 +43,7 @@
 .card-primary:focus-visible{outline:none}
 .card-source:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .card--stocks{--accent:#287864;--tint:40,120,100}
+.card--putian{--accent:#165448;--tint:22,84,72}
 .card--astrolabe{--accent:#397a6e;--tint:57,122,110}
 .card--astrolabe .card-art{background:#172d2b}
 .card--atlas{--accent:#6460b5;--tint:100,96,181}
@@ -124,7 +125,7 @@
   .card--games .card-art{left:20%}
   .card--games:before{background:linear-gradient(90deg,#302746 5%,rgba(48,39,70,.88) 48%,rgba(48,39,70,.5) 100%)}
   .card-art{aspect-ratio:2.8}
-  .card--atlas .card-art{aspect-ratio:2.08}
+  .card--atlas .card-art,.card-art--landscape{aspect-ratio:2.08}
   .card-copy{padding:17px 21px 0}
   .card-description{font-size:16px;margin-bottom:12px}
   .card-actions{margin:0 21px}

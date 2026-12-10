@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-虾米伙伴的应用作品入口：游戏区展示《宝宝守护计划》、微光游戏和《潮生里》，其他应用以经营测算、投资研究、模型巨像卡册、计算机学习和数据建模区分。保留青绿品牌、轻量词云和统一页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+虾米伙伴的游戏区展示《宝宝守护计划》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。保留青绿品牌、轻量词云和统一页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、品牌图标、赞赏图片和词云词表均在本目录内。
 
@@ -24,28 +24,29 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | 潮生里 | [进入鹭湾](https://cherler.github.io/chaoshengli/) | [浏览器试玩包](https://github.com/cherler/chaoshengli) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
+| 莆声 | [莆田话与普通话翻译台](https://cherler.github.io/putian-voice/) | [源码](https://github.com/cherler/putian-voice) |
 | 投资星仪 | [3D 协作展厅](https://cherler.github.io/xiamimate-stock-lab/construct/) | [同仓维护源码](https://github.com/cherler/xiamimate-stock-lab/tree/main/apps/agent-construct) |
 | 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
 | 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
 
-首页支持按游戏、实用工具、研究与建模、交互学习筛选。筛选只改变本页显示，不访问网络；禁用 JavaScript 时八个应用仍可直接打开。标注“功能示意”的封面用于辨认应用用途，不代表实际评估结果；虾米看 AI 使用应用现有的模型巨像卡册封面。
+首页支持按游戏、实用工具、研究与建模、交互学习筛选。禁用 JavaScript 时九个应用仍可直接打开。「实用工具」收录跨境经营和莆声。莆声可进行方言互译，也可在本机保存与回听常用句，云端翻译需自备服务密钥。
 
 股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。微光游戏提供十款浏览器小游戏，无需登录；单人进度与纪录保存在当前浏览器，部分玩法支持好友房。
 
 ## 应用许可
 
-主页六个提供源码的应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**：允许许可范围内的个人与其他非商业使用，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。宝宝守护计划的试玩内容按其独立许可说明使用。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
+关于页许可清单中的六个应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**。许可范围内的个人与其他非商业使用依条款进行，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。宝宝守护计划的试玩内容按其独立许可说明使用。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
 
 [查看网站许可说明](https://xiamimate.com/about/#license)。第三方内容的原许可，以及已经授出的历史版本许可，不被本次修改撤销。
 
 ## 文件与维护
 
-- `index.html`：完整首页和八个应用入口；禁用 JavaScript 后仍可阅读和导航。
+- `index.html` 包含完整首页和九个应用入口，禁用 JavaScript 后仍可阅读和导航。
 - `about/index.html`：作品介绍、功能范围、邮箱与 GitHub 联系方式。
 - `assets/site.css`：共享页眉页脚与关于页样式，支持窄屏和键盘焦点。
 - `assets/home.css`、`assets/home.js`：首页布局、卡片层次和按用途筛选；兼顾手机与键盘操作。
-- `assets/covers/`：本地功能示意与应用封面；潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图；`atlas-giants.webp` 复用虾米看 AI 的 `public/model-giants/cover.jpg` 卡册封面，以 800×450 WebP 展示 DeepSeek、Kimi、Gemini 三张卡牌。
+- `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
 - `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
 - `assets/support.css`、`assets/support.js`：首页与关于页的咖啡赞赏弹窗，CSS 控制弹窗开关与微信／支付宝切换，脚本补充 Escape 关闭、焦点约束与返回。
 - `assets/support/`：站点所有者提供的原图与用于网页的无损 WebP 码面图。`wechat-code.webp` 保留原图 x=300、y=150 起的 740×740 区域；`alipay-code.webp` 保留 x=260、y=725 起的 660×660 区域。码面与留白像素不变，两张页面资源合计约 147 KiB；原图仅留作核对，不在页面加载。
@@ -75,4 +76,4 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 本站只展示收款图片，不发起支付、不读取交易记录，也不判断付款是否成功。实际收款人、金额、适用场景与到账状态以微信／支付宝为准。二维码仅用于本站所有者接收自愿支持，不是供其他项目复用的示例收款信息。
 
-2026-12-10：投资类入口收拢到「投资星仪」，使用实际 3D 场景截图作为封面。首页不再单列「虾米看股」，从星仪顶部的「虾米看股 ↗」跳转进入。首页共八项应用，研究筛选包含三项。公开展厅提供协作机理动画和已公开历史样例；本机 Agent 的任务与账户资料不会上传。
+2026-12-10：投资类入口收拢到「投资星仪」，使用实际 3D 场景截图作为封面。首页不再单列「虾米看股」，从星仪顶部的「虾米看股 ↗」跳转进入。研究筛选包含三项。公开展厅提供协作机理动画和已公开历史样例；本机 Agent 的任务与账户资料不会上传。
