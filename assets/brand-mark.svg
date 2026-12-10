@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="虾米伙伴">
   <title>虾米伙伴</title>
-  <path d="M43.8 14.6C34.8 8.8 22.8 11.4 15.2 20.1C5.2 31.6 8.1 47.6 20.5 53.6C30 58.2 40.8 55.3 46.7 47.8L38.8 42.8C35.3 47.3 29.8 48.5 25.3 45.7C18.3 41.3 18.3 32.5 23.2 27.1C27.8 22 34.1 20.6 39.3 22.9C45.3 25.6 49.6 18.4 43.8 14.6Z" fill="#174f44"/>
-  <path d="M43 16.5C45.5 9.7 50.6 6.5 57 7.8M45.2 20.9C50.4 16.4 55.8 15.9 59.3 18.9" fill="none" stroke="#174f44" stroke-width="3.1" stroke-linecap="round"/>
-  <circle cx="39" cy="16.9" r="1.8" fill="#fff"/>
-  <path d="M39 43 53 38 51.3 49.5 45 53 35.4 59.7 31.6 49.9Z" fill="#249b85"/>
+  <style>:root{--shell:#174f44;--tail:#249b85;--eye:#fff}@media(prefers-color-scheme:dark){:root{--shell:#a2dfc6;--tail:#4eba9b;--eye:#163629}}</style>
+  <path d="M43.8 14.6C34.8 8.8 22.8 11.4 15.2 20.1C5.2 31.6 8.1 47.6 20.5 53.6C30 58.2 40.8 55.3 46.7 47.8L38.8 42.8C35.3 47.3 29.8 48.5 25.3 45.7C18.3 41.3 18.3 32.5 23.2 27.1C27.8 22 34.1 20.6 39.3 22.9C45.3 25.6 49.6 18.4 43.8 14.6Z" fill="var(--shell)"/>
+  <path d="M43 16.5C45.5 9.7 50.6 6.5 57 7.8M45.2 20.9C50.4 16.4 55.8 15.9 59.3 18.9" fill="none" stroke="var(--shell)" stroke-width="3.1" stroke-linecap="round"/>
+  <circle cx="39" cy="16.9" r="1.8" fill="var(--eye)"/>
+  <path d="M39 43 53 38 51.3 49.5 45 53 35.4 59.7 31.6 49.9Z" fill="var(--tail)"/>
 </svg>

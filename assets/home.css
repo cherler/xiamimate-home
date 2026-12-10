@@ -133,3 +133,33 @@
   .top-actions{gap:13px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.app-card{transition:none}}
+
+/* Keep the artwork in its original colors; adapt the surrounding interface. */
+@media(prefers-color-scheme:dark){
+  .mp-page{background:var(--bg)}
+  .home-intro h1{color:#e1f0e7}
+  .home-intro p,.gallery-heading{color:var(--text-3c)}
+  .home-signature strong{color:var(--text)}
+  .home-signature span,.gallery-summary{color:var(--text-5)}
+  .gallery-filter{color:var(--text-3c)}
+  .gallery-filter[aria-pressed="true"]{background:#91d4b9;color:#122d22;border-color:#91d4b9}
+  .gallery-filter:hover:not([aria-pressed="true"]){background:var(--surface-tile);color:var(--text)}
+  .gallery-filter:focus-visible{outline-color:var(--cyan)}
+  .app-card:not(.card--featured){background:var(--surface-card);border-color:var(--border-card)}
+  .app-card:not(.card--featured):hover{border-color:var(--accent);box-shadow:0 8px 22px -14px rgba(0,0,0,.7)}
+  .card--crossborder{--accent:#e3b77b}
+  .card--stocks,.card--putian{--accent:#91d9ba}
+  .card--astrolabe{--accent:#8ad4c2}
+  .card--atlas{--accent:#bcb3f5}
+  .card--cslab{--accent:#f3ab9b}
+  .card--model-lab{--accent:#a0c4f5}
+  .card-art{background:#22372c}
+  .art-caption{color:var(--text-3c);background:rgba(18,28,25,.94)}
+  .card-title{color:var(--text)}
+  .card-description{color:var(--text-3c)}
+  .card-note,.card-source{color:var(--text-5)}
+  .card-actions{border-top-color:var(--line)}
+  .home-bottom{border-top-color:var(--line);color:var(--text-5)}
+  .home-bottom a{color:var(--cyan-ink)}
+  .home-bottom strong{color:var(--text-3c)}
+}

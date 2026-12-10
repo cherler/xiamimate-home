@@ -32,3 +32,22 @@ html.support-is-open,html:has(#support:target){overflow:hidden}
 .support-close:focus-visible,.support-entry:focus-visible{outline:2px solid #16806b;outline-offset:3px}
 @media(max-width:380px){.support-dialog{padding:22px 20px}.support-heading{gap:9px}.support-heading h2{font-size:22px}.support-intro{margin:15px 0}.support-close{top:7px;right:7px}}
 @media(max-height:600px){.support-dialog{padding-top:22px;padding-bottom:20px}.support-code{width:210px}.support-intro{margin:12px 0}.support-panel{padding-top:10px}.support-scan{margin:5px 0 0}.support-note{margin-top:12px;padding-top:10px}}
+
+@media(prefers-color-scheme:dark){
+  .support-entry{background:var(--surface-tile);border-color:var(--border-card);color:var(--cyan-ink)}
+  .support-entry:hover{background:#304b3c;border-color:#6a9b81}
+  .support-backdrop{background:rgba(4,12,8,.76)}
+  .support-dialog{background:var(--surface-card);color:var(--text);border-color:var(--border-card);box-shadow:0 24px 80px rgba(0,0,0,.5)}
+  .support-close{color:var(--text-3c)}
+  .support-close:hover{background:var(--surface-tile)}
+  .support-cup{background:#493c24;color:#eac780}
+  .support-heading p{color:var(--text-5)}
+  .support-intro,.support-scan,.support-tab{color:var(--text-3c)}
+  .support-tabs{background:#10211b}
+  #support-method-wechat:checked~.support-tabs #support-tab-wechat{border-color:#5b9e83;background:#2a4438;color:#b8efd3}
+  #support-method-alipay:checked~.support-tabs #support-tab-alipay{border-color:#587795;background:#233b52;color:#add4ff}
+  .support-note{border-top-color:var(--line);color:var(--text-5)}
+  #support-method-wechat:focus-visible~.support-tabs #support-tab-wechat,#support-method-alipay:focus-visible~.support-tabs #support-tab-alipay,.support-close:focus-visible,.support-entry:focus-visible{outline-color:var(--cyan)}
+  /* The QR image and its white quiet zone must not be inverted or dimmed. */
+  .support-code{color-scheme:light;background:#fff}
+}
