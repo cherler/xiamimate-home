@@ -25,6 +25,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
 | 虾米看股 | [GitHub Pages](https://cherler.github.io/xiamimate-stock-lab/) | [源码](https://github.com/cherler/xiamimate-stock-lab) |
+| 投资星仪 | [3D 协作展厅](https://cherler.github.io/xiamimate-stock-lab/construct/) | [同仓维护源码](https://github.com/cherler/xiamimate-stock-lab/tree/main/apps/agent-construct) |
 | 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
 | 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
@@ -74,3 +75,5 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 入口指向页面内的 `#support`。即使脚本延迟或禁用，CSS 弹窗与原生单选项也能完成打开、切换和关闭，不跳转到图片。脚本就绪后增加 Escape 关闭、背景不可交互、焦点约束与关闭后返回入口；底层切换仍由原生单选项完成。更换图片时核对二维码留白、像素完整性和扫码结果。
 
 本站只展示收款图片，不发起支付、不读取交易记录，也不判断付款是否成功。实际收款人、金额、适用场景与到账状态以微信／支付宝为准。二维码仅用于本站所有者接收自愿支持，不是供其他项目复用的示例收款信息。
+
+2026-12-10：首页在「虾米看股」旁新增「投资星仪」，使用实际 3D 场景截图作为封面。桌面应用卡片按三列排布，研究筛选包含四项。公开展厅提供协作机理动画和已公开历史样例；本机 Agent 的任务与账户资料不会上传。
