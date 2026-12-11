@@ -78,10 +78,6 @@
 .application-gallery[data-filter]:not([data-filter="all"]) .app-card{grid-column:auto}
 .application-gallery[data-filter="games"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .application-gallery[data-filter]:not([data-filter="all"]) .app-card:not(.card--featured) .card-art{max-height:190px;aspect-ratio:2.25}
-.home-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:28px;padding:17px 0 0;border-top:1px solid #e6ece7;color:#77827b;font-size:13px;line-height:1.65}
-.home-bottom p{margin:0}
-.home-bottom a{color:#3f6f60;text-underline-offset:4px}
-.home-bottom strong{font-weight:600;color:#4b6255}
 .top-actions{font-size:14px}
 @media(min-width:1600px){.card--featured{min-height:278px}.card--featured .card-copy{padding-top:29px}.card--featured .card-title{font-size:32px}.card-copy{padding-top:20px}.card-description{font-size:16px}}
 @media(max-width:1199px){
@@ -109,7 +105,6 @@
   .app-card{grid-column:auto}
   .card--featured .card-copy{max-width:68%;padding:23px 24px 0}
   .card--featured .card-actions{padding:0 24px 23px}
-  .home-bottom{align-items:flex-start;flex-direction:column;gap:8px;margin-top:24px}
 }
 @media(max-width:480px){
   .mp-page{--xm-chrome-pad-x:16px}
@@ -159,7 +154,4 @@
   .card-description{color:var(--text-3c)}
   .card-note,.card-source{color:var(--text-5)}
   .card-actions{border-top-color:var(--line)}
-  .home-bottom{border-top-color:var(--line);color:var(--text-5)}
-  .home-bottom a{color:var(--cyan-ink)}
-  .home-bottom strong{color:var(--text-3c)}
 }
