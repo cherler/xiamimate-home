@@ -47,7 +47,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 ## 文件与维护
 
 - `index.html` 包含完整首页和九个应用入口，禁用 JavaScript 后仍可阅读和导航。
-- `about/index.html`：作品介绍、功能范围、邮箱与 GitHub 联系方式。
+- `about/index.html`：整体介绍、联系与反馈、源码使用许可；应用功能介绍集中在首页卡片。
 - `assets/site.css`：共享页眉页脚与关于页样式，支持窄屏和键盘焦点。
 - `assets/home.css`、`assets/home.js`：首页布局、卡片层次和按用途筛选；兼顾手机与键盘操作。
 - `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
