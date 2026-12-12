@@ -51,6 +51,9 @@ export function createMinds() {
     for (const s of scenes) {
       intend(s.lead, 'play', s.play, now);
       intend(s.lead, 'guest', s.guest, now);
+      if (s.partner && s.beats?.some(b => b[1] >= 2)) {
+        intend(s.lead, 'call', { to: s.partner }, now, 24000);
+      }
     }
   }
 
