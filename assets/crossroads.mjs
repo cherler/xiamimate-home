@@ -47,7 +47,7 @@ export function createCrossroads({ goal, mood, energy }, { avoiding, opinion }) 
       const reason = wantsCoffee ? 'rest' : invited ? 'invitation' : noticed ? 'attention'
         : friends ? 'friend' : other.nature === 'playful' && distance < 1.2 ? 'play' : null;
       if (!reason) continue;
-      const pull = { rest: 8, invitation: 6, attention: 5, friend: 4, play: 2 }[reason]
+      const pull = { rest: 8, invitation: 6, attention: 7, friend: 4, play: 2 }[reason]
         + (friends ? 1 : 0) + (wish?.to === id ? 2 : 0) - distance;
       if (pull <= high) continue;
       const resolve = { playful: 1, curious: 2, bold: 3, shy: 4 }[temperament]

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlaymates } from '../assets/playmates.mjs';
+import { route, arrived } from '../assets/playground.mjs';
+import { bounds } from '../assets/roam.mjs';
+import { footfall, diversion } from '../assets/detour.mjs';
 
 const view = { width: 1440, height: 920, top: 114, bottom: 920 };
 const card = (id, x, y, width = 440, height = 250) => ({
@@ -67,4 +70,82 @@ test('a new card can attract attention without network access. A burst of calls 
   assert.equal(ask(4600), null);
   assert.equal(ask(4600, newKid.id).caller, newKid);
   assert.equal(ask(31000), null);
+});
+
+const room = { hard: [], seats: [], cards: [] };
+const fixed = () => .47;
+const offer = { caller: guard, turn: true, reason: 'friend' };
+function reroute(plan, area = view, invitation = offer, world = room) {
+  const [move] = route(plan, area, room, fixed);
+  const pivot = footfall(move);
+  const changed = diversion(move, plan, invitation, area, world, fixed);
+  return { changed, pivot, move };
+}
+
+test('rerouting preserves every keyframe through the footfall and changes the real landing', () => {
+  for (const kind of ['visit', 'explore', 'greet', 'tiptoe']) {
+    const plan = { ...walk, kind, lead: kind === 'greet' ? coffee : games, target: kind === 'explore' ? coffee : stall };
+    const { changed, pivot, move } = reroute(plan);
+    assert.ok(changed, kind);
+    const { frames, end } = changed.move;
+    const prefix = move.frames.filter(f => f.offset <= pivot);
+    assert.deepEqual(frames.slice(0, prefix.length), prefix);
+    assert.notDeepEqual(end, move.end);
+    assert.equal(changed.plan.target, guard);
+    assert.equal(changed.plan.kind, kind === 'explore' ? 'visit' : kind);
+    assert.equal(plan.target.id, kind === 'explore' ? 'coffee' : 'chaoshengli');
+    assert.equal(frames.at(-1).x, end.x);
+    assert.equal(frames.at(-1).y, end.y);
+    if (kind !== 'tiptoe') assert.equal(arrived(changed.plan, changed.move), true);
+    assert.ok(frames.every((f,i) => i === 0 || f.offset > frames[i-1].offset));
+    for (const f of frames) {
+      const r = bounds(move.body, f);
+      assert.ok(r.left >= 0 && r.right <= view.width && r.top >= 0 && r.bottom <= view.height);
+    }
+  }
+});
+
+test('a glance does not affect the old route, nor does a blocked destination or an off-screen caller', () => {
+  assert.equal(reroute(walk, view, { ...offer, turn: false }).changed, null);
+  assert.equal(reroute(walk, view, offer, { ...room, hard:[card('', 0, 0, 1440, 920).rect] }).changed, null);
+  assert.equal(reroute(walk, view, { ...offer, caller: card('guard', -600, 88) }).changed, null);
+  assert.equal(reroute({ ...walk, kind: 'chase' }).changed, null);
+});
+
+test('the outcome follows the new visitor, the original unfulfilled wish can be tried later', () => {
+  const kids = world();
+  kids.suggest([{lead:'games', play:{ kind:'visit', to:stall.id, mood:'playful' }}], 100);
+  const { changed } = reroute({ ...walk, source: 'minimax' });
+  kids.remember(changed.plan, true, 3200);
+  assert.deepEqual(kids.history([games.id],3200), { energy: [2], recent: [{ lead: 'games', kind: 'visit', to: 'guard', result: 'done' }] });
+  assert.equal(kids.choose([games,stall], view, 44000).source, 'minimax');
+});
+
+test('single column turning keeps the original tap area in its row', () => {
+  const phone = {width:390,height:844,mobile:true};
+  const plan = { ...walk, lead:card('games',16,367,358), target:card('chaoshengli',16,617,358),kind:'tiptoe' };
+  const { changed } = reroute(plan,phone,{ ...offer,caller:card('guard',16,95,358) });
+  assert.ok(changed);
+  for (const f of changed.move.frames) {
+    assert.ok(Math.abs(f.x) <= 38 && Math.abs(f.y) <= 33 && f.scale >= .82);
+    const r = bounds(changed.move.body, f);
+    assert.ok(r.left >= 0 && r.right <= phone.width);
+  }
+});
+
+test('a compressed fallback step cannot turn itself into a full-size flight with the wrong timing', () => {
+  const blocked = { ...room, hard: [card('', 0, 0, 1440, 920).rect] };
+  const [move] = route(walk, view, blocked, fixed);
+  assert.equal(move.kind, 'tiptoe');
+  assert.equal(diversion(move, walk, offer, view, room, fixed), null);
+});
+
+test('a category button can only greet matching cards along the way', () => {
+  const kids = world();
+  const plan = { lead: { ...coffee, id:'filters', filter:'tools' }, target: lab, kind:'greet', mood:'bold' };
+  const actors = [{ ...newKid, card:{ dataset:{ category:'games' } } }];
+  kids.noticed(newKid.id, 100);
+  assert.equal(kids.crossing(plan, games.rect, actors, view, 200), null);
+  actors[0].card.dataset.category = 'tools';
+  assert.equal(kids.crossing(plan, games.rect, actors, view, 200).caller.id, newKid.id);
 });

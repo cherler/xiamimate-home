@@ -1,5 +1,5 @@
 import { readScore } from './card-score.mjs?v=world-1';
-import { createPlaymates } from './playmates.mjs?v=world-1';
+import { createPlaymates } from './playmates.mjs?v=turn-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=world-1';
 
@@ -29,7 +29,7 @@ function startDirector() {
   let visitors = 0, flinchAfter = Infinity;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=world-1').then(module => {
+  import('./playground.mjs?v=turn-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -235,7 +235,15 @@ function startDirector() {
     gallery.dataset.recess = plan.kind;
     gallery.dataset.recessSource = plan.source;
     if (plan.kind === 'greet') gallery.dataset.visitor = plan.lead.id;
-    trip = yard.performTrip(plan, view, lookFor, (played, reached) => {
+    const consult = (rect, answering) => {
+      if (!available()) return null;
+      const at = performance.now();
+      const offer = playmates.crossing(plan, rect, actorsOnScreen(), view, at, answering);
+      if (offer && !answering) playmates.called(offer.caller.id, at);
+      return offer;
+    };
+    trip = yard.performTrip(plan, view, lookFor, (played, reached, outcome) => {
+      plan = outcome;
       if (!opening && !plan.returning) {
         if (played && !reached) playmates.deferred(plan, performance.now());
         else playmates.remember(plan, played, performance.now());
@@ -261,7 +269,7 @@ function startDirector() {
         notice(plan.lead, { ...plan, kind: 'wave' });
       }
       if (available()) wake(pause < 3000 ? pause : 3350);
-    });
+    }, consult);
     return true;
   }
 
@@ -434,13 +442,24 @@ function startDirector() {
   window.addEventListener('resize', () => { lineUp(); reset(false); });
   // Crossing whitespace should not silence the whole row. Only the card being
   // targeted stands still, so its buttons stay put while the others react.
-  for (const card of cards) card.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'touch' || !hover.matches) return;
-    if (reaction?.involves(card)) activity();
-    const face = card.querySelector('.card-face');
-    if (available()) lookFor(face);
-    for (const a of animations) if (a.effect.target === face) a.cancel();
-  }, { passive: true });
+  for (const card of cards) {
+    let entered;
+    card.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch' || !hover.matches) return;
+      if (reaction?.involves(card)) activity();
+      const face = card.querySelector('.card-face');
+      if (available()) {
+        lookFor(face);
+        if (!card.classList.contains('walking')) entered = performance.now();
+      }
+      for (const a of animations) if (a.effect.target === face) a.cancel();
+    }, { passive: true });
+    card.addEventListener('pointerleave', () => {
+      const now = performance.now();
+      if (available() && entered && now - entered > 220) playmates.noticed(card.dataset.key, now);
+      entered = null;
+    }, { passive: true });
+  }
   gallery.addEventListener('pointerout', () => {
     if (!current && !request && !timer && available()) wake(prepareDelay);
   });

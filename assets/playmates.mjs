@@ -1,5 +1,5 @@
 import { character } from './characters.mjs?v=world-1';
-import { createMinds } from './minds.mjs?v=world-1';
+import { createMinds } from './minds.mjs?v=turn-1';
 import { createRelationships } from './relationships.mjs?v=world-1';
 import { createCrossroads } from './crossroads.mjs?v=turn-1';
 
@@ -124,7 +124,9 @@ export function createPlaymates(random = Math.random) {
           const invited = wish?.kind === kind && wish.to === target.id;
           const reply = answer?.to === target.id && kind === 'visit';
           const returning = last?.to === lead.id && last.lead === target.id && last.result === 'done';
-          let score = random() * 3 + (invited ? 7 + Math.min(5, (now - wish.since) / 7000) : 0)
+          // An appointment that survived a diversion should outrank the
+          // routine swap before it expires, when both players are free.
+          let score = random() * 3 + (invited ? 7 + Math.min(10, (now - wish.since) / 4500) : 0)
             + (favorite === kind ? 2 : 0);
           if (reply) score += 12;
           score += opinion(lead.id, target.id, now) + opinion(target.id, lead.id, now);

@@ -1,4 +1,6 @@
 import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, bounds, withinReach, grab as pickUp } from './roam.mjs?v=world-1';
+import { footfall, diversion } from './detour.mjs?v=turn-1';
+import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
 export { restoreAll, reserved } from './roam.mjs?v=world-1';
@@ -193,9 +195,21 @@ export function route(plan, view, scene, random = Math.random) {
 // decorative children of the moving control, never competing click targets.
 const glove = '<path d="M1 2Q15 1 13 13L11 20" fill="none" stroke-width="4"/><path d="M7 18Q3 15 2 19Q0 24 6 28Q14 32 19 25Q21 18 15 17L13 18Q10 15 7 18Z"/><path d="M7 18L7 21M13 18L12 21"/>';
 const shoe = '<path d="M7 1L9 10L6 18" fill="none" stroke-width="4"/><path d="M3 16Q8 14 11 17L15 21Q23 21 23 26Q23 29 17 29H3Q0 28 1 22Z"/><path d="M2 25H22"/>';
-function limbs(move, run, extras) {
-  const { body, kind, direction, frames } = move;
+function stepsFor(move) {
+  const { kind, frames, pivot, direction, facing } = move;
   const toes = kind === 'tiptoe';
+  const steps = toes
+    ? [[0,0,0],[.13,0,0],[.19,1,-.4],[.29,1,1],[.35,1,0],[.42,1,-1],[.49,1,-.88],[.71,1,-.88],[.79,1,.65],[.9,.55,0],[.95,0,0],[1,0,0]]
+    : frames.map((f, i) => [f.offset, i && f.offset < .95 ? Math.min(1.85, 1/f.scale) : 0, i%2 ? .84 : -.9]);
+  const before = steps.filter(([offset]) => !pivot || offset <= pivot)
+    .map(([offset, size, step]) => [offset, size, step * direction]);
+  if (!pivot) return before;
+  return before.concat(frames.filter(f => f.offset > pivot).map(f =>
+    [f.offset, f.offset === 1 ? 0 : Math.min(1.85, 1 / f.scale), f.gait * facing]));
+}
+
+function limbs(move, track, extras) {
+  const { body } = move;
   const tiny = !body.actor.card;
   const mount = document.createElement('span');
   mount.className = 'walking-limbs';
@@ -208,12 +222,9 @@ function limbs(move, run, extras) {
     part.innerHTML = '<svg viewBox="0 0 26 32" fill="#fff8e8" stroke="#19252b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">' +
       (leg ? shoe : glove) + '</svg>';
     mount.append(part);
-    const steps = toes
-      ? [[0,0,0],[.13,0,0],[.19,1,-.4],[.29,1,1],[.35,1,0],[.42,1,-1],[.49,1,-.88],[.71,1,-.88],[.79,1,.65],[.9,.55,0],[.95,0,0],[1,0,0]]
-      : frames.map((f, i) => [f.offset, i && f.offset < .95 ? Math.min(1.85, 1/f.scale) : 0, i%2 ? .84 : -.9]);
-    run(part, steps.map(([offset, size, step]) => {
-      const angle = (leg ? -1 : 1) * step * 39 * side * direction;
-      const lift = leg && step * side * direction > 0 ? -5 : 0;
+    track(part, route => stepsFor(route).map(([offset, size, step]) => {
+      const angle = (leg ? -1 : 1) * step * 39 * side;
+      const lift = leg && step * side > 0 ? -5 : 0;
       return { offset, transform: 'translateY(' + lift + 'px) rotate(' + angle + 'deg) scale(' + size * (tiny ? .52 : 1) + ')', easing: ease };
     }));
   }
@@ -226,6 +237,45 @@ function expression(card, dir, walking, lookFor, run) {
   run(eyes, beats.map(([offset,opacity]) => ({ offset, opacity, scale: offset === .65 || offset === .78 ? '1 .08' : '1 1' })));
   run(eyes.firstElementChild, beats.map(([offset, , side]) => ({ offset,
     translate: (side * dir * 5) + 'px ' + (side ? walking ? 0 : -3 : 2) + 'px' })));
+}
+
+// A mitten rises beside the eyes. The walker notices it a beat later.
+function beckon(move, caller, lookFor, extras, run) {
+  const pivot = footfall(move), start = pivot - .205;
+  const eyes = lookFor(caller.card.querySelector('.card-face'));
+  const hand = document.createElement('span');
+  hand.className = 'beckoning';
+  hand.innerHTML = '<svg viewBox="0 0 44 44" stroke="#19252b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M19 35Q11 30 10 22Q9 18 12 18Q14 18 16 23L13 12Q12 7 16 8Q18 8 20 16L19 8Q19 4 22 5Q25 5 25 15L26 9Q27 6 30 8L30 18Q33 12 35 16L34 26Q33 33 29 36Z" fill="#fff8e8"/>' +
+    '<path d="M18 34L30 34L31 39Q26 41 18 39Z" fill="#ffc960"/>' +
+    '<path d="M9 6L5 2M6 13L1 12M36 9L40 5" stroke="#ffe486" stroke-width="2.6"/></svg>';
+  eyes.append(hand);
+  extras.push(hand);
+  const glance = (a, b) => {
+    const dir = gaze(a, b);
+    return (dir.x * 4.6) + 'px ' + (dir.y * 3.6) + 'px';
+  };
+  const toward = glance(eyes.getBoundingClientRect(), move.body.el.getBoundingClientRect());
+  run(eyes, [{ offset: start, opacity: 0, scale: '1 .13' }, { offset: start + .04, opacity: 1, scale: '1 1.1' },
+    { offset: pivot, scale: '1' }, { offset: .76, opacity: 1, scale: '1' }, { offset: .9, opacity: 0, scale: '1 .15' }]);
+  run(eyes.firstElementChild, [{ translate: toward }, { translate: toward }]);
+  run(hand, [[start, .05, 26], [start + .06, 1.06, -19], [start + .113, 1, 18], [pivot, 1, -16],
+    [pivot + .068, 1, 14], [pivot + .115, 1, -9], [pivot + .194, 0, 15]]
+    .map(([offset, scale, angle]) => ({ offset, transform: 'rotate(' + angle + 'deg) scale(' + scale + ')', easing: ease })),
+    'beckon-' + caller.id);
+  if (move.actor.card) {
+    const walker = lookFor(move.actor.card.querySelector('.card-face'));
+    const pupils = walker.firstElementChild;
+    const look = glance(walker.getBoundingClientRect(), caller.rect);
+    const firstLook = [{ offset: start + .069, translate: getComputedStyle(pupils).translate },
+      { offset: start + .104, translate: look }, { offset: pivot, translate: look }];
+    const glanceTrack = run(pupils, [...firstLook, { offset: pivot + .15, translate: '0 0' }]);
+    return destination => {
+      const direction = glance(walker.getBoundingClientRect(), destination.rect);
+      glanceTrack.effect.setKeyframes([...firstLook, { offset: pivot + .077, translate: direction },
+        { offset: .81, translate: direction }, { offset: .93, translate: '0 0' }]);
+    };
+  }
 }
 
 function watchDragon(card, at, lookFor, run) {
@@ -270,10 +320,11 @@ export function arrived(plan, move) {
   return move.kind !== 'tiptoe' && withinReach(bounds(move.body, move.end), plan.target.rect);
 }
 
-export function performTrip(plan, view, lookFor, done) {
+export function performTrip(plan, view, lookFor, done, consult) {
   const moves = route(plan, view);
   const animations = [], extras = [];
-  let stopped = false, paused = false, clock, land;
+  const revisions = [], waiting = [];
+  let stopped = false, paused = false, clock, land, frame, caller, lookToward, outcome = plan;
   const run = (el, frames, id = '') => {
     const a = el.animate(frames, { duration: plan.ms, id, fill: 'both' });
     animations.push(a);
@@ -282,6 +333,11 @@ export function performTrip(plan, view, lookFor, done) {
   function stop() {
     if (stopped) return;
     stopped = true;
+    cancelAnimationFrame(frame);
+    if (caller) {
+      delete caller.card.dataset.signal;
+      delete moves[0].body.el.dataset.choice;
+    }
     land?.();
     for (const a of animations) a.cancel();
     for (const el of extras) el.remove();
@@ -291,6 +347,7 @@ export function performTrip(plan, view, lookFor, done) {
   function hold() {
     if (paused || stopped) return;
     paused = true;
+    cancelAnimationFrame(frame);
     for (const a of animations) a.pause();
     for (const { body } of moves) body.el.classList.add('noticed');
   }
@@ -301,7 +358,7 @@ export function performTrip(plan, view, lookFor, done) {
     const poses = moves.map(({ body }) => currentPose(body.el));
     moves.forEach(({ body }, i) => place(body, poses[i]));
     stop();
-    done(false);
+    done(false, false, outcome);
   }
   function approach(e) {
     if (stopped) return;
@@ -315,14 +372,20 @@ export function performTrip(plan, view, lookFor, done) {
       paused = false;
       for (const { body } of moves) body.el.classList.remove('noticed');
       for (const a of animations) a.play();
+      if (frame) frame = requestAnimationFrame(consider);
     }
   }
 
   if (plan.kind === 'hide') plan.target.card.classList.add('is-shelter');
   for (const move of moves) {
-    const { body, actor, frames, direction, kind } = move;
+    const { body, actor, direction, kind } = move;
+    const track = (el, draw, id) => {
+      const a = run(el, draw(move), id);
+      if (moves.length === 1) revisions.push(next => a.effect.setKeyframes(draw(next)));
+      return a;
+    };
     body.el.classList.add('walking');
-    clock = run(body.el, frames.map(f => ({ offset: f.offset, easing: f.easing, transform: transform(f) })),
+    clock = track(body.el, next => next.frames.map(f => ({ offset: f.offset, easing: f.easing, transform: transform(f) })),
       'recess-' + kind + '-' + actor.id);
     if (kind === 'patrol') {
       land = fly(move, clock, plan.ms, run);
@@ -332,13 +395,13 @@ export function performTrip(plan, view, lookFor, done) {
       expression(actor.card, direction, true, lookFor, run);
       if (kind !== 'tiptoe') {
         for (const text of actor.card.querySelectorAll('.card-description, .card-copy .card-note, .card-type')) {
-          run(text, frames.map(f => ({ offset: f.offset, opacity: f.scale < .72 ? 0 : 1 })));
+          track(text, next => next.frames.map(f => ({ offset: f.offset, opacity: f.scale < .72 ? 0 : 1 })));
         }
-        run(actor.card.querySelector('.card-glance'), frames.map(f => ({ offset: f.offset,
+        track(actor.card.querySelector('.card-glance'), next => next.frames.map(f => ({ offset: f.offset,
           transform: 'scale(' + Math.min(1.8, 1 / f.scale) + ')' })));
       }
     }
-    if (actor.id !== 'blog') limbs(move, run, extras);
+    if (actor.id !== 'blog') limbs(move, track, extras);
     if (kind === 'greet') {
       if (actor.id === 'coffee') {
         const steam = document.createElement('span');
@@ -354,15 +417,53 @@ export function performTrip(plan, view, lookFor, done) {
       if (icon) run(icon, [{rotate:'0deg'}, {rotate:'-15deg'}, {rotate:'9deg'}, {rotate:'0deg'}]);
     }
   }
+  const listen = (el, frames) => waiting.push(run(el, frames));
   if (moves[0].kind === 'patrol') {
     watchDragon(plan.target.card, moves[0].at, lookFor, run);
   } else if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
-    expression(plan.target.card, moves[0].direction, false, lookFor, run);
+    expression(plan.target.card, moves[0].direction, false, lookFor, listen);
   } else if (plan.target.node) {
     const mark = plan.target.node.querySelector('img, svg, .gallery-filter span');
-    if (mark) run(mark, [{ offset: .43, rotate: '0deg' }, { offset: .56, rotate: '14deg', scale: '1.24' },
+    if (mark) listen(mark, [{ offset: .43, rotate: '0deg' }, { offset: .56, rotate: '14deg', scale: '1.24' },
       { offset: .66, rotate: '-8deg' }, {offset: .76, rotate: '0deg', scale: '1'}]);
   }
+  // Sample at the approach and just before the planted foot. Read layout at
+  // those two moments only. Pausing the walking clock also pauses the choice.
+  const pivot = footfall(moves[0]);
+  function consider() {
+    frame = 0;
+    if (stopped || paused) return;
+    const t = clock.currentTime / plan.ms;
+    if (t >= pivot) return;
+    if (!caller && t >= pivot - .205) {
+      if (t > pivot - .11) return;
+      const call = consult(moves[0].body.el.getBoundingClientRect());
+      if (!call) return;
+      caller = call.caller;
+      caller.card.dataset.signal = call.reason;
+      lookToward = beckon(moves[0], caller, lookFor, extras, (el, frames, id) => {
+        const a = run(el, frames, id);
+        a.currentTime = clock.currentTime;
+        return a;
+      });
+    }
+    if (caller && t >= pivot - .04) {
+      const first = moves[0];
+      const offer = consult(first.body.el.getBoundingClientRect(), caller.id);
+      const next = offer?.turn && diversion(first, plan, offer, view, scenery([first.body]));
+      first.body.el.dataset.choice = next ? 'turn' : 'stay';
+      if (next) {
+        for (const update of revisions) update(next.move);
+        for (const a of waiting) a.effect.setKeyframes([]);
+        moves[0] = next.move;
+        outcome = next.plan;
+      }
+      lookToward?.(outcome.target);
+      return;
+    }
+    frame = requestAnimationFrame(consider);
+  }
+  if (consult && pivot && !plan.returning && moves.length === 1) frame = requestAnimationFrame(consider);
   clock.onfinish = () => {
     if (stopped) return;
     for (const {body, end, kind} of moves) {
@@ -370,7 +471,7 @@ export function performTrip(plan, view, lookFor, done) {
       else if (kind !== 'patrol') place(body, end);
     }
     stop();
-    done(true, arrived(plan, moves[0]));
+    done(true, arrived(outcome, moves[0]), outcome);
   };
   return { stop, approach, hold, catchStep, contains: el => moves.some(m => m.body.el.contains(el)) };
 }

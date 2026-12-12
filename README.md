@@ -53,6 +53,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `assets/card-scenes.js` 调度可见的相邻卡片。`assets/card-acting.mjs` 将节拍转成动作和视线，可用 `node --test scripts/card-acting.test.mjs` 检查开场时长、动作方向和卡片间距。`assets/card-score.mjs` 供浏览器和服务端共同校验编排。
 - `assets/playmates.mjs` 按角色偏好、体力和最近的玩伴选择活动。`assets/roam.mjs` 记录各自的坐标，测量空隙并处理拖动。`assets/playground.mjs` 规划路线和表情。
 - `assets/perception.mjs` 判断落点和视线，`assets/minds.mjs` 保留未完成的愿望，`assets/relationships.mjs` 让同伴记住谁送过咖啡、谁刚来捣乱。记忆只在当前页面短期保留，刷新后清空。可在电脑上将微光游戏往潮生里轻拖两次，或送两次咖啡，观察反应。Esc 可归位。
+- `assets/crossroads.mjs` 判断路旁谁想招手。`assets/detour.mjs` 在脚落地前复查空间，保留已走完的路段。看到小手招呼时，留意行走者的眼神。闲逛时它可能转身，已有回访约定时会继续往前。手机上的卡片只在原行转身。双人追逐、换位和虾龙巡游保持原路线。
 - [添加新应用](DEPLOYMENT.md#增加应用卡片)时，卡片数量和角色名单随首页模板变化。运行 `node --test scripts/*.test.mjs director/tests.mjs` 检查扩展、角色互动、移动范围与服务端协议。详见[验收记录](WORLD.md)。
 - `assets/patrol.mjs` 根据标志和卡片的位置规划虾龙的巡游路线，沿脊线传递转弯动作。`assets/jade-dragon.mjs` 用 Canvas 绘制虾须、龙角、身躯和扇尾。运行 `node --test scripts/patrol.test.mjs` 检查起落坐标和骨节长度。
 - `assets/characters.mjs` 统一定义性格与行为偏好。`director/` 从已部署的首页读取角色，提供 MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
