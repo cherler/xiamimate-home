@@ -1,8 +1,8 @@
 import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=execution-1';
-import { createStories } from './stories.mjs?v=story-1';
-import { createRelationships } from './relationships.mjs?v=execution-1';
+import { createStories } from './stories.mjs?v=paper-1';
+import { createRelationships } from './relationships.mjs?v=paper-1';
 import { createCrossroads } from './crossroads.mjs?v=story-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };

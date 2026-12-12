@@ -77,6 +77,87 @@ function player(actor, lookFor) {
   return { face, eyes, at, palm };
 }
 
+// The plane stays in the sender's hand until somebody actually agrees.
+// First point the nose at the invitee, then dip or turn after the reply.
+export function offerPath(start, target, volunteer, reply, view) {
+  const aim = p => Math.atan2(p.y - start.y, p.x - start.x);
+  const angle = aim(target);
+  const turn = volunteer ? Math.atan2(Math.sin(aim(volunteer) - angle), Math.cos(aim(volunteer) - angle)) : 0;
+  const size = view.mobile ? .8 : 1;
+  const beats = [[0,0,5,0,0], [.14,0,-4,0,1], [.25,13,-1,0,.92]];
+  if (reply === 'accept') beats.push([.57,15,-3,0,.91]);
+  else {
+    beats.push([.48,13,0,0,.92], [.61,-4,10,0,.69]);
+    if (volunteer) beats.push([.68,-4,10,0,.69], [.85,3,-7,turn,.97]);
+    else if (reply === 'relent') beats.push([.72,-4,10,0,.69], [.86,9,-6,0,1]);
+  }
+  beats.push([1,0,0,turn,.8]);
+  return beats.map(([offset, reach, drop, delta, scale]) => ({
+    offset, angle: angle + delta + Math.cos(angle + delta) * drop * .045, scale: size * scale,
+    x: clamp(start.x + reach * Math.cos(angle + delta), 30, view.width - 30),
+    y: clamp(start.y + reach * Math.sin(angle + delta) + drop, Math.max(30, (view.top || 0) + 24), view.height - 30),
+  }));
+}
+
+export function invitePlane(cue, view, lookFor) {
+  const { reply } = cue.script;
+  const lead = player(cue.from, lookFor), target = player(cue.to, lookFor);
+  const other = cue.volunteer && player(cue.volunteer, lookFor);
+  const prop = token(false), animations = [];
+  const duration = reply === 'accept' ? 780 : other || reply === 'relent' ? 1540 : 1130;
+  function run(el, frames, id) {
+    const anim = el.animate(frames, { duration, id, fill: 'both' });
+    animations.push(anim);
+    return anim;
+  }
+  const path = offerPath(lead.palm, target.palm, other?.palm, reply, view);
+  const clock = run(prop, path.map(p => ({ offset: p.offset, transform: transform(p) })), 'paper-' + reply);
+
+  function gaze(actor, start, toward, then, stays) {
+    run(actor.eyes, [{ offset: 0, opacity: 0 }, { offset: start, opacity: 0, scale: '1 .2' },
+      { offset: start + .06, opacity: 1, scale: '1 1' }, { offset: .87, opacity: 1 }, { offset: 1, opacity: stays ? 1 : 0 }]);
+    const look = (offset, p) => {
+      const dx = p.at.x - actor.at.x, dy = p.at.y - actor.at.y, d = Math.max(1, Math.hypot(dx,dy));
+      return { offset, translate: (5 * dx / d) + 'px ' + (4 * dy / d) + 'px' };
+    };
+    run(actor.eyes.firstElementChild, [look(0, toward), look(.6, toward), look(.68, then), look(1, then)]);
+  }
+  function gesture(actor, frames, id) {
+    const size = view.mobile ? .72 : 1;
+    run(actor.face, [[0,0,0,0], ...frames, [1,0,0,0]].map(([offset,x,y,r]) => ({ offset,
+      transform: 'translate(' + x * size + 'px,' + y * size + 'px) rotate(' + r * size + 'deg)',
+      easing: 'ease-in-out' })), id);
+  }
+  gaze(lead, 0, target, other || target, true);
+  gaze(target, .13, lead, other || lead, reply !== 'decline');
+  const side = Math.sign(target.at.x - lead.at.x) || 1;
+  gesture(lead, [[.21,4*side,-4,.95*side],[.48,4*side,-4,.95*side],
+    [.61,0,reply === 'accept' ? 0 : 5,0],[.82,other ? -5*side : 0,-2,other ? -1.2*side : 0]], 'paper-offer');
+  if (reply === 'accept') {
+    gesture(target, [[.27,0,0,0],[.43,0,-6,0],[.58,0,6,0],[.75,0,-2,0]], 'paper-nod');
+  } else {
+    const change = reply === 'relent';
+    gesture(target, [[.21,0,0,0],[.29,7,1,1.9],[.37,-7,1,-1.8],[.45,5,0,1.4],[.55,0,1,0],
+      [.63,0,2,0],[.75,0,change ? -11 : 0,change ? -1.4 : 0],[.88,0,change ? 3 : 0,0]], 'paper-shake');
+  }
+  if (other) {
+    gaze(other, .49, lead, lead, true);
+    gesture(other, [[.52,0,0,0],[.61,0,4,0],[.72,0,-12,1.7*side],[.86,0,2,0]], 'paper-volunteer');
+  }
+  const hand = (other || reply === 'relent') && mitten((other || target).eyes);
+  if (hand) run(hand, [[0,0,0],[.55,0,24],[.65,1.18,-20],[.73,1,16],[.81,1,-12],[.9,.96,8],[1,0,0]]
+    .map(([offset, scale, r]) => ({ offset, transform: 'rotate(' + r + 'deg) scale(' + scale + ')' })), 'paper-hand');
+  return {
+    clock, end: path.at(-1),
+    involves: card => [cue.from, cue.to, cue.volunteer].some(a => a?.card === card),
+    stop() {
+      for (const a of animations) a.cancel();
+      if (hand) hand.remove();
+      prop.remove();
+    },
+  };
+}
+
 export function toss(leg, view, lookFor, previous) {
   const a = player(leg.from, lookFor), b = player(leg.to, lookFor);
   const gift = isHeart(leg.beat);
@@ -110,7 +191,7 @@ export function toss(leg, view, lookFor, previous) {
       transform: 'translate(' + x * dir * small + 'px,' + y * small + 'px) rotate(' + r * dir * small + 'deg)' })));
     const blink = catching ? .78 : .24;
     run(eyes, [
-      { offset: 0, opacity: previous && !catching ? 1 : 0 },
+      { offset: 0, opacity: previous && (!catching || (leg.script && ['throw', 'rescue'].includes(leg.beat))) ? 1 : 0 },
       { offset: .12, opacity: 1, scale: '1 1' }, { offset: blink - .04, scale: '1 1' },
       { offset: blink, scale: '1 .14' }, { offset: blink + .055, scale: '1 1.12' },
       { offset: .91, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !gift ? 1 : 0 },

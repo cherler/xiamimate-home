@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arc } from '../assets/flight.mjs';
+import { arc, offerPath } from '../assets/flight.mjs';
 
 test('the paper follows its curve, returns from the exact catch, and never spins across the angle seam', () => {
   const view = { width: 1440, height: 880 };
@@ -38,4 +38,21 @@ test('the first toss clears the category buttons, even with a tilted sender', ()
   const view = { width: 1440, height: 950, top: 114 };
   const points = arc({ x: 815, y: 149 }, { x: 345, y: 164 }, view, 'throw');
   for (const p of points) assert.ok(p.y - p.scale * 23 >= 102);
+});
+
+test('L11: the nose waits for the reply, turns to a volunteer and the launch uses the exact last pose', () => {
+  const view = { width: 1440, height: 920, top: 115 };
+  const palm = { x: 775, y: 155 }, target = { x: 1250, y: 154 }, other = { x: 305, y: 153 };
+  const path = offerPath(palm, target, other, 'decline', view);
+  assert.ok(path.filter(p => p.offset < .65).every(p => Math.cos(p.angle) > 0));
+  assert.ok(Math.cos(path.at(-1).angle) < -.95);
+  assert.ok(path.every(p => Math.abs(p.x - palm.x) <= 15 && p.y - p.scale * 23 > view.top));
+  assert.deepEqual({ ...path.at(-1), offset: 0 }, arc(path.at(-1), other, view, 'rescue')[0]);
+  const change = offerPath(palm, target, null, 'relent', view);
+  assert.ok(Math.cos(change.at(-1).angle) > .95);
+  assert.ok(change.some(p => p.y > palm.y + 6));
+  const phone = offerPath({ x: 310, y: 120 }, { x: 314, y: 420 }, null, 'accept',
+    { width: 320, height: 630, top: 90, mobile: true });
+  assert.ok(phone.every(p => p.x <= 290 && p.y > 110));
+  assert.ok(Math.sin(phone.at(-1).angle) > .95);
 });
