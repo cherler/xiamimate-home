@@ -1,5 +1,5 @@
-import { character } from './characters.mjs?v=world-1';
-import { mitten } from './card-acting.mjs?v=execution-1';
+import { character } from './characters.mjs?v=cast-13';
+import { mitten } from './card-acting.mjs?v=cast-13';
 
 const isHeart = beat => beat === 'thanks' || beat === 'share';
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));

@@ -3,9 +3,9 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { bodyFrames, mitten, showLook } from './card-acting.mjs?v=execution-1';
+import { bodyFrames, mitten, showLook } from './card-acting.mjs?v=cast-13';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { keepPlane } from './flight.mjs?v=memory-1';
+import { keepPlane } from './flight.mjs?v=cast-13';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {
@@ -79,7 +79,27 @@ function path(body, end, kind, view, dir, mood, target, follower) {
   step(0, 0);
   const flip = dir || 1;
   const hop = view.mobile ? .55 : 1;
-  if (kind === 'tiptoe') {
+  if (kind === 'tiptoe' && actor.id === 'runner') {
+    // Leave the ground in one push, touch down at the shared turn point.
+    step(.13, 0, -4 * flip, 3, -1 * flip, undefined, wait);
+    step(.19, .04, -6 * flip, 6, -2.2 * flip, undefined, quick);
+    step(.29, .64, 3 * flip, -22 * hop, 3.2 * flip);
+    step(.35, .82, 6 * flip, -13 * hop, 1.5 * flip, undefined, wait);
+    step(.42, .96, 7 * flip, 4, -1.9 * flip, undefined, quick);
+    step(.49, .94, 4 * flip, -3 * hop, -.5 * flip);
+    step(.68, .94, 4 * flip, 0, -2 * flip);
+    step(.82, 1);
+  } else if (kind === 'tiptoe' && actor.id === 'chess') {
+    // A feint, a deliberate pause, then one decisive move.
+    step(.13, 0);
+    step(.19, .08, 0, -2, 2 * flip);
+    step(.29, .08, 0, -2, 2 * flip, undefined, wait);
+    step(.35, .22, 0, -10 * hop, -1 * flip, undefined, quick);
+    step(.42, .76, 0, -7 * hop, -.4 * flip);
+    step(.49, .96, 0, 3, 0, undefined, quick);
+    step(.57, 1);
+    step(.79, 1);
+  } else if (kind === 'tiptoe') {
     // Look before moving. One foot stays raised during the double take.
     step(.13, 0);
     step(.19, .04, -4 * flip, 4, -1.5 * flip, undefined, wait);

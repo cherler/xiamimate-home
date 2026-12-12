@@ -1,6 +1,14 @@
 // Optional direction for a particular card. Membership and order always come
 // from the gallery. Both the browser and MiniMax use the same temperament.
 const portraits = {
+  'runner': {
+    trait: 'skater', nature: 'bold', favorite: 'chase', friend: 'games', place: 'logo',
+    bio: '踩着飞板沿厦门海岸追风。起跑前压低重心，看到空隙就腾空滑过，落地才回头看伙伴跟上没有。',
+  },
+  'chess': {
+    trait: 'strategist', nature: 'curious', favorite: 'swap', friend: 'atlas', place: 'filters',
+    bio: '带队布阵的棋手。先看两边的空位，犹豫一下再一步落定，喜欢邀请邻座换位，被拒绝就换个布局。',
+  },
   'guard': {
     trait: 'guardian', nature: 'bold', favorite: 'chase', friend: 'games', place: 'logo',
     bio: '爱操心的塔防小队长，先站稳再给同伴挡下一波。邻居加速时容易误以为警报响了。',

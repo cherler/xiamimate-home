@@ -2,8 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bodyFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
 import { cardIds } from '../director/roster.mjs';
+import { character } from '../assets/characters.mjs';
 
 const trio = ['guard', 'games', 'chaoshengli'];
+
+test('L14: a runner springs off the ground while a strategist pauses to place a piece', () => {
+  assert.equal(character('runner').trait, 'skater');
+  assert.equal(character('chess').trait, 'strategist');
+  const poses = lead => interpret({ lead, beats: [[42,2,0,2,0,0,0],[82,0,0,0,0,0,0]] }, lead, false, 1).poses;
+  assert.ok(poses('runner')[1][2] > 0 && poses('runner')[2][2] < -5);
+  assert.equal(poses('chess')[2][3], 0);
+  assert.ok(poses('chess')[1][0] > poses('runner')[1][0]);
+});
+
+test('L14: an opening without the playground module covers exactly the visible seats', () => {
+  for (const ids of [['runner','atlas','chess'], ['runner','atlas'], ['runner'], ['runner','chess','guard'], ['new-card','atlas']]) {
+    for (const column of [false, true]) {
+      const { tracks, duration } = openingScore(ids, column);
+      assert.ok(duration > 0 && duration < 3000);
+      assert.deepEqual(tracks.map(t => t.id).sort(), [...ids].sort());
+      for (const { poses } of tracks) {
+        const frames = bodyFrames(poses, { width: 305, height: 270 }, 16, column);
+        assert.ok(frames.every((frame,i) => !i || frame.offset > frames[i-1].offset));
+        assert.ok(frames.some(frame => frame.translate !== '0px 0px'));
+        assert.equal(frames.at(-1).translate, '0px 0px');
+      }
+    }
+  }
+});
 const cue = (partner, ms, force) => ({ partner, ms, beats: [[20, force, 1, force], [78, 0, 0, 0]] });
 
 test('the cast gives one impulse distinct interpretations, with a delayed reply', () => {

@@ -1,4 +1,4 @@
-import { character } from './characters.mjs?v=world-1';
+import { character } from './characters.mjs?v=cast-13';
 
 // A short ensemble scene. Use the live racer's cue when it reaches us in time.
 // This warm cue is from MiniMax score 5e5b210ebde1, "抢个首发". No network gate.
@@ -27,7 +27,23 @@ export function bodyFrames(poses, { width, height }, gap, vertical) {
   });
 }
 
-export function openingScore(ids, vertical, cue = warmCue) {
+export function openingScore(ids, vertical, cue) {
+  // The old three-part kitchen gag only fits its own cast. For any other
+  // lineup, play a short impulse with each visible neighbor's own timing.
+  if (ids.some(id => !['guard', 'games', 'chaoshengli'].includes(id))) {
+    const live = ids.includes(cue?.lead) ? cue : null;
+    const lead = live?.lead ?? ids[0];
+    const at = ids.indexOf(lead);
+    const signal = live ?? { lead, partner: ids[1], beats: [
+      [24, 3, -1, 2, 0, 0, 0], [46, 1, 1, -1, 2, -1, 2], [79, 0, 0, 0, -1, 0, -1],
+    ] };
+    const toward = ids.indexOf(signal.partner) > at ? 1 : -1;
+    return {
+      tracks: ids.map((id,i) => interpret(signal, id, vertical, i === at ? toward : Math.sign(i - at))),
+      duration: Math.min(2900, signal.ms || 2220),
+    };
+  }
+  cue ??= warmCue;
   const guard = ids.includes('guard'), soup = ids.includes('chaoshengli');
   const towards = soup && (cue.partner !== 'guard' || !guard) ? 1 : -1;
   const power = Math.max(...cue.beats.map(b => Math.abs(b[1]) + Math.abs(b[3])));
@@ -118,6 +134,19 @@ export function interpret(scene, id, vertical, direction) {
     let tilt = beat[start + 2] * direction * 1.2;
     let easing = soft;
     if (energy(beat)) switch (id) {
+      case 'runner': // crouch, take off, turn the board on landing
+        if (beat === peak) {
+          poses.push([mid, -4 * side, 6, -2 * side, .92, windup]);
+          lift -= 9;
+          reach *= 1.15;
+          easing = snap;
+        } else tilt *= .5;
+        break;
+      case 'chess': // study the position, then put the piece down squarely
+        poses.push([mid + (t - mid) * .35, ...prev.slice(1, 3), -side, 1, snap]);
+        tilt = 0;
+        lift *= .35;
+        break;
       case 'guard': // plant, don't sway
         tilt *= .3;
         if (beat === peak) lift -= 6;

@@ -50,7 +50,7 @@
 
 ### 增加应用卡片
 
-沿用 `index.html` 的 `article.app-card` 模板，填写唯一且稳定的 `data-key`、现有 `data-category`、纯文本 `h2.card-title`、对应封面与链接。若需要在下拉导航展示，也更新首页与关于页的菜单。筛选数量、角色名单和行动资格从卡片读取。键用小写英文字母开头，只含小写字母、数字和连字符，最长 48 字符，不与页面地点重名。新卡根据键得到固定的初始习惯。要为它写专属性格，只需补充 `assets/characters.mjs`。添加、删除、调序或修改角色后，运行 `node --test scripts/*.test.mjs director/tests.mjs`，将安装脚本列出的文件同步到 ECS 并重启服务。仅更新 Pages 时，新增角色可在浏览器独立活动，涉及它的模型请求要等服务端名单同步才能通过。
+沿用 `index.html` 的 `article.app-card` 模板，填写唯一且稳定的 `data-key`、现有 `data-category`、纯文本 `h2.card-title`、对应封面与链接。按上方「更新作品入口」同步首页与关于页的菜单。筛选数量、角色名单和行动资格从卡片读取。键用小写英文字母开头，只含小写字母、数字和连字符，最长 48 字符，不与页面地点重名。新卡根据键得到固定的初始习惯。要为它写专属性格，只需补充 `assets/characters.mjs`。添加、删除、调序或修改角色后，运行 `node --test scripts/*.test.mjs director/tests.mjs`，将安装脚本列出的文件同步到 ECS 并重启服务。仅更新 Pages 时，新增角色可在浏览器独立活动，涉及它的模型请求要等服务端名单同步才能通过。
 
 ## 阿里云 DNS
 

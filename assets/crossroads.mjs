@@ -1,4 +1,4 @@
-import { character } from './characters.mjs?v=world-1';
+import { character } from './characters.mjs?v=cast-13';
 
 // A visitor can draw attention to a card by looking at it and moving on.
 // Only the ID and the moment of departure stay in this tab.

@@ -1,11 +1,11 @@
 import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { openingReplay } from './stories.mjs?v=memory-1';
-import { createPlaymates } from './playmates.mjs?v=memory-1';
-import { character } from './characters.mjs?v=world-1';
-import { invitePlane, toss } from './flight.mjs?v=memory-1';
+import { openingReplay } from './stories.mjs?v=cast-13';
+import { createPlaymates } from './playmates.mjs?v=cast-13';
+import { character } from './characters.mjs?v=cast-13';
+import { invitePlane, toss } from './flight.mjs?v=cast-13';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=execution-1';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=cast-13';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -40,7 +40,7 @@ function startDirector() {
   let nextPaper = 0, lastPaper = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=gallery-1').then(module => {
+  import('./playground.mjs?v=cast-13').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -430,6 +430,7 @@ function startDirector() {
   async function fetchPlan(stage, key) {
     const ticket = new AbortController();
     ticket.stageKey = key;
+    ticket.cast = stage.cast;
     request = ticket;
     const timeout = setTimeout(() => ticket.abort(), 27000);
     status('composing');
@@ -506,13 +507,18 @@ function startDirector() {
     // cooldown or send a receipt for a preview superseded by a live proposal.
     const replay = yard && !script && waitingReplay(axis, cast);
     const step = replay && playmates.stories.pick(replay.scenes, actorsOnScreen(), viewport(), performance.now());
-    const starter = script?.lead || step?.lead || anchor.id;
+    // Do not always volunteer the middle card while the network is slow.
+    // Only fully visible, unoccupied seats can send a walker.
+    const free = actorsOnScreen().filter(a => cast.includes(a.id) && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
+    const ready = queue.items.find(e => e.axis === axis && free.some(a => a.id === e.scene.lead) &&
+      (!e.scene.partner || cast.includes(e.scene.partner)));
+    const starter = script?.lead || step?.lead || ready?.scene.lead || free[Math.floor(Math.random() * free.length)]?.id || anchor.id;
     const cue = queue.items.find(e => e.axis === axis && e.scene.lead === starter &&
       (!e.scene.partner || cast.includes(e.scene.partner)));
     // The first joke belongs to one child. Its neighbor notices a beat later.
-    const actor = actorsOnScreen().find(a => a.id === starter && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
+    const actor = free.find(a => a.id === starter);
     if (yard && actor) {
-      const neighbors = group.filter(a => a.id !== actor.id && !a.card.matches(':hover'));
+      const neighbors = free.filter(a => a.id !== actor.id && adjacent(a.rect, actor.rect, axis, gap));
       const target = neighbors.find(a => a.id === (script?.to || step?.to || cue?.scene.partner))
         || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
       for (const id of cast) introduced.add(id);
@@ -591,11 +597,15 @@ function startDirector() {
   });
   gallery.addEventListener('gallerychange', () => {
     lineUp();
-    queue.clear(); nextScene = 0;
+    // All works can reveal more cards below an unchanged first row. Keep a
+    // pending score for those seats instead of asking for it again.
+    const visible = new Set(actorsOnScreen(true).map(actor => actor.id));
+    const stillHere = entry => entry.cast.every(id => visible.has(id));
+    if (!queue.items.every(stillHere)) queue.clear();
+    nextScene = 0;
     debut = true;
     introduced.clear();
-    cooldowns.clear();
-    reset();
+    reset(request && !stillHere(request));
   });
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; reset(!inView); }).observe(gallery);
   motion.addEventListener('change', () => { lineUp(); reset(); });

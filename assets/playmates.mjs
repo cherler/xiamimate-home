@@ -1,9 +1,9 @@
-import { character } from './characters.mjs?v=world-1';
+import { character } from './characters.mjs?v=cast-13';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=memory-1';
-import { createRelationships } from './relationships.mjs?v=memory-1';
-import { createCrossroads } from './crossroads.mjs?v=memory-1';
+import { createStories } from './stories.mjs?v=cast-13';
+import { createRelationships } from './relationships.mjs?v=cast-13';
+import { createCrossroads } from './crossroads.mjs?v=cast-13';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -21,9 +21,9 @@ function shortForm(kind, lead, target, view) {
 
 // A landmark has a motive even when nobody has visited it yet.
 const visitors = {
-  logo:    { mood: 'playful', ms: 7240, friends: ['games', 'guard'] },
+  logo:    { mood: 'playful', ms: 7240, friends: ['runner', 'games', 'guard'] },
   coffee:  { mood: 'shy', ms: 3360, friends: ['chaoshengli', 'putian-voice'] },
-  filters: { mood: 'bold', ms: 2750, friends: [] },
+  filters: { mood: 'bold', ms: 2750, friends: ['chess'] },
   blog:    { mood: 'curious', ms: 3240, friends: ['putian-voice', 'atlas'] },
   github:  { mood: 'bold', ms: 3010, friends: ['cslab', 'model-lab'] },
   about:   { mood: 'shy', ms: 3460, friends: ['guard', 'chaoshengli'] },
@@ -191,7 +191,7 @@ export function createPlaymates(random = Math.random) {
           }
           // Make the first outing unmistakable. Give the first pair who want
           // to trade seats a chance before returning to slower solo scenes.
-          if (first && lead.id === 'games') score += 4;
+          if (first && kind === favorite && nature === 'bold') score += 1;
           if (first && !view.mobile && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
           if (completed === 1 && !lastGame.has('swap') && kind === 'swap') score += 10;
           if (score <= high) continue;

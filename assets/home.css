@@ -335,6 +335,13 @@
   .gallery-filter[data-filter=all] { margin-right:0; }
   .gallery-filter[data-filter=all]::after { display:none; }
 }
+@media (min-width:360px) and (max-width:760px) {
+  .gallery-filter:is([data-filter=featured],[data-filter=all]) span {
+    display: inline;
+    margin-left: 3px;
+    font-size: 11px;
+  }
+}
 @media(max-width:480px){
   .card--runner { --image-position: 88% 50%; }
   .mp-page{--xm-chrome-pad-x:16px}

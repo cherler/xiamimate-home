@@ -102,6 +102,18 @@ function check(frames,body) {
   }
 }
 
+test('L14: opening footsteps differ at the same seat, preserving the diversion pivot', () => {
+  const motions = ['runner', 'chess', 'atlas'].map(id => {
+    const [{frames, body}] = schedule('tiptoe', guard, seat(id,496,114));
+    check(frames,body);
+    assert.ok(frames.some(f => f.offset === .42));
+    return frames;
+  });
+  const [rush,hold,peek] = motions.map(m => m.find(f => f.offset === .29));
+  assert.ok(rush.y < peek.y && peek.y < hold.y);
+  assert.ok(Math.abs(hold.x) < Math.abs(rush.x));
+});
+
 test('the closing pose is a new starting point, not a reset to the grid', () => {
   for (const kind of ['tiptoe','swap','visit','hide','chase','explore']) {
     const target = ['swap','chase'].includes(kind) ? guard : lab;

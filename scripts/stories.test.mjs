@@ -10,6 +10,22 @@ const guard = card('guard', 30), games = card('games', 500), stall = card('chaos
 const board = card('glow-board', 30, 387), dash = card('glow-dash', 500, 387);
 const cup = { id: 'coffee', node: {} };
 const opening = { lead: games, target: guard, kind: 'tiptoe' };
+
+test('L14: the new first row can replay only validated requests for the same seats', async () => {
+  const { openingReplay } = await import('../assets/stories.mjs');
+  const row = ['runner', 'atlas', 'chess'];
+  for (const [axis, seats] of [['row', row], ['row', row.slice(0,2)], ['column', row.slice(0,2)]]) {
+    const batch = openingReplay(axis, seats);
+    assert.ok(batch?.scenes.length > 0);
+    for (const { lead, replayId, story } of batch.scenes) {
+      assert.match(replayId, /^[a-f0-9]{12}$/);
+      assert.ok(seats.includes(lead) && seats.includes(story.to));
+      if (story.join) assert.ok(seats.includes(story.join));
+    }
+  }
+  assert.equal(openingReplay('row', ['chess', 'atlas', 'runner']), null);
+  assert.equal(openingReplay('column', ['runner', 'chess']), null);
+});
 const actors = [guard, games, stall, board, dash];
 const world = () => createPlaymates(() => .2);
 
