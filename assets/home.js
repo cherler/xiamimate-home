@@ -23,7 +23,8 @@
 
   function paintPan() {
     frame = 0;
-    const rect = panningCard.getBoundingClientRect();
+    const rect = (panningCard.classList.contains('is-away')
+      ? panningCard.querySelector('.card-face') : panningCard).getBoundingClientRect();
     const x = Math.max(-1, Math.min(1, 2 * (pointerX - rect.left) / rect.width - 1));
     const y = Math.max(-1, Math.min(1, 2 * (pointerY - rect.top) / rect.height - 1));
     panningCard.style.setProperty('--pan-x', (x * 4).toFixed(2) + 'px');

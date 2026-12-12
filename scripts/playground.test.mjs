@@ -35,6 +35,19 @@ test('a caught player takes a breather and recovers, without retaining a page lo
   assert.equal(group.history(cast, 121000).recent.length, 3);
 });
 
+test('a repeatedly cached invitation still leaves room for all five playground games', () => {
+  const group = createPlaymates(() => .35), seen = new Set();
+  const place = { id: 'logo', node: {}, rect: seat('logo', 20, 8, 32, 32).rect };
+  const actors = [guard, games, lab, seat('atlas', 28, 679), seat('chaoshengli', 964, 114)];
+  for (let i = 0; i < 10; ++i) {
+    group.suggest([{ lead: 'games', play: { kind: 'swap', to: 'guard', mood: 'bold' } }]);
+    const plan = group.choose(actors, view, 16000 * i, [place]);
+    seen.add(plan.kind);
+    group.remember(plan, true, 16000 * i + plan.ms);
+  }
+  assert.deepEqual(seen, new Set(['visit', 'hide', 'chase', 'swap', 'explore']));
+});
+
 test('a phone never follows an invitation across the screen', () => {
   const group = createPlaymates();
   group.suggest([{ lead: 'games', play: { kind: 'chase', to: 'guard', mood: 'bold' } }]);

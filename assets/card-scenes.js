@@ -272,7 +272,7 @@ function startDirector() {
     if (!available() || current || trip) return;
     const now = performance.now(), quiet = now - lastInput;
     if (quiet < prepareDelay) { wake(prepareDelay - quiet); return; }
-    if (yard && now >= due && now - lastMove >= 3350 && quiet >= 3350 && recess(now)) return;
+    if (!firstLook && yard && now >= due && now - lastMove >= 3350 && quiet >= 3350 && recess(now)) return;
     if (nextScene > now) { wake(nextScene - now); return; }
     const gap = parseFloat(getComputedStyle(gallery).gap);
     if (firstLook && opener(actorsOnScreen(true), gap, quiet)) return;

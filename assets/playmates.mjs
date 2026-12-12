@@ -32,7 +32,7 @@ function possible(kind, lead, target, view) {
 }
 
 export function createPlaymates(random = Math.random) {
-  const wishes = new Map(), tired = new Map(), recent = [];
+  const wishes = new Map(), tired = new Map(), lastGame = new Map(), recent = [];
   let completed = 0;
   function energy(id, now) {
     const rest = tired.get(id);
@@ -43,7 +43,7 @@ export function createPlaymates(random = Math.random) {
     const rest = (id, cost) => tired.set(id, { at: now, left: Math.max(0, energy(id, now) - cost) });
     rest(lead.id, played ? effort[kind] : 4);
     if (paired(kind)) rest(target.id, played ? effort[kind] - 1 : 2);
-    if (played) completed++;
+    if (played) lastGame.set(kind, ++completed);
     recent.push({ lead: lead.id, kind, to: target.id, result: played ? 'done' : 'caught' });
     if (recent.length > 3) recent.shift();
     if (plan.source === 'minimax') wishes.delete(lead.id);
@@ -64,6 +64,10 @@ export function createPlaymates(random = Math.random) {
           const invited = wish?.kind === kind && wish.to === target.id;
           const returning = last?.to === lead.id && last.lead === target.id && last.result === 'done';
           let score = random() * 3 + (invited ? 7 : 0) + (favorite === kind ? 2 : 0);
+          // A shared score may keep proposing the same games. Give the ones
+          // missing from that score a turn during a longer visit.
+          const missed = completed - (lastGame.get(kind) ?? 0);
+          score += Math.min(10, Math.max(0, missed - 2) * 4);
           if (target.id === friend || target.id === place) score += 1.7;
           if (returning && kind !== last.kind) score += 3;
           if (justCaught || (paired(kind) && energy(target.id, now) < 2)) score -= 7;

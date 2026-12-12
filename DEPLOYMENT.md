@@ -25,7 +25,9 @@
 
 密钥由 systemd 从服务器上的 `/etc/chaoshengli-npc/model.env` 读取。可在 `/etc/xiamimate-home-cards.env` 设置 `CARD_DAILY_LIMIT` 或单独的 `MINIMAX_API_KEY`，重启该服务后生效。额度及已校验的计划保存在 `/var/lib/xiamimate-home-cards/director-state.json`，部署会保留该文件。[查看模型配置状态与当日公共余量](https://api.xiamimate.com/api/home/cards/status)。
 
-同一队形的并发请求会合并。新计划可共享六小时，已演过的队形可以根据角色记忆生成变体。上游暂不可用或额度用尽时，可复用七天内该队形的真实计划。没有合适计划时，页面等待重试。
+同一队形的并发请求会合并。新计划可共享六小时，已演过的队形可以根据角色记忆生成变体。上游暂不可用或额度用尽时，可复用七天内该队形的真实计划。没有合适计划时，浏览器按本地偏好安排课间活动，并等待下一次编排请求。
+
+课间编排与原有节拍共用请求和每日额度。带 `recess` 的请求用 `yard/` 前缀区分旧缓存，体力和经历不另开缓存。模型只可在 `play` 字段中返回已知玩法、目的地和心情。浏览器会再次检查是否可见及空间是否足够。升级时先部署 ECS 端的 `director/minimax.mjs`、`director/server.mjs` 和 `assets/card-score.mjs`，再推送 Pages。旧页面仍可单独请求节拍。
 
 ## 阿里云 DNS
 
