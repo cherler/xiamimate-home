@@ -104,6 +104,31 @@ function peek(from, to, view) {
     key(.77, nudge(lip, 0, -52), s, -6), key(.89, approach, s, 8), key(1)];
 }
 
+// Let a shy visitor hesitate on the doorstep. A playful one springs high
+// and turns in the air, while a curious one lingers to take a closer look.
+function stride(frames, from, view, mood) {
+  if (view.mobile || !mood) return frames;
+  const home = center(from);
+  return frames.map(f => {
+    if (f.offset === 0 || f.offset === 1) return f;
+    const airborne = f.scale < .65;
+    const outward = f.offset < .45;
+    const dir = Math.sign(f.x) || 1;
+    if (mood === 'shy' && f.offset < .34) {
+      return { ...f, offset: f.offset + f.offset * (.34 - f.offset) * 2, easing: dash };
+    }
+    if (mood === 'curious' && f.offset >= .45 && f.offset <= .65) {
+      return frame(from, view, f.offset, nudge(home, f.x - 7, f.y - 5), f.scale * 1.08, f.tilt - 6, out);
+    }
+    if (mood === 'playful' && airborne && (outward || f.offset > .7)) {
+      return frame(from, view, f.offset, nudge(home, f.x, f.y - 26),
+        f.scale, f.tilt + (outward ? 9 : -9) * dir, out);
+    }
+    if (mood === 'bold' && outward) return { ...f, offset: f.offset * .85, easing: out };
+    return f;
+  });
+}
+
 export function route(plan, view) {
   const { lead, target } = plan;
   if (plan.kind === 'swap') return [
@@ -113,26 +138,9 @@ export function route(plan, view) {
   if (plan.kind === 'chase') return [lead, target].map((actor, i) => ({
     actor, frames: chase(lead.rect, target.rect, view, i === 1),
   }));
-  if (plan.kind === 'hide') return [{ actor: lead, frames: peek(lead.rect, target.rect, view) }];
-  return [{ actor: lead, frames: visit(lead.rect, target.rect, view, view.mobile) }];
-}
-
-export function chooseTrip(actors, view, round = 0) {
-  const seated = actors.filter(a => a.rect.top >= 0 && a.rect.bottom <= view.height);
-  if (!seated.length || actors.length < 2) return null;
-  const lead = seated.find(a => a.id === 'games') || seated[0];
-  const kind = ['visit', 'swap', 'chase', 'hide'][round % 4];
-  if (!view.mobile && (kind === 'swap' || kind === 'chase')) {
-    const peer = seated.find(a => a !== lead && Math.abs(a.rect.top - lead.rect.top) < 2
-      && Math.abs(a.rect.width - lead.rect.width) < 2);
-    if (peer) return { kind, lead, target: peer, ms: kind === 'chase' ? 4080 : 4620 };
-  }
-  const others = actors.filter(a => a !== lead);
-  const target = others.find(a => a.id === 'cslab') || others.at(-1);
-  if (!view.mobile && kind === 'hide' && target.rect.top > 180) {
-    return { kind, lead, target, ms: 3850 };
-  }
-  return { kind: 'visit', lead, target, ms: view.mobile ? 1820 : 3350 };
+  const frames = plan.kind === 'hide' ? peek(lead.rect, target.rect, view)
+    : visit(lead.rect, target.rect, view, view.mobile);
+  return [{ actor: lead, frames: stride(frames, lead.rect, view, plan.mood) }];
 }
 
 const transform = f => 'translate3d(' + f.x + 'px,' + f.y + 'px,0) rotate(' + f.tilt + 'deg) scale(' + f.scale + ')';
@@ -226,10 +234,11 @@ export function performTrip(plan, view, lookFor, done) {
       transform: tiny ? 'translate(' + (28 - rect.width * .4) + 'px,' + (rect.height * .38 - 38) +
         'px) scale(' + Math.min(2.8, .86 / f.scale) + ')' : 'none',
     })));
+    const glance = plan.mood === 'shy' ? '0px 4px' : plan.mood === 'curious' ? '4px -4px' : '-4px 2px';
     run(eyes.firstElementChild, [
       { offset: 0, translate: side * 4 + 'px 0' },
       { offset: .42, translate: side * 4 + 'px -2px' },
-      { offset: .55, translate: '-4px 2px' }, { offset: .65, translate: '0px 0px' },
+      { offset: .55, translate: glance }, { offset: .65, translate: '0px 0px' },
       { offset: .74, translate: -side * 4 + 'px 0px' }, { offset: 1, translate: '0 0' },
     ]);
   }

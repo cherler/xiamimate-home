@@ -1,4 +1,4 @@
-import { readScore } from '../assets/card-score.mjs';
+import { readScore, landmarks } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
 
@@ -24,6 +24,14 @@ const direction = [
   'ms 是全幕毫秒数 1500 到 3400，rest 是谢幕后停顿的秒数 6 到 16。用有辨识度的力度、停顿或反转，不要把同一组动作换个名字再演。',
 ].join('\n');
 
+const recess = [
+  '另为每幕主角设计一个下课后的独立愿望，作为该幕的 play 字段。它可以离开座位，和邻居以外的孩子玩。',
+  '例如 "play":{"kind":"hide","to":"cslab","mood":"shy"}。每个 play 都要有这三个字段。mood 只选 bold、shy、curious 或 playful。',
+  'kind 选 visit 串门、hide 躲在别人背后探头、swap 换位、chase 追逐、explore 探索页面。visit 和 hide 的 to 从全班挑另一人，优先跨排。swap 和 chase 找同排另一人。',
+  '只有 explore 的 to 从地点中选。logo 是虾米标志，coffee 是咖啡杯，filters 是分类数字，blog、github、about 是导航，footer 是页脚。',
+  '同一批尽量不要重复玩法。伙伴可以回访，刚被发现的孩子先害羞一会，体力低的少跑动。play 不影响原本的 partner 和 beats。只用给定 ID，禁止坐标、链接、代码。',
+].join('\n');
+
 export async function compose(stage, key, { signal, repair = '' } = {}) {
   const response = await fetch('https://api.minimax.cn/v1/chat/completions', {
     method: 'POST', redirect: 'error', signal: signal || AbortSignal.timeout(22000),
@@ -31,12 +39,17 @@ export async function compose(stage, key, { signal, repair = '' } = {}) {
     body: JSON.stringify({
       model, reasoning_effort: 'low', reasoning_split: true, max_completion_tokens: 2600,
       messages: [
-        { role: 'system', content: direction },
+        { role: 'system', content: stage.recess ? direction + '\n' + recess : direction },
         { role: 'user', content: JSON.stringify({
           cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
           角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
           可邀请的邻居: Object.fromEntries(stage.cast.map((id, i) => [id, stage.cast.filter((_, j) => Math.abs(j - i) === 1)])),
           最近演过: stage.recent.map(({ lead, partner, intent }) => [lead, partner, intent]),
+          ...(stage.recess ? {
+            全班: Object.fromEntries(Object.entries(characters).map(([id, role]) => [id, role.split('。')[0]])),
+            地点: landmarks, 体力上限为四: Object.fromEntries(stage.cast.map((id, i) => [id, stage.recess.energy[i]])),
+            最近课间: stage.recess.recent,
+          } : {}),
           ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
         }) },
       ],

@@ -1,4 +1,5 @@
-import { readScore } from './card-score.mjs?v=minimax-1';
+import { readScore } from './card-score.mjs?v=yard-1';
+import { createPlaymates } from './playmates.mjs?v=yard-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
@@ -21,9 +22,13 @@ function startDirector() {
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, queue = [], animations = [], speech = null;
   let firstLook = true, current = null, prefetchTimer = 0;
-  let yard, trip, due = Infinity, lastMove = lastInput, pointer = null, outings = 0;
+  const playmates = createPlaymates();
+  let yard, trip, due = lastInput + 4100, lastMove = lastInput, pointer = null, outings = 0;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=yard-1').then(module => { yard = module; }).catch(() => {});
+  import('./playground.mjs?v=yard-1').then(module => {
+    yard = module;
+    if (available() && !current) wake(0);
+  }).catch(() => {});
 
   function status(state, model = '') {
     control.dataset.director = state;
@@ -79,6 +84,7 @@ function startDirector() {
       trip.stop();
       trip = null;
       delete gallery.dataset.recess;
+      delete gallery.dataset.recessSource;
       due = performance.now() + 4200;
     }
     current = null;
@@ -167,13 +173,16 @@ function startDirector() {
       top: bounds.top, bottom: bounds.bottom,
       mobile: !hover.matches || innerWidth <= 760 };
     const actors = actorsOnScreen();
-    const plan = yard.chooseTrip(actors, view, outings);
+    const plan = playmates.choose(actors, view, now);
     due = now + 9000;
     if (!plan) return false;
     gallery.dataset.recess = plan.kind;
+    gallery.dataset.recessSource = plan.source;
     trip = yard.performTrip(plan, view, lookFor, played => {
+      playmates.remember(plan, played, performance.now());
       trip = null;
       delete gallery.dataset.recess;
+      delete gallery.dataset.recessSource;
       if (played) outings++;
       due = performance.now() + (played ? (outings === 1 ? 6000 : 10800) : 4200);
       nextScene = performance.now() + 950;
@@ -204,8 +213,9 @@ function startDirector() {
     try {
       const memory = recent.filter(s => stage.cast.includes(s.lead) || stage.cast.includes(s.partner))
         .slice(-5).map(({ plan, lead }) => ({ plan, lead }));
+      const recess = playmates.history(stage.cast, performance.now());
       const res = await fetch(endpoint, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory }), signal: ticket.signal });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory, recess }), signal: ticket.signal });
       if (request !== ticket) return;
       if (!res.ok) {
         cooldowns.set(key, performance.now() + Math.max(30, Math.min(300, Number(res.headers.get('Retry-After')) || 30)) * 1000);
@@ -216,6 +226,7 @@ function startDirector() {
       const scenes = readScore(data, stage.cast);
       if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
+      playmates.suggest(scenes);
       queue.unshift(...scenes.map(scene => ({ scene, ...stage, id: data.id, model: data.model, delivery: data.delivery })));
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);

@@ -1,5 +1,26 @@
 // Shared by the ECS director and the browser. A score contains data, never executable motion.
 export const cardIds = ['guard', 'games', 'chaoshengli', 'crossborder', 'putian-voice', 'astrolabe', 'atlas', 'cslab', 'model-lab'];
+export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about', 'footer'];
+
+function destination(lead, kind, to) {
+  if (kind === 'explore') return landmarks.includes(to);
+  return ['visit', 'hide', 'chase', 'swap'].includes(kind) && cardIds.includes(to) && lead !== to;
+}
+
+// The client sends only the last few exchanges and a coarse rest level per actor.
+function readRecess(value, cast) {
+  if (!Array.isArray(value?.energy) || value.energy.length !== cast.length
+    || value.energy.some(n => !Number.isInteger(n) || n < 0 || n > 4)
+    || !Array.isArray(value.recent) || value.recent.length > 3) return null;
+  const recent = [];
+  for (const event of value.recent) {
+    if (!event || !cardIds.includes(event.lead) || !destination(event.lead, event.kind, event.to)
+      || !['done', 'caught'].includes(event.result)) return null;
+    const { lead, kind, to, result } = event;
+    recent.push({ lead, kind, to, result });
+  }
+  return { energy: [...value.energy], recent };
+}
 
 export function readStage(input) {
   if (!input || !['row', 'column'].includes(input.axis) || !Array.isArray(input.cast)
@@ -11,7 +32,12 @@ export function readStage(input) {
     if (!row || !cardIds.includes(row.lead) || typeof row.plan !== 'string' || !/^[a-f0-9]{12}$/.test(row.plan)) return null;
     recent.push({ lead: row.lead, plan: row.plan });
   }
-  return { cast: [...cast], axis: input.axis, recent };
+  const stage = { cast: [...cast], axis: input.axis, recent };
+  if (input.recess !== undefined) {
+    stage.recess = readRecess(input.recess, cast);
+    if (!stage.recess) return null;
+  }
+  return stage;
 }
 
 function numberWithin(value, low, high) {
@@ -41,7 +67,12 @@ export function readScore(raw, cast, reject = () => null) {
     const line = typeof scene.line === 'string' && /^[\p{Script=Han}A-Za-z0-9，。！？、…～ ]{1,10}$/u.test(scene.line.trim())
       ? scene.line.trim() : '';
     seen.add(lead);
-    scenes.push({ lead, partner, intent, line, ms, rest, beats });
+    const clean = { lead, partner, intent, line, ms, rest, beats };
+    const play = scene.play;
+    if (play && destination(lead, play.kind, play.to) && ['bold', 'shy', 'curious', 'playful'].includes(play.mood)) {
+      clean.play = { kind: play.kind, to: play.to, mood: play.mood };
+    }
+    scenes.push(clean);
   }
   return scenes;
 }

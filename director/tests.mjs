@@ -12,6 +12,41 @@ const sample = stage.cast.map((lead, i) => ({
   lead, partner: stage.cast[1 - i], intent: '招呼', ms: 2200, rest: 9, line: '来啦',
   beats: [[22, 1, -1, 2, 0, 0, 0], [66, 1, 0, 1, 2, -1, 0]],
 }));
+test('only known destinations, partners and coarse memories cross the director boundary', () => {
+  const play = { kind: 'hide', to: 'atlas', mood: 'shy' };
+  const score = wish => readScore({ scenes: [{ ...sample[0], play: wish }, sample[1]] }, stage.cast)[0];
+  assert.deepEqual(score({ ...play, url: 'ignored', x: 234 }).play, play);
+  assert.equal(score({ ...play, to: 'guard' }).play, undefined);
+  assert.equal(score({ ...play, to: 'coffee' }).play, undefined);
+  assert.equal(score({ ...play, kind: 'explore', to: 'coffee' }).play.to, 'coffee');
+  assert.equal(score({ ...play, kind: 'navigate' }).play, undefined);
+  const event = { lead: 'atlas', kind: 'visit', to: 'guard', result: 'caught' };
+  const read = (energy, recent) => readStage({ ...stage, recess: { energy, recent } });
+  assert.deepEqual(read([2, 4], [{ ...event, href: 'ignored' }]).recess, { energy: [2, 4], recent: [event] });
+  assert.equal(read([2, 5], []), null);
+  assert.equal(read([2], []), null);
+  assert.equal(read([2, 4], [event, event, event, event]), null);
+  assert.equal(read([2, 4], [{ ...event, result: 'arbitrary' }]), null);
+  assert.equal(read([2, 4], [{ ...event, to: 'url' }]), null);
+});
+
+test('old and new plans have separate caches, but moods and memories share a generation budget', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'xiami-play-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 2,
+    generate: async ({ recess }) => recess ? sample.map(s => ({ ...s, play: { kind: 'explore', to: 'logo', mood: 'bold' } })) : sample,
+  }).listen(0, '127.0.0.1');
+  await once(service, 'listening');
+  t.after(() => { service.closeAllConnections(); service.close(); });
+  const send = async recess => (await fetch('http://127.0.0.1:' + service.address().port + '/api/home/cards/plan', {
+    method: 'POST', headers: { Origin: 'https://xiamimate.com', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...stage, recess }),
+  })).json();
+  assert.equal((await send()).scenes[0].play, undefined);
+  assert.equal((await send({ energy: [4, 4], recent: [] })).scenes[0].play.to, 'logo');
+  assert.equal((await send({ energy: [1, 3], recent: [] })).delivery, 'cached');
+  assert.equal((await send()).delivery, 'cached');
+});
 test('only known neighboring actors and bounded numeric motion reach playback', () => {
   assert.deepEqual(readScore({ scenes: sample }, stage.cast), sample);
   assert.equal(readStage({ ...stage, cast: ['games', 'guard'] }), null);

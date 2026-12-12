@@ -1,12 +1,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { route } from '../assets/playground.mjs';
+import { createPlaymates } from '../assets/playmates.mjs';
 
 function seat(id, left, top, width = 448, height = 252) {
   return { id, rect: { left, top, width, height, right: left + width, bottom: top + height } };
 }
 const view = { width: 1440, height: 1070, top: 114, bottom: 953, mobile: false };
 const guard = seat('guard', 28, 114), games = seat('games', 496, 114), lab = seat('cslab', 496, 679);
+
+test('a wish can span rows, but not hidden targets or incompatible seats', () => {
+  const group = createPlaymates(() => .25);
+  group.suggest([{ lead: 'games', play: { kind: 'hide', to: 'cslab', mood: 'shy' } }]);
+  const first = group.choose([guard, games, lab], view, 0);
+  assert.deepEqual([first.lead, first.target, first.kind, first.mood, first.source], [games, lab, 'hide', 'shy', 'minimax']);
+  assert.equal(group.choose([guard, games], view, 0).source, 'local');
+  group.remember(first, true, 4000);
+  assert.equal(group.choose([guard, games, lab], view, 10100).kind, 'swap');
+  assert.equal(group.choose([guard, lab], view, 10200).kind, 'visit');
+  assert.equal(group.choose([lab], view, 10400), null);
+});
+
+test('a caught player takes a breather and recovers, without retaining a page log', () => {
+  const group = createPlaymates(() => .5);
+  const cast = ['games', 'guard'];
+  const plan = { lead: games, target: lab, kind: 'visit' };
+  group.remember(plan, false, 4000);
+  assert.deepEqual(group.history(cast, 6000), {
+    energy: [0, 4], recent: [{ lead: 'games', to: 'cslab', kind: 'visit', result: 'caught' }],
+  });
+  assert.notEqual(group.choose([guard, games, lab], view, 9000).lead, games);
+  assert.deepEqual(group.history(cast, 56000).energy, [4, 4]);
+  for (let i = 0; i < 4; ++i) group.remember(plan, true, 60000 + i * 15000);
+  assert.equal(group.history(cast, 121000).recent.length, 3);
+});
+
+test('a phone never follows an invitation across the screen', () => {
+  const group = createPlaymates();
+  group.suggest([{ lead: 'games', play: { kind: 'chase', to: 'guard', mood: 'bold' } }]);
+  const plan = group.choose([guard, games], { ...view, mobile: true }, 0);
+  assert.equal(plan.kind, 'visit');
+  assert.equal(plan.source, 'local');
+});
 
 test('all excursions leave the grid intact and come back from finite, in-bounds waypoints', () => {
   for (const kind of ['swap', 'visit', 'hide', 'chase']) {
