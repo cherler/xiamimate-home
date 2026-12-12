@@ -2,7 +2,7 @@ import { readScore } from './card-score.mjs?v=world-1';
 import { createPlaymates } from './playmates.mjs?v=story-1';
 import { toss } from './flight.mjs?v=story-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=world-1';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=story-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -233,7 +233,7 @@ function startDirector() {
     showReaction(flight, (actors, screen, now) => {
       const caught = playmates.stories.land(leg, actors, screen, now);
       if (caught?.next) deliver(caught.next, screen, flight.end);
-      else if (caught?.watch && now - lastMove >= 3350 && !visitors) {
+      else if (caught?.watch && now - lastMove >= idleDelay && !visitors) {
         recess(now, { paper: { id: caught.watch, pose: flight.end } });
       }
     });

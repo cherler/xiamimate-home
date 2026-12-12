@@ -1,4 +1,5 @@
 import { character } from './characters.mjs?v=world-1';
+import { mitten } from './card-acting.mjs?v=story-1';
 
 const isHeart = beat => beat === 'thanks' || beat === 'share';
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
@@ -82,7 +83,7 @@ export function toss(leg, view, lookFor, previous) {
   const prop = token(gift);
   const points = arc(previous || a.palm, b.palm, view, leg.beat);
   const pace = { playful: 880, curious: 975, bold: 920, shy: 1080 }[character(leg.from.id).nature];
-  const duration = pace + Math.min(400, Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) * .43);
+  const duration = pace + Math.min(400, Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) * .43) + (leg.waving ? 210 : 0);
   const animations = [];
   function run(el, frames, id = '') {
     const animation = el.animate(frames, { duration, fill: 'both', id });
@@ -90,6 +91,11 @@ export function toss(leg, view, lookFor, previous) {
     return animation;
   }
   const clock = run(prop, points.map(p => ({ offset: p.offset, transform: transform(p) })), 'story-' + leg.beat);
+  // Only a child who asked for the next turn raises a hand. It goes down
+  // before the plane reaches the same spot beside the eyes.
+  const hand = leg.waving && mitten(b.eyes);
+  if (hand) run(hand, [[0,0,22],[.085,1.08,-22],[.16,1,14],[.23,1,-12],[.35,0,16],[1,0,0]]
+    .map(([offset, scale, r]) => ({ offset, transform: 'rotate(' + r + 'deg) scale(' + scale + ')' })), 'story-ask');
   if (!gift) run(prop.firstElementChild, [
     { offset: 0, scale: '1 1' }, { offset: .32, scale: '1 .69' },
     { offset: .47, scale: '1 1' }, { offset: .64, scale: '1 .76' }, { offset: .78, scale: '1 1' },
@@ -110,6 +116,7 @@ export function toss(leg, view, lookFor, previous) {
       { offset: .91, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !gift ? 1 : 0 },
     ]);
     run(eyes.firstElementChild, points.map(({ offset, x, y }) => {
+      if (hand && !catching && offset > 0 && offset <= .2) ({ x, y } = b.at);
       const d = Math.max(1, Math.hypot(x - at.x, y - at.y));
       return { offset, translate: (4.7 * (x - at.x) / d) + 'px ' + (3.7 * (y - at.y) / d) + 'px' };
     }));
@@ -121,6 +128,7 @@ export function toss(leg, view, lookFor, previous) {
     involves: card => card === leg.from.card || card === leg.to.card,
     stop() {
       for (const a of animations) a.cancel();
+      if (hand) hand.remove();
       prop.remove();
     },
   };

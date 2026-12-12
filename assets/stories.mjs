@@ -15,7 +15,7 @@ function distance(a, b) {
 
 // Only the current throw exists. The next player is chosen at the catch,
 // after a new score, a change of seat or someone leaving can affect it.
-export function createStories({ energy, goal, encourage }, { avoiding, opinion }) {
+export function createStories({ energy, goal, encourage }, { avoiding, opinion, recentlySeen }, random) {
   let nextGift = 0;
   function open(plan, actors, view, now) {
     const group = visible(actors, view);
@@ -28,22 +28,24 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion }
 
   function neighbor(from, group, now, except, sharing) {
     const me = character(from.id);
-    const wish = goal(from.id, 'play', now);
+    const wants = (a, b) => goal(a, 'play', now)?.to === b || goal(a, 'call', now)?.to === b;
     let best, high = -Infinity;
     for (const actor of group) {
       const { id } = actor;
       if (id === from.id || id === except || avoiding(id, from.id, now)) continue;
       const away = distance(actor.rect, from.rect);
       if (away > 1.7) continue;
-      const invited = wish?.to === id || goal(id, 'call', now)?.to === from.id
-        || goal(id, 'play', now)?.to === from.id;
+      const asks = wants(id, from.id);
+      const invited = asks || wants(from.id, id);
+      const noticed = recentlySeen(id, now);
       const friend = me.friend === id || character(id).friend === from.id;
       const trust = opinion(id, from.id, now) + opinion(from.id, id, now);
       const tired = 4 - energy(id, now);
       if (sharing && !tired && !friend && trust <= 0) continue;
       if (!sharing && (tired > 2 || (me.nature === 'shy' && !invited && trust <= 0))) continue;
-      const score = (sharing ? tired * 6 : invited ? 9 : 0) + (friend ? 2 : 0) + trust - away;
-      if (score > high) { best = actor; high = score; }
+      const motive = sharing ? tired * 6 : invited ? 9 : noticed ? 4 : 0;
+      const score = motive + (friend ? 2 : 0) + trust - away + random() * .8;
+      if (score > high) { best = { actor, waving: asks || noticed }; high = score; }
     }
     return best;
   }
@@ -58,7 +60,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion }
       if (to && !avoiding(from.id, to.id, now)) return { from, to, beat: 'thanks' };
     }
     if (exchange.lead.id === 'coffee') {
-      const to = neighbor(from, group, now, null, true);
+      const to = neighbor(from, group, now, null, true)?.actor;
       if (to) return { from, to, beat: 'share' };
     }
     return null;
@@ -76,7 +78,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion }
     }
     if (leg.beat === 'throw' && energy(catcher.id, now) >= 2) {
       const other = neighbor(catcher, group, now, sender.id, false);
-      return { next: { from: catcher, to: other || sender, beat: other ? 'pass' : 'return' } };
+      return { next: { from: catcher, to: other?.actor || sender, beat: other ? 'pass' : 'return', waving: !!other?.waving } };
     }
     return { watch: catcher.id };
   }

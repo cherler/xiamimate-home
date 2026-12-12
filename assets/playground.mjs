@@ -3,6 +3,7 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
+import { mitten } from './card-acting.mjs?v=story-1';
 import { keepPlane } from './flight.mjs?v=story-1';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
@@ -244,13 +245,7 @@ function expression(card, dir, walking, lookFor, run) {
 function beckon(move, caller, lookFor, extras, run) {
   const pivot = footfall(move), start = pivot - .205;
   const eyes = lookFor(caller.card.querySelector('.card-face'));
-  const hand = document.createElement('span');
-  hand.className = 'beckoning';
-  hand.innerHTML = '<svg viewBox="0 0 44 44" stroke="#19252b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
-    '<path d="M19 35Q11 30 10 22Q9 18 12 18Q14 18 16 23L13 12Q12 7 16 8Q18 8 20 16L19 8Q19 4 22 5Q25 5 25 15L26 9Q27 6 30 8L30 18Q33 12 35 16L34 26Q33 33 29 36Z" fill="#fff8e8"/>' +
-    '<path d="M18 34L30 34L31 39Q26 41 18 39Z" fill="#ffc960"/>' +
-    '<path d="M9 6L5 2M6 13L1 12M36 9L40 5" stroke="#ffe486" stroke-width="2.6"/></svg>';
-  eyes.append(hand);
+  const hand = mitten(eyes);
   extras.push(hand);
   const glance = (a, b) => {
     const dir = gaze(a, b);

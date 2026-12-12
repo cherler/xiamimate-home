@@ -2,7 +2,7 @@ import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=story-1';
 import { createStories } from './stories.mjs?v=story-1';
 import { createRelationships } from './relationships.mjs?v=world-1';
-import { createCrossroads } from './crossroads.mjs?v=turn-1';
+import { createCrossroads } from './crossroads.mjs?v=story-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -51,7 +51,7 @@ export function createPlaymates(random = Math.random) {
     return wary(a, b, now) || wary(b, a, now);
   }
   const crossroads = createCrossroads(minds, { avoiding, opinion });
-  const stories = createStories(minds, { avoiding, opinion });
+  const stories = createStories(minds, { avoiding, opinion, recentlySeen: crossroads.recentlySeen }, random);
   const lastGame = new Map(), recent = [], visits = new Map();
   let completed = 0, rounds = 0, blocked = null;
   function remember(plan, played, now) {

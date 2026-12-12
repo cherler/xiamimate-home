@@ -89,3 +89,25 @@ test('L9: a shy neighbor thanks only a real guardian who saw the incident', () =
   assert.equal(kids.mind(guard.id, 6200).mood, 'bold');
   assert.equal(kids.avoiding(stall.id, games.id, 6200), true);
 });
+
+test('L9: looking at another child briefly can change the next throw but not override a promise', () => {
+  const kids = world();
+  const leg = kids.stories.open(opening, actors, view, 10);
+  const choose = (at, group = actors) => kids.stories.land(leg, group, view, at).next;
+  assert.equal(choose(1100).to, board);
+  kids.noticed(dash.id, 1350);
+  assert.equal(choose(1500).to, dash);
+  assert.ok(choose(1500).waving);
+  assert.equal(choose(1500, [guard, games, board]).to, board);
+  assert.equal(choose(6000).to, board);
+  kids.noticed(dash.id, 6200);
+  kids.suggest([{ lead: guard.id, partner: board.id, beats: [[35,2,0,0,0,0,0]] }], 6250);
+  assert.equal(choose(6400).to, board);
+});
+
+test('L9: neighbors with comparable distance can take different turns without changing the cast', () => {
+  const draws = [0, .99];
+  const kids = createPlaymates(() => draws.shift() ?? 0);
+  const leg = kids.stories.open(opening, actors, view, 10);
+  assert.equal(kids.stories.land(leg, actors, view, 1100).next.to, dash);
+});

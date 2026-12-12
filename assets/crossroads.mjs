@@ -7,6 +7,9 @@ export function createCrossroads({ goal, mood, energy }, { avoiding, opinion }) 
   function noticed(id, now) {
     seen = { id, at: now };
   }
+  function recentlySeen(id, now) {
+    return seen?.id === id && now - seen.at < 3600;
+  }
   function called(id, now) {
     lastCall = { id, at: now };
   }
@@ -43,7 +46,7 @@ export function createCrossroads({ goal, mood, energy }, { avoiding, opinion }) 
         : invitation?.to === lead.id || goal(id, 'call', now)?.to === lead.id;
       const friends = other.friend === lead.id || traveler.friend === id
         || opinion(id, lead.id, now) > .45 || opinion(lead.id, id, now) > .45;
-      const noticed = seen?.id === id && now - seen.at < 3600;
+      const noticed = recentlySeen(id, now);
       const reason = wantsCoffee ? 'rest' : invited ? 'invitation' : noticed ? 'attention'
         : friends ? 'friend' : other.nature === 'playful' && distance < 1.2 ? 'play' : null;
       if (!reason) continue;
@@ -58,5 +61,5 @@ export function createCrossroads({ goal, mood, energy }, { avoiding, opinion }) 
     }
     return best;
   }
-  return { crossing, noticed, called };
+  return { crossing, noticed, called, recentlySeen };
 }
