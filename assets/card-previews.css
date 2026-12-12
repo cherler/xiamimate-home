@@ -224,3 +224,116 @@
 @media (prefers-reduced-motion: reduce) {
   .feature-glyph { --preview: 0; }
 }
+
+/* Brief, wordless reactions on the game covers. The rest of the card stays readable. */
+.card-glance {
+  position: absolute;
+  top: 25px;
+  right: 10%;
+  width: 56px;
+  height: 26px;
+  pointer-events: none;
+  opacity: 0;
+  color: #15222a;
+  filter: drop-shadow(0 2px 1px #13222954);
+}
+.card-glance::before, .card-glance::after, .glance-pupils::before, .glance-pupils::after,
+.glance-mark, .glance-mark::before, .glance-mark::after {
+  position: absolute;
+  content: "";
+}
+.card-glance::before {
+  width: 22px;
+  height: 22px;
+  border-radius: 48% 48% 50% 50%;
+  left: 2px;
+  top: 2px;
+  background: #fffdf4;
+  box-shadow: 0 0 0 2px, 30px 0 #fffdf4, 30px 0 0 2px;
+}
+.glance-pupils { position: absolute; inset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  /* Follow a visitor locally, using the existing bounded cover pan. */
+  .app-card:hover .glance-pupils {
+    translate: clamp(-5px, calc((var(--pan-x, 0px) - 2.6px) * 5), 5px)
+      clamp(-4px, calc((var(--pan-y, 0px) + 2px) * 3), 4px) !important;
+  }
+}
+.glance-pupils::before, .glance-pupils::after {
+  width: 11px;
+  height: 13px;
+  border-radius: 50%;
+  top: 7px;
+  left: 7.5px;
+  background: radial-gradient(circle at 65% 28%, #fff 1.4px, currentColor 2px);
+}
+.glance-pupils::after { left: 37.5px; }
+.card--games .card-glance { rotate: -6deg; }
+.card--games .card-glance::after {
+  width: 14px;
+  height: 6px;
+  right: 2px;
+  top: -7px;
+  border-radius: 50%;
+  border-top: 3px solid;
+  rotate: 10deg;
+}
+.card--games .glance-mark {
+  top: 10px;
+  right: 110%;
+  width: 24px;
+  height: 3px;
+  border-radius: 3px;
+  color: #ffdd8a;
+  background: currentColor;
+  box-shadow: 5px -7px, -4px 7px;
+  transform-origin: right;
+}
+@media (max-width: 760px) {
+  .card--games .glance-mark { rotate: 72deg; }
+}
+.card--guard .card-glance::after {
+  inset: -4px -2px auto;
+  height: 15px;
+  background: currentColor;
+  clip-path: polygon(0 0, 47% 54%, 47% 90%, 0 34%, 0 0, 100% 0, 100% 34%, 53% 90%, 53% 54%, 100% 0);
+}
+.card--guard .glance-mark {
+  width: 22px;
+  height: 31px;
+  top: -10px;
+  left: 106%;
+  background: #ffe486;
+  clip-path: polygon(0 30%, 17% 0, 42% 7%, 16% 41%, 0 30%, 0 60%, 77% 21%, 93% 41%, 9% 74%, 0 60%, 0 86%, 84% 80%, 84% 100%, 0 96%);
+}
+.card--harbor .card-glance::after {
+  width: 11px;
+  height: 5px;
+  top: 24px;
+  left: -2px;
+  background: #feb79b;
+  border-radius: 50%;
+  box-shadow: 49px 0 #feb79b;
+}
+.card--harbor .glance-mark {
+  left: -16px;
+  top: 1px;
+  width: 10px;
+  height: 14px;
+  border-radius: 85% 0 70% 50%;
+  background: #a3edff;
+  rotate: -75deg;
+}
+.card--harbor .glance-mark::before, .card--harbor .glance-mark::after {
+  inset: auto auto 13px 3px;
+  width: 7px;
+  height: 10px;
+  border-radius: inherit;
+  background: inherit;
+  rotate: -35deg;
+}
+.card--harbor .glance-mark::after { left: 17px; bottom: 4px; rotate: 45deg; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-glance { display: none; }
+}

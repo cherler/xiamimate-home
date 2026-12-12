@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bodyFrames, openingScore } from '../assets/card-acting.mjs';
+
+const trio = ['guard', 'games', 'chaoshengli'];
+const cue = (partner, ms, force) => ({ partner, ms, beats: [[20, force, 1, force], [78, 0, 0, 0]] });
+
+test('opening is short, readable in order and responsive to MiniMax direction and tempo', () => {
+  const { tracks: [racer, soup, guard], duration } = openingScore(trio, false);
+  assert.ok(duration < 3000);
+  assert.ok(racer.accent < soup.accent && soup.accent < guard.accent);
+  assert.ok(racer.poses[1][2] > 0 && racer.poses[2][2] < 0);
+  assert.ok(soup.poses[2][3] * soup.poses[3][3] < 0);
+  const left = openingScore(trio, false, cue('guard', 1500, 1));
+  const right = openingScore(trio, false, cue('chaoshengli', 3400, 3));
+  assert.ok(left.tracks[0].poses[2][1] < 0 && right.tracks[0].poses[2][1] > 0);
+  assert.ok(left.duration < right.duration && right.duration < 3000);
+  const up = openingScore(trio.slice(0, 2), true);
+  assert.deepEqual(up.tracks.map(t => t.id), ['games', 'guard']);
+  assert.ok(up.tracks[0].poses[2][2] < 0);
+});
+
+test('every visible subset returns home and leaves a gutter on narrow and wide screens', () => {
+  for (const ids of [trio, trio.slice(0, 2), trio.slice(1), ['games'], ['guard']]) {
+    for (const [width, height, gap, vertical] of [[288, 296, 16, true], [720, 235, 16, true], [342, 300, 20, false], [480, 278, 20, false]]) {
+      for (const signal of [undefined, cue('guard', 1500, 3), cue('chaoshengli', 3400, 3)]) {
+        const { tracks } = openingScore(ids, vertical, signal);
+        assert.deepEqual(tracks.map(t => t.id).sort(), [...ids].sort());
+        for (const { poses } of tracks) {
+          const frames = bodyFrames(poses, { width, height }, gap, vertical);
+          assert.equal(frames[0].offset, 0);
+          assert.equal(frames.at(-1).offset, 1);
+          assert.equal(frames.at(-1).translate, '0px 0px');
+          assert.equal(frames.at(-1).rotate, '0deg');
+          assert.equal(frames.at(-1).scale, '1 1');
+          for (const [i, f] of frames.entries()) {
+            assert.ok(!i || frames[i - 1].offset < f.offset);
+            const [x, y] = f.translate.split(' ').map(parseFloat);
+            const [sx, sy] = f.scale.split(' ').map(Number);
+            const r = Math.abs(parseFloat(f.rotate)) * Math.PI / 180;
+            assert.ok(sx > .85 && sy > .85);
+            assert.ok(Math.abs(x) + (height * r + width * (sx - 1)) / 2 < (vertical ? gap : gap / 2));
+            assert.ok(Math.abs(y) + (width * r + height * (sy - 1)) / 2 < (vertical ? gap / 2 : gap));
+          }
+        }
+      }
+    }
+  }
+});

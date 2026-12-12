@@ -1,4 +1,5 @@
 import { readScore } from './card-score.mjs?v=minimax-1';
+import { bodyFrames, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -11,11 +12,12 @@ function startDirector() {
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const hover = matchMedia('(hover: hover)');
   const menu = document.querySelector('.module-menu');
-  const idleDelay = 4200, prepareDelay = 900;
+  const openingDelay = 520, prepareDelay = 120, idleDelay = 720;
   const lastTurn = new Map(), recent = [], cooldowns = new Map();
   let enabled = true, inView = false, focused = document.hasFocus(), held = false;
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
-  let request = null, queue = [], animations = [], speech = null;
+  let request = null, queue = [], animations = [], decorations = [];
+  let firstLook = true, current = null;
 
   function status(state, model = '') {
     control.dataset.director = state;
@@ -29,12 +31,16 @@ function startDirector() {
       && !menu?.open && !gallery.closest('[inert]') && !gallery.querySelector('a:focus-visible');
   }
 
-  function actorsOnScreen() {
+  function actorsOnScreen(opening = false) {
     return cards.filter(card => !card.hidden && !card.contains(document.activeElement)
-      && !(hover.matches && card.matches(':hover'))).map(card => ({
+      && (opening || !(hover.matches && card.matches(':hover')))).map(card => ({
         card, id: card.dataset.key, rect: card.getBoundingClientRect(),
-      })).filter(({ rect }) => Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0) >= rect.height * .7
-        && Math.min(rect.right, innerWidth) - Math.max(rect.left, 0) >= rect.width * .9);
+      })).filter(({ rect }) => {
+        const shown = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0);
+        // On short phones an actor can peek in once its eyes and title are visible.
+        const visible = opening ? rect.top >= -8 && shown >= 120 : shown >= rect.height * .7;
+        return visible && Math.min(rect.right, innerWidth) - Math.max(rect.left, 0) >= rect.width * .9;
+      });
   }
 
   // The same adjacency check is used when requesting a plan and again just before playback.
@@ -61,59 +67,83 @@ function startDirector() {
     return { axis: singleColumn ? 'column' : 'row', cast: [anchor.id] };
   }
 
-  function finishPerformance() {
+  function clearStage() {
+    current = null;
     for (const animation of animations) animation.cancel();
     animations = [];
-    if (speech) {
-      speech.parentElement?.classList.remove('is-speaking');
-      speech.remove();
-      speech = null;
+    for (const node of decorations) {
+      node.parentElement?.classList.remove('is-speaking');
+      node.remove();
     }
+    decorations = [];
+  }
+
+  // A late plan can fill the queue but cannot interrupt the current scene.
+  // Record only completed performances. Losing focus cancels the clock.
+  function play(tracks, duration, rest, entry, gap, vertical, opening = false) {
+    const animate = (el, frames, id = '') => {
+      animations.push(el.animate(frames, { duration, id }));
+    };
+    for (const track of tracks) {
+      const { actor: { card, rect, id }, poses, accent } = track;
+      const face = card.querySelector('.card-face');
+      if (!(hover.matches && card.matches(':hover'))) {
+        animate(face, bodyFrames(poses, rect, gap, vertical), (opening ? 'opening-' : 'minimax-') + id);
+      }
+      if (track.looks) decorations.push(showLook(face, track, vertical, animate));
+      animate(card.querySelector('.card-type'), [
+        { offset: 0, '--preview': '0' }, { offset: Math.max(0, accent - .14), '--preview': '0' },
+        { offset: accent, '--preview': '1' }, { offset: Math.min(1, accent + .21), '--preview': '1' }, { offset: 1, '--preview': '0' },
+      ]);
+    }
+    if (!opening && entry.scene.line) {
+      const label = tracks[0].actor.card.querySelector('.feature-label');
+      const speech = document.createElement('span');
+      speech.className = 'scene-line';
+      speech.setAttribute('aria-hidden', 'true');
+      speech.textContent = entry.scene.line;
+      label.append(speech);
+      label.classList.add('is-speaking');
+      decorations.push(speech);
+    }
+    if (entry) {
+      control.dataset.plan = entry.id;
+      status(entry.delivery, entry.model);
+    }
+    // Use a non-moving track as the clock. A mouse can stop one face independently.
+    const clock = animations.at(-1);
+    current = clock;
+    clock.onfinish = () => {
+      if (current !== clock) return;
+      clearStage();
+      const lead = tracks[0].actor.id;
+      lastTurn.set(lead, ++turn);
+      if (entry) {
+        queue = queue.filter(item => item !== entry);
+        recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
+        if (recent.length > 27) recent.shift();
+      }
+      nextScene = performance.now() + rest;
+      wake(rest);
+    };
   }
 
   function perform(entry, lead, partner, gap) {
     const s = entry.scene, vertical = entry.axis === 'column';
-    const neutral = [0, 0, 0, 0, 0, 0];
-    const beats = [[0, ...neutral], ...s.beats, [100, ...neutral]];
     const dir = partner && (vertical ? partner.rect.top < lead.rect.top : partner.rect.left < lead.rect.left) ? -1 : 1;
     const actors = partner ? [lead, partner] : [lead];
-    actors.forEach(({ card, rect }, index) => {
+    const tracks = actors.map((actor, index) => {
       const start = 1 + 3 * index;
-      const frames = beats.map(beat => {
-        const reach = beat[start] * 3.5 * dir, lift = beat[start + 1] * 1.8;
-        const x = vertical ? lift * .55 : reach, y = vertical ? reach * .72 : lift;
-        const tilt = beat[start + 2] * dir * .95 * Math.min(1, 480 / rect.width);
-        // Share the gutter between actors even when the model has them lean towards each other.
-        const edge = Math.abs(tilt) * Math.PI / 180 * (vertical ? rect.width * .5 : rect.height * .76);
-        const closing = (vertical ? y : x) * dir * (index ? -1 : 1);
-        const scale = partner ? Math.min(1, (gap - 3) / (2 * Math.max(1, edge + Math.max(0, closing)))) : 1;
-        return { offset: beat[0] / 100, translate: (x * scale) + 'px ' + (y * scale) + 'px',
-          rotate: (tilt * scale) + 'deg', transformOrigin: '50% 76%', easing: 'cubic-bezier(.38,0,.24,1)' };
+      const poses = s.beats.map(beat => {
+        const reach = beat[start] * 4.5 * dir, lift = beat[start + 1] * 2.8;
+        return [beat[0] / 100, vertical ? lift : reach, vertical ? reach : lift, beat[start + 2] * dir * 1.2];
       });
-      animations.push(card.querySelector('.card-face').animate(frames, { duration: s.ms, id: 'minimax-' + card.dataset.key }));
-      const energy = beat => Math.abs(beat[start]) + Math.abs(beat[start + 1]) + Math.abs(beat[start + 2]);
-      const peak = s.beats.reduce((a, b) => energy(a) >= energy(b) ? a : b)[0] / 100;
-      animations.push(card.querySelector('.card-type').animate([
-        { offset: 0, '--preview': '0' }, { offset: Math.max(0, peak - .18), '--preview': '0' },
-        { offset: peak, '--preview': '1' }, { offset: Math.min(1, peak + .22), '--preview': '1' }, { offset: 1, '--preview': '0' },
-      ], { duration: s.ms }));
+      const energy = beat => Math.abs(beat[1]) + Math.abs(beat[2]) + Math.abs(beat[3]);
+      const accent = poses.reduce((a, b) => energy(a) >= energy(b) ? a : b)[0];
+      return { actor, poses: [[0], ...poses, [1]], accent };
     });
-    if (s.line) {
-      const label = lead.card.querySelector('.feature-label');
-      speech = document.createElement('span');
-      speech.className = 'scene-line';
-      speech.setAttribute('aria-hidden', 'true');
-      speech.textContent = s.line;
-      label.append(speech);
-      label.classList.add('is-speaking');
-    }
-    animations[0].onfinish = finishPerformance;
-    lastTurn.set(s.lead, ++turn);
-    recent.push({ plan: entry.id, lead: s.lead, partner: s.partner });
-    if (recent.length > 27) recent.shift();
-    control.dataset.plan = entry.id;
-    status(entry.delivery, entry.model);
-    nextScene = performance.now() + s.ms + s.rest * 1000;
+    const rest = s.rest * (turn < 3 ? 230 : 500);
+    play(tracks, s.ms, rest, entry, gap, vertical);
   }
 
   function wake(delay) {
@@ -158,14 +188,41 @@ function startDirector() {
     }
   }
 
+  function opener(actors, gap, quiet) {
+    const racer = actors.find(a => a.id === 'games');
+    const anchor = racer || actors.find(a => a.id === 'guard');
+    if (!anchor) return false;
+    const vertical = getComputedStyle(gallery).gridTemplateColumns.split(' ').length === 1;
+    const axis = vertical ? 'column' : 'row';
+    const group = actors.filter(a => a === anchor ||
+      (racer && a.card.dataset.category === 'games' && adjacent(a.rect, anchor.rect, axis, gap)));
+    const cast = group.map(a => a.id);
+    const key = axis + '/' + cast.join(',');
+    if (!request && !queue.length && performance.now() >= Math.max(nextRequest, cooldowns.get(key) || 0)) {
+      void fetchPlan({ axis, cast }, key);
+    }
+    if (quiet < openingDelay) { wake(openingDelay - quiet); return true; }
+    firstLook = false;
+    const cue = queue.find(e => e.axis === axis && e.scene.lead === 'games' &&
+      (!e.scene.partner || cast.includes(e.scene.partner)));
+    const { tracks, duration } = openingScore(cast, vertical, cue?.scene);
+    for (const track of tracks) track.actor = group.find(a => a.id === track.id);
+    play(tracks, duration, 1600, cue, gap, vertical, true);
+    return true;
+  }
+
   function tick() {
     timer = 0;
-    if (!available() || request) return;
+    if (!available() || current) return;
     const now = performance.now(), quiet = now - lastInput;
     if (quiet < prepareDelay) { wake(prepareDelay - quiet); return; }
+    if (nextScene > now) { wake(nextScene - now); return; }
+    const gap = parseFloat(getComputedStyle(gallery).gap);
+    if (firstLook && opener(actorsOnScreen(true), gap, quiet)) return;
+    if (request) return;
     const actors = actorsOnScreen();
     if (!actors.length) return;
-    const gap = parseFloat(getComputedStyle(gallery).gap);
+    firstLook = false;
     while (queue.length) {
       const entry = queue[0], s = entry.scene;
       const lead = actors.find(a => a.id === s.lead), partner = actors.find(a => a.id === s.partner);
@@ -173,11 +230,8 @@ function startDirector() {
         queue.shift();
         continue;
       }
-      const wait = Math.max(idleDelay - quiet, nextScene - now);
-      if (wait > 0) { wake(wait); return; }
-      queue.shift();
+      if (quiet < idleDelay) { wake(idleDelay - quiet); return; }
       perform(entry, lead, partner, gap);
-      wake(nextScene - now);
       return;
     }
     const stage = chooseCast(actors, gap), key = stage.axis + '/' + stage.cast.join(',');
@@ -188,13 +242,13 @@ function startDirector() {
 
   function activity() {
     lastInput = performance.now();
-    if (animations.length) finishPerformance();
-    if (!timer && !request && available()) wake(prepareDelay);
+    if (current) clearStage();
+    if (available()) wake(prepareDelay);
   }
   function reset(cancelRequest = true) {
     clearTimeout(timer);
     timer = 0;
-    finishPerformance();
+    clearStage();
     if (cancelRequest && request) { request.abort(); request = null; }
     control.hidden = !motion.matches;
     activity();
@@ -204,6 +258,7 @@ function startDirector() {
     enabled = !enabled;
     control.setAttribute('aria-pressed', String(enabled));
     status('waiting');
+    nextScene = 0;
     reset();
   });
   document.querySelector('.gallery-filters')?.addEventListener('click', () => {
@@ -219,7 +274,16 @@ function startDirector() {
   document.addEventListener('keydown', activity);
   document.addEventListener('scroll', activity, { capture: true, passive: true });
   window.addEventListener('resize', () => reset(false));
-  window.addEventListener('pointermove', activity, { passive: true });
+  // Crossing whitespace should not silence the whole row. Only the card being
+  // targeted stands still, so its buttons stay put while the others react.
+  for (const card of cards) card.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'touch' || !hover.matches) return;
+    const face = card.querySelector('.card-face');
+    for (const a of animations) if (a.effect.target === face) a.cancel();
+  }, { passive: true });
+  gallery.addEventListener('pointerout', () => {
+    if (!current && !request && !timer && available()) wake(prepareDelay);
+  });
   window.addEventListener('pointerdown', e => { if (e.isPrimary) { held = true; reset(false); } }, { passive: true });
   const release = e => { if (e.isPrimary) { held = false; activity(); } };
   window.addEventListener('pointerup', release, { passive: true });
@@ -228,7 +292,7 @@ function startDirector() {
   window.addEventListener('blur', leave);
   window.addEventListener('pagehide', leave);
   window.addEventListener('focus', () => { focused = true; reset(false); });
-  window.addEventListener('pageshow', () => { focused = document.hasFocus(); reset(false); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { focused = document.hasFocus(); reset(false); } });
   status('waiting');
   reset();
 }

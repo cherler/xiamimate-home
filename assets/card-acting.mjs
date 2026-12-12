@@ -1,0 +1,113 @@
+// A short ensemble scene. Use the live racer's cue when it reaches us in time.
+// This warm cue is from MiniMax score 5e5b210ebde1, "抢个首发". No network gate.
+const warmCue = {
+  partner: 'chaoshengli', ms: 2200,
+  beats: [[22, 3, -2, 2, 2, 0, 1], [57, 3, -1, 3, 1, 0, 2], [84, 1, 0, 1, -2, 1, -1]],
+};
+
+const soft = 'cubic-bezier(.3,0,.19,1)';
+const snap = 'cubic-bezier(.13,.72,.25,1)';
+const windup = 'cubic-bezier(.55,0,.85,.4)';
+
+// Poses are [fraction, dx, dy, degrees, vertical scale, easing to next pose].
+// Budget the corners, not just the center. Adjacent actors each own half the gap.
+export function bodyFrames(poses, { width, height }, gap, vertical) {
+  const half = (gap - 3) / 2;
+  const side = Math.min(12, gap - 4);
+  return poses.map(([offset, x = 0, y = 0, tilt = 0, squash = 1, easing = soft]) => {
+    const angle = tilt * Math.min(1, 435 / width);
+    const radians = Math.abs(angle) * Math.PI / 180;
+    const shrinkX = (Math.abs(x) + height * radians / 2 - (vertical ? side : half)) * 2 / width;
+    const shrinkY = (Math.abs(y) + width * radians / 2 - (vertical ? half : side)) * 2 / height;
+    const sx = 1 - Math.max(0, shrinkX), sy = Math.min(squash, 1 - shrinkY);
+    return { offset, translate: x + 'px ' + y + 'px', rotate: angle + 'deg',
+      scale: sx + ' ' + sy, transformOrigin: '50% 50%', easing };
+  });
+}
+
+export function openingScore(ids, vertical, cue = warmCue) {
+  const guard = ids.includes('guard'), soup = ids.includes('chaoshengli');
+  const towards = soup && (cue.partner !== 'guard' || !guard) ? 1 : -1;
+  const power = Math.max(...cue.beats.map(b => Math.abs(b[1]) + Math.abs(b[3])));
+  const rush = 9 + power;
+  const launch = .16 + Math.min(.09, cue.beats[0][0] / 420);
+  const warn = launch + (towards > 0 ? .20 : .09);
+  const brake = warn + .13;
+  const startle = launch + (towards > 0 ? .015 : .14);
+  const duration = Math.round(2120 + cue.ms * .23);
+  // Keep gravity pointing down when the cards form a column.
+  const along = (t, distance, lift, angle, ...rest) => vertical
+    ? [t, -lift * .9, distance * .82, angle * .78, ...rest]
+    : [t, distance, lift, angle, ...rest];
+  const tracks = [];
+  if (ids.includes('games')) {
+    // Look first, crouch, bolt, freeze when noticed, then try one last inch.
+    const d = towards;
+    tracks.push({
+      id: 'games', appear: 0, accent: launch, blink: brake, end: .965,
+      looks: [[0, d], [warn, d], [brake - .045, guard ? -1 : 1], [brake + .1, 0], [.74, 0], [.79, d]],
+      poses: [[0], [launch - .082, -5 * d, 7, -2.1 * d, .918, windup],
+        along(launch, rush * d, -8, 3.4 * d, .985, snap),
+        along(launch + .085, 8 * d, 1, 1.6 * d, .97),
+        along(warn + .04, 8 * d, 0, 1.6 * d, 1, snap),
+        along(brake, -3 * d, -3, -1.3 * d), [brake + .06], [.76],
+        along(.84, 4 * d, 0, 1.25 * d), [.93], [1]],
+    });
+  }
+  if (soup) {
+    // The tray slips away from the racer and rocks back twice before settling.
+    const t = startle;
+    tracks.push({
+      id: 'chaoshengli', appear: t - .04, accent: t + .08, blink: .74, end: .92,
+      looks: [[0, -1], [t + .12, -1], [t + .21, 0, 1], [.63, 0, 1], [.68, -1]],
+      poses: [[0], [t, 0, 0, 0, 1, snap], along(t + .08, 12, -7, 3.1),
+        along(t + .18, 7, 2, -2.4, .975), along(t + .29, 5, -2, 1.55),
+        along(t + .39, 4, 0, -.8), [.83], [1]],
+    });
+  }
+  if (guard) {
+    // A deliberate step in, a firm plant and a long, watchful pause.
+    const t = ids.includes('games') ? warn : .16;
+    tracks.push({
+      id: 'guard', appear: t - .13, accent: t + .055, blink: .75, end: .995,
+      looks: [[0, 1], [.68, 1], [.74, 0], [.83, 1]],
+      poses: [[0], [t - .1], [t - .045, -2, 3, -.9, .954, snap],
+        along(t + .025, 10, -9, 2.3), along(t + .08, 11, 3, 0, .95),
+        along(t + .13, 9, 0, 0), along(.72, 9, 0, 0),
+        along(.835, 7, 0, 1.8), [.97], [1]],
+    });
+  }
+  return { tracks, duration };
+}
+
+// Eyes live entirely inside the cover. No additional links, text or layout work.
+export function showLook(face, track, vertical, animate) {
+  const { appear, end, blink, accent, looks } = track;
+  const eyes = document.createElement('span');
+  eyes.className = 'card-glance';
+  eyes.setAttribute('aria-hidden', 'true');
+  const pupils = document.createElement('span');
+  pupils.className = 'glance-pupils';
+  const mark = document.createElement('span');
+  mark.className = 'glance-mark';
+  eyes.append(pupils, mark);
+  face.append(eyes);
+  animate(eyes, [
+    { offset: 0, opacity: 0 }, { offset: appear, opacity: 0, transform: 'translateY(5px) scale(.75,.08)' },
+    { offset: appear + .046, opacity: 1, transform: 'scale(1,1.12)' },
+    { offset: appear + .08, transform: 'none' }, { offset: blink - .025, transform: 'none' },
+    { offset: blink, transform: 'scaleY(.08)' }, { offset: blink + .026, transform: 'none' },
+    { offset: end - .045, opacity: 1, transform: 'none' },
+    { offset: end, opacity: 0, transform: 'scale(1,.1)' }, { offset: 1, opacity: 0 },
+  ]);
+  animate(pupils, looks.map(([offset, dir, down = 0]) => ({
+    offset, translate: (dir * (vertical ? 1 : 5)) + 'px ' + (down * 4 + (vertical ? dir * 4 : 0)) + 'px',
+  })));
+  animate(mark, [
+    { offset: 0, opacity: 0 }, { offset: accent - .04, opacity: 0, scale: '.55' },
+    { offset: accent + .01, opacity: 1, scale: '1.15' },
+    { offset: accent + .09, opacity: 1, scale: '1' }, { offset: accent + .18, opacity: 0, scale: '1' },
+    { offset: 1, opacity: 0 },
+  ]);
+  return eyes;
+}

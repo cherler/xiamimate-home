@@ -327,7 +327,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-control { display: none; }
-  .card-face { translate: none !important; rotate: none !important; }
+  .card-face { translate: none !important; rotate: none !important; scale: none !important; }
 }
 
 @media(prefers-color-scheme:dark){
