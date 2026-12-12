@@ -1,4 +1,6 @@
 import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose } from './roam.mjs?v=walk-1';
+import { patrol } from './patrol.mjs?v=jade-1';
+import { mountDragon } from './jade-dragon.mjs?v=jade-1';
 export { restoreAll, grab, reserved } from './roam.mjs?v=walk-1';
 
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -69,7 +71,7 @@ function path(body, end, kind, view, dir, mood, target, follower) {
   } else if (kind === 'greet') {
     const style = actor.id;
     const rise = style === 'coffee' ? 32 : style === 'filters' ? 19 : 9;
-    const curl = (style === 'logo' || style === 'footer') ? 67 : style === 'blog' ? -53 : 0;
+    const curl = style === 'blog' ? -53 : 0;
     const delay = mood === 'shy' ? .10 : mood === 'bold' ? -.035 : 0;
     const sideways = style === 'github' ? (end.x - start.x) * .24 : 0;
     const stride = mood === 'playful' ? 1.35 : 1;
@@ -133,6 +135,17 @@ export function route(plan, view, scene, random = Math.random) {
   const { lead, target } = plan;
   const pair = ['swap', 'chase'].includes(plan.kind);
   const bodies = (pair ? [lead, target] : [lead]).map(measure);
+  if (plan.kind === 'greet' && ['logo', 'footer'].includes(lead.id)) {
+    const body = bodies[0];
+    const at = patrol(body, target.rect, view, plan.mood, plan.returning);
+    // The real link is the head. The painted body never blocks a card.
+    const frames = Array.from({ length: 181 }, (_, i) => {
+      const offset = i / 180;
+      const p = at(offset);
+      return { offset, x: p.x - body.origin.x, y: p.y - body.origin.y, scale: 1, tilt: 0, easing: 'linear' };
+    });
+    return [{ kind: 'patrol', actor: lead, body, frames, at }];
+  }
   scene ??= scenery(bodies);
   return bodies.map((body, i) => {
     const { actor, origin, start } = body;
@@ -200,10 +213,47 @@ function expression(card, dir, walking, lookFor, run) {
     translate: (side * dir * 5) + 'px ' + (side ? walking ? 0 : -3 : 2) + 'px' })));
 }
 
+function watchDragon(card, at, lookFor, run) {
+  const eyes = lookFor(card.querySelector('.card-face'));
+  const r = eyes.getBoundingClientRect();
+  const gaze = [];
+  for (let i = 0; i <= 50; i++) {
+    const offset = i / 50;
+    const { x, y } = at(offset);
+    const angle = Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2);
+    gaze.push({ offset, translate: (4 * Math.cos(angle)) + 'px ' + (3.7 * Math.sin(angle)) + 'px' });
+  }
+  run(eyes.firstElementChild, gaze);
+  run(eyes, [[0,0],[.258,0],[.295,1],[.496,1],[.507,.07],[.522,1],[.63,1],[.69,0],[1,0]]
+    .map(([offset, open]) => ({ offset, opacity: Math.min(1, open * 2), scale: '1 ' + open })));
+}
+
+function fly(move, clock, ms, run) {
+  const { body: { el }, at } = move;
+  const dragon = mountDragon(el);
+  if (!dragon) return;
+  run(el.querySelector('img'), [{ opacity: 1 }, { offset: .047, opacity: 0 },
+    { offset: .96, opacity: 0 }, { opacity: 1 }]);
+  let frame = 0, previous = -1;
+  function draw() {
+    const time = clock.currentTime ?? 0;
+    if (time !== previous) {
+      previous = time;
+      dragon.paint(at(time / ms), time / 1000);
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  draw();
+  return () => {
+    cancelAnimationFrame(frame);
+    dragon.remove();
+  };
+}
+
 export function performTrip(plan, view, lookFor, done) {
   const moves = route(plan, view);
   const animations = [], extras = [];
-  let stopped = false, paused = false, clock;
+  let stopped = false, paused = false, clock, land;
   const run = (el, frames, id = '') => {
     const a = el.animate(frames, { duration: plan.ms, id, fill: 'both' });
     animations.push(a);
@@ -212,6 +262,7 @@ export function performTrip(plan, view, lookFor, done) {
   function stop() {
     if (stopped) return;
     stopped = true;
+    land?.();
     for (const a of animations) a.cancel();
     for (const el of extras) el.remove();
     for (const { body } of moves) body.el.classList.remove('walking', 'noticed');
@@ -253,6 +304,10 @@ export function performTrip(plan, view, lookFor, done) {
     body.el.classList.add('walking');
     clock = run(body.el, frames.map(f => ({ offset: f.offset, easing: f.easing, transform: transform(f) })),
       'recess-' + kind + '-' + actor.id);
+    if (kind === 'patrol') {
+      land = fly(move, clock, plan.ms, run);
+      continue;
+    }
     if (actor.card) {
       expression(actor.card, direction, true, lookFor, run);
       if (kind !== 'tiptoe') {
@@ -263,7 +318,7 @@ export function performTrip(plan, view, lookFor, done) {
           transform: 'scale(' + Math.min(1.8, 1 / f.scale) + ')' })));
       }
     }
-    if (actor.id !== 'logo' && actor.id !== 'footer' && actor.id !== 'blog') limbs(move, run, extras);
+    if (actor.id !== 'blog') limbs(move, run, extras);
     if (kind === 'greet') {
       if (actor.id === 'coffee') {
         const steam = document.createElement('span');
@@ -279,7 +334,9 @@ export function performTrip(plan, view, lookFor, done) {
       if (icon) run(icon, [{rotate:'0deg'}, {rotate:'-15deg'}, {rotate:'9deg'}, {rotate:'0deg'}]);
     }
   }
-  if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
+  if (moves[0].kind === 'patrol') {
+    watchDragon(plan.target.card, moves[0].at, lookFor, run);
+  } else if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
     expression(plan.target.card, moves[0].direction, false, lookFor, run);
   } else if (plan.target.node) {
     const mark = plan.target.node.querySelector('img, svg, .gallery-filter span');
@@ -288,9 +345,9 @@ export function performTrip(plan, view, lookFor, done) {
   }
   clock.onfinish = () => {
     if (stopped) return;
-    for (const {body, end} of moves) {
+    for (const {body, end, kind} of moves) {
       if (plan.returning) restore(body.el);
-      else place(body, end);
+      else if (kind !== 'patrol') place(body, end);
     }
     stop();
     done(true);

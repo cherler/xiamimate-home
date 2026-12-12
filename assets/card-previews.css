@@ -533,6 +533,21 @@
   box-shadow: 0 0 0 2px #fff, 0 5px 12px #112a4052;
 }
 :is(.brand-mark-link,.sf-brand .brand-mark):is(.walking,.roamer) { border-radius: 50%; }
+.mp-page:has(.on-patrol) { overflow: clip; }
+.mp-page :is(.brand-mark-link, .sf-brand .brand-mark).on-patrol {
+  background: transparent;
+  box-shadow: none;
+}
+.jade-dragon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 512px;
+  height: 512px;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 .cup-heart {
   position: absolute;
   bottom: 100%;
@@ -563,5 +578,5 @@
 .walking-leg.left svg { scale: -1 1; }
 @media (prefers-reduced-motion:reduce) {
   .roamer, .walking { transform: none !important; }
-  .walking-limbs, .cup-heart { display: none; }
+  .walking-limbs, .cup-heart, .jade-dragon { display: none; }
 }

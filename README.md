@@ -52,6 +52,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `assets/home.css` 和 `assets/home.js` 控制首页布局、卡片悬浮与触摸反馈，以及按用途筛选。
 - `assets/card-scenes.js` 调度可见的相邻卡片。`assets/card-acting.mjs` 将节拍转成动作和视线，可用 `node --test scripts/card-acting.test.mjs` 检查开场时长、动作方向和卡片间距。`assets/card-score.mjs` 供浏览器和服务端共同校验编排。
 - `assets/playmates.mjs` 按角色偏好、体力和最近的玩伴选择活动。`assets/roam.mjs` 记录各自的坐标，测量空隙并处理拖动。`assets/playground.mjs` 规划路线和表情。运行 `node --test scripts/playground.test.mjs` 检查选角、换座、避让和手机上的活动范围。
+- `assets/patrol.mjs` 根据标志和卡片的位置规划虾龙的巡游路线，沿脊线传递转弯动作。`assets/jade-dragon.mjs` 用 Canvas 绘制虾须、龙角、身躯和扇尾。运行 `node --test scripts/patrol.test.mjs` 检查起落坐标和骨节长度。
 - `director/` 包含九张卡片的性格、MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
 - `assets/card-previews.css` 绘制各卡片标签上的功能示意。图示与短句在对应的 HTML 卡片中配对。
 - `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
@@ -74,6 +75,8 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 鼠标移入卡片或用键盘聚焦链接时，标签会演示一个项目动作，例如回听方言或遍历二叉树。触屏默认显示动作说明，一次点按即可进入应用。系统选择减少动态效果时，封面和图示保持静止。网站不需要 Cookie 或本地存储。
 
 首页打开时按原布局排列。游戏区可见约半秒后，微光游戏会先瞄一眼邻居，踮起脚试着挪两步。旁边的卡片看过来，它会顿一顿。看得到的空间较小时，浏览器会缩短步幅或只安排眼神互动。
+
+开场后，如果页眉标志还在视野里且没有被指向，小虾会舒展成一条青绿色的龙。它会在卡片旁悬停，和卡片对视，再转身游回原处。点击龙头可以回首页。龙身和尾巴经过其他入口时，下面的按钮仍然能点。巡游由浏览器绘制，不需要额外请求。
 
 后续由 MiniMax 按相邻关系和演出记录编排。多排同时可见时，优先给还没出场的排留出机会。九张卡各有动作习惯，例如跨境经营像秤一样左右掂量，莆声慢半拍模仿邻居，CS 课堂分步停顿。动作幅度按屏幕宽度和卡片之间的空隙限制。
 

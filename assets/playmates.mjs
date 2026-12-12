@@ -18,13 +18,13 @@ const paired = kind => kind === 'swap' || kind === 'chase';
 
 // A landmark has a motive even when nobody has visited it yet.
 const visitors = {
-  logo:    { mood: 'playful', ms: 3050, friends: ['games', 'guard'] },
+  logo:    { mood: 'playful', ms: 7240, friends: ['games', 'guard'] },
   coffee:  { mood: 'shy', ms: 3360, friends: ['chaoshengli', 'putian-voice'] },
   filters: { mood: 'bold', ms: 2750, friends: [] },
   blog:    { mood: 'curious', ms: 3240, friends: ['putian-voice', 'atlas'] },
   github:  { mood: 'bold', ms: 3010, friends: ['cslab', 'model-lab'] },
   about:   { mood: 'shy', ms: 3460, friends: ['guard', 'chaoshengli'] },
-  footer:  { mood: 'curious', ms: 3550, friends: ['atlas', 'astrolabe'] },
+  footer:  { mood: 'curious', ms: 6820, friends: ['atlas', 'astrolabe'] },
 };
 
 // The server can suggest a playmate, but only this tab knows where they sit.
@@ -102,7 +102,8 @@ export function createPlaymates(random = Math.random) {
         if (score <= high) continue;
         high = score;
         best = { kind: 'greet', lead, target, mood: invited ? proposal.mood : role.mood,
-          ms: view.mobile ? 2240 : role.ms, source: invited ? 'minimax' : 'local' };
+          ms: view.mobile ? (['logo', 'footer'].includes(lead.id) ? 6080 : 2240) : role.ms,
+          source: invited ? 'minimax' : 'local' };
       }
     }
     return best;

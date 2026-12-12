@@ -1,5 +1,5 @@
 import { readScore } from './card-score.mjs?v=walk-1';
-import { createPlaymates } from './playmates.mjs?v=walk-1';
+import { createPlaymates } from './playmates.mjs?v=jade-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
@@ -27,7 +27,7 @@ function startDirector() {
   let visitors = 0, flinchAfter = Infinity;
   let grip = null, suppressClick = false;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=walk-1').then(module => {
+  import('./playground.mjs?v=jade-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -185,7 +185,14 @@ function startDirector() {
     const visit = !visitors || (outings >= visitors * 2 && Math.random() < .74);
     if (!plan && visit) {
       const returning = out.length >= (view.mobile ? 1 : 2) || (out.length && Math.random() < .3);
-      plan = playmates.invite(actors, view, now, returning ? out : places.filter(p => !out.includes(p)));
+      // First the owner checks on the front row. Later visits are open to
+      // everyone. Leave a hovered, dragged or off-screen mark alone.
+      const host = !visitors && !returning && places.find(p => p.id === 'logo' && !out.includes(p));
+      if (host) {
+        const front = actors.filter(a => a.rect.top < view.height * .4);
+        plan = playmates.invite(front, view, now, [host]);
+      }
+      plan ??= playmates.invite(actors, view, now, returning ? out : places.filter(p => !out.includes(p)));
       if (plan) plan.returning = !!returning;
     }
     plan ??= playmates.choose(actors, view, now, yard.visiblePlaces(view));
@@ -205,7 +212,7 @@ function startDirector() {
         prepareNextRow([...introduced]);
       } else if (plan.kind === 'greet') visitors++;
       else if (played) outings++;
-      const pause = opening ? 980 : !outings ? 2350 : 7200 + Math.random() * 5000;
+      const pause = opening ? 980 : !outings ? (plan.lead.id === 'logo' ? 1050 : 2350) : 7200 + Math.random() * 5000;
       due = performance.now() + pause;
       flinchAfter = performance.now() + 850;
       nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
