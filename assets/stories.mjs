@@ -17,12 +17,66 @@ function distance(a, b) {
 // after a new score, a change of seat or someone leaving can affect it.
 export function createStories({ energy, goal, encourage }, { avoiding, opinion, recentlySeen }, random) {
   let nextGift = 0;
+  const close = (a, b, now) => a && b && a.id !== b.id && !avoiding(a.id, b.id, now)
+    && distance(a.rect, b.rect) <= 1.75;
+
+  // Pass only the IDs of a contiguous group in its current seating order.
+  // The cast is at most three. After a swap DOM order can be misleading.
+  function seats(cast, axis, actors, view, now) {
+    const edge = axis === 'column' ? 'top' : 'left';
+    const group = visible(actors, view).filter(a => cast.includes(a.id) && energy(a.id, now) >= 2)
+      .sort((a, b) => a.rect[edge] - b.rect[edge]);
+    for (let i = 1; i < group.length; i++) {
+      if (!close(group[i - 1], group[i], now)) continue;
+      const count = close(group[i], group[i + 1], now) ? 3 : 2;
+      return group.slice(i - 1, i - 1 + count).map(a => a.id);
+    }
+  }
+
+  function offer(script, actors, view, now) {
+    const group = visible(actors, view);
+    const from = group.find(a => a.id === script.lead);
+    const to = group.find(a => a.id === script.to);
+    if (!close(from, to, now) || energy(from.id, now) < 2 || energy(to.id, now) < 2) return null;
+    const volunteer = script.reply === 'decline' && group.find(a => a.id === script.join);
+    return { script, from, to, volunteer: close(from, volunteer, now) && energy(volunteer.id, now) >= 2 ? volunteer : null };
+  }
+
+  // The director proposes alternatives, not a queue of successive planes.
+  // A noticed child gets first say. The same invitation yields to a new one.
+  function pick(scenes, actors, view, now, last) {
+    let best = null, high = -Infinity;
+    for (const { lead, story } of scenes) {
+      if (!story) continue;
+      const script = { lead, ...story };
+      const cue = offer(script, actors, view, now);
+      if (!cue) continue;
+      const again = last?.lead === lead && last.to === story.to && last.reply === story.reply;
+      const friend = character(lead).friend === story.to;
+      const ready = !story.join || (story.reply === 'decline' ? cue.volunteer
+        : visible(actors, view).some(a => a.id === story.join && energy(a.id, now) >= 2 && close(cue.to, a, now)));
+      const score = random() * 4 + (recentlySeen(lead, now) ? 8 : 0) + (friend ? .4 : 0)
+        + opinion(lead, story.to, now) * .3 - (again ? 6 : 0) - (ready ? 0 : 5);
+      if (score > high) { high = score; best = script; }
+    }
+    return best;
+  }
+
+  function answer(cue, actors, view, now) {
+    const { script } = cue;
+    const fresh = offer(script, actors, view, now);
+    if (!fresh) return null;
+    const { from, to, volunteer } = fresh;
+    if (script.reply !== 'decline') return { next: { from, to, beat: 'throw', script } };
+    if (!cue.volunteer || !volunteer) return { watch: from.id };
+    return { next: { from, to: volunteer, beat: 'rescue', script } };
+  }
+
   function open(plan, actors, view, now) {
     const group = visible(actors, view);
     const from = group.find(a => a.id === plan.lead.id);
     const to = group.find(a => a.id === plan.target.id);
-    if (!from || !to || from === to || plan.kind !== 'tiptoe' || energy(from.id, now) < 2
-      || avoiding(from.id, to.id, now) || distance(from.rect, to.rect) > 1.75) return null;
+    if (!close(from, to, now) || plan.kind !== 'tiptoe' || energy(from.id, now) < 2) return null;
     return { from, to, beat: 'throw' };
   }
 
@@ -76,11 +130,21 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
       nextGift = now + 12000;
       return null;
     }
+    if (leg.script) {
+      const { end, join } = leg.script;
+      if (leg.beat === 'throw' && end !== 'keep' && energy(catcher.id, now) >= 2) {
+        const to = end === 'pass' ? group.find(a => a.id === join) : sender;
+        if (close(catcher, to, now) && energy(to.id, now) >= 2) {
+          return { next: { from: catcher, to, beat: end, waving: end === 'pass', script: leg.script } };
+        }
+      }
+      return { watch: catcher.id };
+    }
     if (leg.beat === 'throw' && energy(catcher.id, now) >= 2) {
       const other = neighbor(catcher, group, now, sender.id, false);
       return { next: { from: catcher, to: other?.actor || sender, beat: other ? 'pass' : 'return', waving: !!other?.waving } };
     }
     return { watch: catcher.id };
   }
-  return { open, after, land };
+  return { seats, pick, offer, answer, open, after, land };
 }

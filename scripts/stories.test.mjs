@@ -111,3 +111,77 @@ test('L9: neighbors with comparable distance can take different turns without ch
   const leg = kids.stories.open(opening, actors, view, 10);
   assert.equal(kids.stories.land(leg, actors, view, 1100).next.to, dash);
 });
+
+const pass = { lead: guard.id, to: games.id, reply: 'accept', end: 'pass', join: stall.id };
+const decline = { lead: games.id, to: stall.id, reply: 'decline', end: 'keep', join: guard.id };
+const relent = { lead: stall.id, to: games.id, reply: 'relent', end: 'return' };
+const proposal = ({ lead, ...story }) => ({ lead, story });
+const firstRow = [guard, games, stall];
+
+test('L11: use physical order and full faces, including newcomers and a short phone', () => {
+  const { seats } = world().stories;
+  const ids = firstRow.map(a => a.id);
+  assert.deepEqual(seats(ids, 'row', actors, view, 1), ids);
+  assert.deepEqual(seats(ids, 'row', [card(games.id,30), card(guard.id,500), stall], view, 2), [games.id,guard.id,stall.id]);
+  assert.equal(seats(ids, 'row', [guard, stall, board], view, 3), undefined);
+  const phone = [card('glow-board',20),card('glow-dash',20,390),card('next',20,660)];
+  assert.deepEqual(seats(phone.map(a => a.id), 'column', phone, { width: 480, height: 722 }, 4), ['glow-board','glow-dash']);
+});
+
+test('L11: same cast can pick different proposals, recent attention and the previous lead alter the choice', () => {
+  const kids = world(), plans = [pass, decline, relent].map(proposal);
+  const pick = (last, at = 10) => kids.stories.pick(plans, actors, view, at, last);
+  const first = pick();
+  assert.ok(plans.some(p => p.lead === first.lead));
+  assert.notEqual(pick(first).lead, first.lead);
+  kids.noticed(stall.id, 200);
+  assert.deepEqual(pick(null, 250), relent);
+  assert.equal(kids.stories.pick(plans, [guard], view, 1), null);
+  assert.equal(kids.stories.pick([{}], actors, view, 2), null);
+});
+
+test('L11: the invited child can decline. Only a named volunteer can take over, never the refuser', () => {
+  const story = world().stories;
+  const cue = story.offer(decline, actors, view, 1);
+  assert.deepEqual([cue.from, cue.to, cue.volunteer], [games, stall, guard]);
+  const substitute = story.answer(cue, actors, view, 1200).next;
+  assert.deepEqual([substitute.from, substitute.to, substitute.beat], [games, guard, 'rescue']);
+  assert.deepEqual(story.land(substitute, actors, view, 2300), { watch: guard.id });
+  assert.deepEqual(story.answer(cue, [games, stall, dash], view, 1200), { watch: games.id });
+  const alone = story.offer({ ...decline, join: undefined }, actors, view, 1);
+  assert.deepEqual(story.answer(alone, actors, view, 1200), { watch: games.id });
+  assert.equal(story.answer(cue, [guard, games], view, 1200), null);
+});
+
+test('L11: accept then hand off, change one’s mind then return, or decide to keep it', () => {
+  for (const [script, beat, owner] of [[pass,'pass',stall], [relent,'return',stall],
+    [{ ...relent, end: 'keep' },null,games]]) {
+    const story = world().stories;
+    const cue = story.offer(script, actors, view, 1);
+    const first = story.answer(cue, actors, view, 1100).next;
+    assert.equal(first.to, games);
+    const { watch, next } = story.land(first, actors, view, 2400);
+    if (beat) {
+      assert.equal(next.beat, beat);
+      assert.equal(next.to, owner);
+      assert.deepEqual(story.land(next, actors, view, 3500), { watch: owner.id });
+    } else assert.equal(watch, owner.id);
+  }
+});
+
+test('L11: recheck before launch and after catching, never force a promise or find an unrelated substitute', () => {
+  const kids = world(), story = kids.stories;
+  const cue = story.offer(pass, actors, view, 1);
+  assert.equal(story.offer(pass, [guard, card(games.id,1100), stall], view, 1), null);
+  assert.equal(story.answer(cue, [guard, card(games.id,1100), stall], view, 220), null);
+  const first = story.answer(cue, actors, view, 400).next;
+  assert.equal(story.land(first, [guard, stall], view, 800), null);
+  assert.deepEqual(story.land(first, [guard, games, board, dash], view, 850), { watch: games.id });
+  kids.remember({ lead: games, target: guard, kind: 'chase' }, true, 900);
+  assert.deepEqual(story.land(first, actors, view, 1000), { watch: games.id });
+  assert.equal(story.offer(decline, actors, view, 1020), null);
+  const others = world();
+  others.meet(games, stall, actors, 210);
+  others.meet(games, stall, actors, 410);
+  assert.equal(others.stories.offer(decline, actors, view, 500), null);
+});
