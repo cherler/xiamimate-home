@@ -12,12 +12,15 @@ function startDirector() {
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const hover = matchMedia('(hover: hover)');
   const menu = document.querySelector('.module-menu');
-  const openingDelay = 520, prepareDelay = 120, idleDelay = 720;
+  const prepareDelay = 120, idleDelay = 720;
+  // If the gallery painted before our modules arrived, count that wait too.
+  const paint = performance.getEntriesByName('first-contentful-paint')[0];
+  const openingDelay = Math.max(prepareDelay, 520 - (paint ? performance.now() - paint.startTime : 0));
   const lastTurn = new Map(), recent = [], cooldowns = new Map(), introduced = new Set();
   let enabled = true, inView = false, focused = document.hasFocus(), held = false;
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, queue = [], animations = [], speech = null;
-  let firstLook = true, current = null;
+  let firstLook = true, current = null, prefetchTimer = 0;
 
   function status(state, model = '') {
     control.dataset.director = state;
@@ -68,6 +71,7 @@ function startDirector() {
   }
 
   function clearStage() {
+    clearTimeout(prefetchTimer);
     current = null;
     for (const animation of animations) animation.cancel();
     animations = [];
@@ -112,6 +116,9 @@ function startDirector() {
     // Use a non-moving track as the clock. A mouse can stop one face independently.
     const clock = animations.at(-1);
     current = clock;
+    const cast = entry?.cast ?? tracks.map(t => t.id);
+    let preparing = false;
+    prefetchTimer = setTimeout(() => { preparing = prepareNextRow(cast); }, duration * .6);
     clock.onfinish = () => {
       if (current !== clock) return;
       clearStage();
@@ -122,8 +129,8 @@ function startDirector() {
         recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
         if (recent.length > 27) recent.shift();
       }
-      for (const id of entry?.cast ?? tracks.map(t => t.id)) introduced.add(id);
-      const pause = prepareNextRow() ? 1000 : rest;
+      for (const id of cast) introduced.add(id);
+      const pause = preparing || prepareNextRow(cast) ? 1100 : rest;
       nextScene = performance.now() + pause;
       wake(pause);
     };
@@ -144,11 +151,11 @@ function startDirector() {
   }
 
   // Give each fully visible row a turn before returning to the first one.
-  // Fetch during the pause. If the model is slow, the ready scenes still play.
-  function prepareNextRow() {
+  // Fetch while actors finish. If the model is slow, the ready scenes still play.
+  function prepareNextRow(cast) {
     if (request || !available() || performance.now() < nextRequest) return false;
     const gap = parseFloat(getComputedStyle(gallery).gap);
-    const fresh = actorsOnScreen().filter(a => !introduced.has(a.id));
+    const fresh = actorsOnScreen().filter(a => !introduced.has(a.id) && !cast.includes(a.id));
     const row = fresh.filter(a => fresh.some(b => a !== b && adjacent(a.rect, b.rect, 'row', gap)));
     if (!row.length) return false;
     const stage = chooseCast(row, gap), key = stage.axis + '/' + stage.cast.join(',');
