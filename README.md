@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-虾米伙伴的游戏区展示《宝宝守护计划》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+虾米伙伴的游戏区展示《宝宝守护计划》、《星弈旅团》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、封面、品牌图标和赞赏图片均在本目录内。
 
@@ -25,6 +25,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | 应用 | 在线体验 | 公开仓库 |
 | --- | --- | --- |
 | 宝宝守护计划 | [八章免费在线玩](https://xiamimate.com/guard/) · [玩家问卷](https://xiamimate.com/guard/#survey) | 游戏内容许可见 [说明](guard/game-license.txt) |
+| 星弈旅团 | [免费试玩](https://xiamimate.com/chess/) · [角色演武](https://xiamimate.com/chess/#roles) | 独立源工程私有，个人游玩免费，商业化须取得[书面授权](chess/LICENSING.md) |
 | 潮生里 | [进入鹭湾](https://cherler.github.io/chaoshengli/) | [浏览器试玩包](https://github.com/cherler/chaoshengli) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |

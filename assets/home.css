@@ -203,6 +203,30 @@
   background: linear-gradient(90deg, #153e32 3%, rgb(21 62 50 / .96) 25%,
     rgb(21 62 50 / .77) 50%, rgb(21 62 50 / .55) 65%, rgb(21 62 50 / .04) 82%);
 }
+.card--chess {
+  --cover-rgb: 17 36 63;
+  --button-ink: #302341;
+  --button-fill: #ffdda3;
+  --image-position: 63% 50%;
+}
+.card--chess .card-art { left: 16%; }
+.card--chess .card-face::before {
+  background: linear-gradient(90deg, #11243f 4%, rgb(17 36 63 / .97) 22%,
+    rgb(17 36 63 / .83) 45%, rgb(17 36 63 / .4) 63%, rgb(17 36 63 / .06) 80%);
+}
+.glyph-chess i {
+  inset: 5px auto auto 14px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transform: translateX(calc(var(--offset, 0px) * (1 - var(--preview)))) rotate(45deg);
+}
+.glyph-chess i:first-child { --offset: -12px; }
+.glyph-chess i:last-child { --offset: 12px; }
+.glyph-chess i:nth-child(2) { scale: calc(1 + .6 * var(--preview)); }
+@media (prefers-reduced-motion: no-preference) {
+  .glyph-chess i { transition: transform .25s, scale .35s; }
+}
 .card--games {
   --cover-rgb: 48 39 70;
   --button-fill: #eee8fc;
@@ -299,6 +323,8 @@
   .card-actions { padding: 0 22px 22px; column-gap: 14px; }
   .card-actions .card-note { max-inline-size: 38%; text-wrap: balance; }
   .card--guard .card-face::before { background: linear-gradient(90deg, #153e32 3%, rgb(21 62 50 / .94) 26%, rgb(21 62 50 / .46) 80%); }
+  .card--chess .card-art { left: 8%; }
+  .card--chess .card-face::before { background: linear-gradient(90deg, #11243f 4%, rgb(17 36 63 / .85) 41%, rgb(17 36 63 / .21) 89%); }
   .card--games .card-art { left: 20%; }
   .card--games .card-face::before { background: linear-gradient(90deg, #302746 5%, rgb(48 39 70 / .88) 48%, rgb(48 39 70 / .5) 100%); }
   .top-actions{gap:13px;font-size:13px}
