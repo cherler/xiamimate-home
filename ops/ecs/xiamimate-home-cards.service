@@ -1,0 +1,24 @@
+[Unit]
+Description=MiniMax director for the Xiami Mate gallery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/xiamimate-home-cards
+StateDirectory=xiamimate-home-cards
+StateDirectoryMode=0700
+EnvironmentFile=/etc/chaoshengli-npc/model.env
+EnvironmentFile=-/etc/xiamimate-home-cards.env
+ExecStart=/opt/xiamimate-llm/node /opt/xiamimate-home-cards/director/server.mjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -19,6 +19,14 @@
 - 静态文件直接发布，无需 Node 服务。`node scripts/generate-migrations.mjs` 仅用于更新旧路径说明页。
 - 修改后检查：`node scripts/check-migrations.mjs`，并核对主页、关于页、全部应用入口和手机布局。
 
+## 首页卡片的 MiniMax 中转
+
+首页继续由 Pages 发布。北京 ECS 的 `xiamimate-home-cards.service` 使用现有 MiniMax 凭据和 `/opt/xiamimate-llm/node`，监听 `127.0.0.1:7863`。Nginx 仅将 API 域名下的 `/api/home/cards/` 转给该服务。在该 ECS 的仓库副本中运行 `python3 ops/ecs/install-director.py` 可安装或更新服务，并校验 Nginx 配置。
+
+密钥由 systemd 从服务器上的 `/etc/chaoshengli-npc/model.env` 读取。可在 `/etc/xiamimate-home-cards.env` 设置 `CARD_DAILY_LIMIT` 或单独的 `MINIMAX_API_KEY`，重启该服务后生效。额度及已校验的计划保存在 `/var/lib/xiamimate-home-cards/director-state.json`，部署会保留该文件。[查看模型配置状态与当日公共余量](https://api.xiamimate.com/api/home/cards/status)。
+
+同一队形的并发请求会合并。新计划可共享六小时，已演过的队形可以根据角色记忆生成变体。上游暂不可用或额度用尽时，可复用七天内该队形的真实计划。没有合适计划时，页面等待重试。
+
 ## 阿里云 DNS
 
 先完成 Pages 发布与 GitHub 自定义域名绑定，再修改 DNS。只调整网站记录，保留邮箱、域名验证及其他子域名记录。
