@@ -431,3 +431,60 @@
 @media (prefers-reduced-motion: reduce) {
   .card-glance { display: none; }
 }
+
+/* Hold the seat while its real, clickable face crosses the gallery. */
+.app-card.is-away {
+  position: relative;
+  z-index: 4;
+  isolation: isolate;
+}
+.app-card.is-away::before {
+  content: attr(data-seat);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: 14px;
+  border: 2px dashed color-mix(in srgb, rgb(var(--cover-rgb)) 23%, var(--border-card));
+  background: radial-gradient(ellipse at center, transparent 20%, rgb(var(--cover-rgb) / .06)),
+    radial-gradient(circle, rgb(var(--cover-rgb) / .08) 1px, transparent 1.5px) center / 16px 16px;
+  color: var(--text-4);
+  font-size: 16px;
+  font-weight: 650;
+  padding-top: 40px;
+}
+.is-away::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 16px);
+  width: 10px;
+  height: 15px;
+  border-radius: 60% 60% 45% 45%;
+  color: var(--text-4);
+  background: currentColor;
+  box-shadow: 0 11px 0 -2px, -15px -10px, -15px 1px 0 -2px, -1px -33px, -1px -22px 0 -2px;
+  opacity: .45;
+  rotate: 54deg;
+  z-index: -1;
+  pointer-events: none;
+}
+.is-away .card-face {
+  transform-origin: center;
+  transition: none;
+  will-change: transform;
+}
+.traveler-name {
+  position: absolute;
+  top: 60%;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0;
+  font-size: 42px;
+  font-weight: 750;
+  text-align: center;
+  line-height: 1.2;
+  text-shadow: 0 2px 6px #10212dba;
+}

@@ -21,6 +21,9 @@ function startDirector() {
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, queue = [], animations = [], speech = null;
   let firstLook = true, current = null, prefetchTimer = 0;
+  let yard, trip, due = Infinity, lastMove = lastInput, pointer = null;
+  // Load playtime independently of first paint and of the half-second opening.
+  import('./playground.mjs?v=yard-1').then(module => { yard = module; }).catch(() => {});
 
   function status(state, model = '') {
     control.dataset.director = state;
@@ -72,6 +75,12 @@ function startDirector() {
 
   function clearStage() {
     clearTimeout(prefetchTimer);
+    if (trip) {
+      trip.stop();
+      trip = null;
+      delete gallery.dataset.recess;
+      due = performance.now() + 4200;
+    }
     current = null;
     for (const animation of animations) animation.cancel();
     animations = [];
@@ -124,6 +133,7 @@ function startDirector() {
       clearStage();
       const lead = tracks[0].actor.id;
       lastTurn.set(lead, ++turn);
+      if (turn === 1) due = performance.now() + 620;
       if (entry) {
         queue = queue.filter(item => item !== entry);
         recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
@@ -147,7 +157,26 @@ function startDirector() {
 
   function wake(delay) {
     clearTimeout(timer);
-    timer = setTimeout(tick, Math.max(0, delay));
+    const wait = yard && !current && !trip ? Math.max(due, lastMove + 3350) - performance.now() : Infinity;
+    timer = setTimeout(tick, Math.max(1, Math.min(delay, wait)));
+  }
+
+  function recess(now) {
+    const view = { width: document.documentElement.clientWidth, height: innerHeight,
+      mobile: !hover.matches || innerWidth <= 760 };
+    const actors = actorsOnScreen();
+    const plan = yard.chooseTrip(actors, view);
+    due = now + 9000;
+    if (!plan) return false;
+    gallery.dataset.recess = plan.kind;
+    trip = yard.performTrip(plan, view, lookFor, played => {
+      trip = null;
+      delete gallery.dataset.recess;
+      due = performance.now() + (played ? 8300 : 4200);
+      nextScene = performance.now() + 950;
+      if (available()) wake(950);
+    });
+    return true;
   }
 
   // Give each fully visible row a turn before returning to the first one.
@@ -226,13 +255,14 @@ function startDirector() {
 
   function tick() {
     timer = 0;
-    if (!available() || current) return;
+    if (!available() || current || trip) return;
     const now = performance.now(), quiet = now - lastInput;
     if (quiet < prepareDelay) { wake(prepareDelay - quiet); return; }
+    if (yard && now >= due && now - lastMove >= 3350 && quiet >= 3350 && recess(now)) return;
     if (nextScene > now) { wake(nextScene - now); return; }
     const gap = parseFloat(getComputedStyle(gallery).gap);
     if (firstLook && opener(actorsOnScreen(true), gap, quiet)) return;
-    if (request && !queue.length) return;
+    if (request && !queue.length) { if (yard && Number.isFinite(due)) wake(27000); return; }
     const actors = actorsOnScreen();
     if (!actors.length) return;
     firstLook = false;
@@ -255,8 +285,8 @@ function startDirector() {
   }
 
   function activity() {
-    lastInput = performance.now();
-    if (current) clearStage();
+    lastMove = lastInput = performance.now();
+    if (current || trip) clearStage();
     if (available()) wake(prepareDelay);
   }
   function reset(cancelRequest = true) {
@@ -285,7 +315,7 @@ function startDirector() {
   motion.addEventListener('change', () => reset());
   menu?.addEventListener('toggle', () => reset(menu.open));
   document.addEventListener('visibilitychange', () => reset(document.hidden));
-  document.addEventListener('focusin', activity);
+  document.addEventListener('focusin', () => { if (!held) activity(); });
   document.addEventListener('keydown', activity);
   document.addEventListener('scroll', activity, { capture: true, passive: true });
   window.addEventListener('resize', () => reset(false));
@@ -300,8 +330,26 @@ function startDirector() {
   gallery.addEventListener('pointerout', () => {
     if (!current && !request && !timer && available()) wake(prepareDelay);
   });
-  window.addEventListener('pointerdown', e => { if (e.isPrimary) { held = true; reset(false); } }, { passive: true });
-  const release = e => { if (e.isPrimary) { held = false; activity(); } };
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || held) return;
+    if (pointer && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
+    pointer = { x: e.clientX, y: e.clientY };
+    lastMove = performance.now();
+    trip?.approach(e);
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { if (!held && trip) activity(); });
+  window.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return;
+    held = true;
+    if (trip && e.target.closest?.('.is-away .card-face')) trip.hold();
+    else reset(false);
+  }, { passive: true });
+  const release = e => {
+    if (!e.isPrimary) return;
+    held = false;
+    if (trip) setTimeout(activity, 0);
+    else activity();
+  };
   window.addEventListener('pointerup', release, { passive: true });
   window.addEventListener('pointercancel', release, { passive: true });
   const leave = () => { focused = false; held = false; reset(); };
