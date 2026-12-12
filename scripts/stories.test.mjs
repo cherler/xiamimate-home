@@ -185,3 +185,21 @@ test('L11: recheck before launch and after catching, never force a promise or fi
   others.meet(games, stall, actors, 410);
   assert.equal(others.stories.offer(decline, actors, view, 500), null);
 });
+
+test('L11: saved openings require matching seats. Never substitute a missing neighbor or label a replay as fresh', async () => {
+  const { openingReplay } = await import('../assets/stories.mjs');
+  const wide = openingReplay('row', firstRow.map(a => a.id));
+  assert.equal(wide.replay, true);
+  assert.ok(wide.scenes.some(s => s.story.reply === 'decline' && s.story.join));
+  assert.ok(wide.scenes.some(s => s.story.end === 'pass'));
+  const phone = openingReplay('column', ['guard','games']);
+  assert.ok(phone.scenes.length >= 2);
+  assert.ok(phone.scenes.every(s => !s.story.join && s.story.to !== s.lead));
+  const story = world().stories;
+  const first = story.pick(phone.scenes, actors, view, 1);
+  assert.ok(first.replayId);
+  assert.equal(story.pick([proposal(first)], actors, view, 14500, first), null);
+  assert.equal(openingReplay('column', ['games','guard']), null);
+  assert.equal(openingReplay('row', ['glow-board','glow-dash','games']), null);
+  assert.equal(openingReplay('column'), null);
+});

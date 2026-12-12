@@ -1,5 +1,6 @@
 import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
-import { createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=execution-1';
+import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
+import { openingReplay } from './stories.mjs?v=paper-1';
 import { createPlaymates } from './playmates.mjs?v=paper-1';
 import { invitePlane, toss } from './flight.mjs?v=paper-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
@@ -26,10 +27,9 @@ function startDirector() {
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, animations = [], speech = null;
   let interrupt = null, debut = true;
-  const outcomes = [], queue = createQueue(report);
+  const outcomes = createOutcomes(), queue = createQueue(report);
   function report(result) {
-    outcomes.push(result);
-    if (outcomes.length > 4) outcomes.shift();
+    outcomes.add(result);
     gallery.dispatchEvent(new CustomEvent('card-outcome', { detail: { ...result } }));
   }
   let firstLook = true, current = null, prefetchTimer = 0;
@@ -99,6 +99,7 @@ function startDirector() {
       delete gallery.dataset.encounter;
       delete gallery.dataset.story;
       delete gallery.dataset.storySource;
+      delete gallery.dataset.replay;
       delete gallery.dataset.from;
       delete gallery.dataset.to;
     }
@@ -262,12 +263,12 @@ function startDirector() {
     if (script) {
       batch.used = true;
       lastPaper = script;
-      nextPaper = now + 24000;
+      nextPaper = now + (batch.replay ? 14000 : 24000);
     }
     return script;
   }
 
-  function paperResult(script, owner) {
+  function paperResult({ replayId, ...script }, owner) {
     const result = !owner ? 'interrupted' : owner === paperOwner(script.lead, script) ? 'done' : 'adapted';
     report({ kind: 'paper', ...script, result, ...(owner && { owner }) });
   }
@@ -275,7 +276,8 @@ function startDirector() {
   function playPaper(part, leg, decide) {
     const { script, from, to } = leg;
     gallery.dataset.story = leg.beat || script.reply;
-    gallery.dataset.storySource = script ? 'minimax' : 'local';
+    gallery.dataset.storySource = script?.replayId ? 'replay' : script ? 'minimax' : 'local';
+    if (script?.replayId) gallery.dataset.replay = script.replayId;
     gallery.dataset.from = from.id;
     gallery.dataset.to = to.id;
     if (script) interrupt = () => paperResult(script);
@@ -373,7 +375,11 @@ function startDirector() {
       flinchAfter = performance.now() + 850;
       nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
       if (opening && played && reached && available()) {
-        const script = opening.script || takePaper(batchFor(opening.cast));
+        let script = opening.script || takePaper(batchFor(opening.cast));
+        if (!script && request?.stageKey === opening.axis + '/' + opening.cast.join(',')) {
+          const seats = playmates.stories.seats(opening.cast, opening.axis, actorsOnScreen(), viewport(), performance.now());
+          script = takePaper(openingReplay(opening.axis, seats));
+        }
         if (script) offerPaper(script);
         else {
           const leg = playmates.stories.open(plan, actorsOnScreen(), view, performance.now());
@@ -410,6 +416,7 @@ function startDirector() {
 
   async function fetchPlan(stage, key) {
     const ticket = new AbortController();
+    ticket.stageKey = key;
     request = ticket;
     const timeout = setTimeout(() => ticket.abort(), 27000);
     status('composing');
@@ -423,7 +430,7 @@ function startDirector() {
         options: playmates.options(stage.cast, actors, view, at, yard?.visiblePlaces(view) ?? []),
         paper: playmates.stories.seats(stage.cast, stage.axis, actors, view, at),
         visitors: [...new Set(yard?.visiblePlaces(view, true).map(p => p.id))],
-        outcomes: outcomes.slice(),
+        outcomes: outcomes.snapshot(),
       };
       const res = await fetch(endpoint, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory, recess }), signal: ticket.signal });
@@ -437,8 +444,9 @@ function startDirector() {
       const scenes = readScore(data, stage.cast, cardIds, undefined, recess.execution.paper);
       if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
+      outcomes.confirm(recess.execution.outcomes);
       playmates.suggest(scenes, performance.now());
-      const paper = scenes.some(s => s.story) ? { scenes, used: false } : null;
+      const paper = scenes.some(s => s.story) ? { scenes, used: lastPaper?.replayId === data.id } : null;
       queue.add(scenes.map(scene => ({ scene, ...stage, paper, id: data.id, model: data.model, delivery: data.delivery })), performance.now());
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);
@@ -486,7 +494,7 @@ function startDirector() {
         || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
       for (const id of cast) introduced.add(id);
       return recess(performance.now(), { opening: {
-        kind: 'tiptoe', lead: actor, target, cast, script, ms: (script ? 1830 : 2860) + Math.round(Math.random() * 450),
+        kind: 'tiptoe', lead: actor, target, cast, axis, script, ms: (script ? 1830 : 2860) + Math.round(Math.random() * 450),
         mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local',
       } });
     }

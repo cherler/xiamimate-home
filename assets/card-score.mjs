@@ -10,7 +10,7 @@ function destination(lead, kind, to, cardIds) {
 
 // One invitation, at most one named substitute or extra pass. A refusal
 // without a substitute leaves the plane with its original owner.
-function readStory(lead, proposal, ids, seated) {
+export function readStory(lead, proposal, ids, seated = true) {
   if (!proposal || !ids.includes(lead)) return null;
   const { to, reply, end, join } = proposal;
   const beside = (a, b) => ids.includes(b) && a !== b

@@ -1,4 +1,35 @@
 import { character } from './characters.mjs?v=world-1';
+import { readStory } from './card-score.mjs?v=paper-1';
+
+// Only the paper fields from verified MiniMax-M3.1-Flash scores. Try these
+// once at the first footfall when the live request is still in flight.
+const saved = [
+  { id: '664b9cad17a0', axis: 'row', seats: ['guard', 'games', 'chaoshengli'], scenes: [
+    { lead: 'guard', story: { to: 'games', reply: 'relent', end: 'return' } },
+    { lead: 'games', story: { to: 'guard', reply: 'decline', end: 'keep', join: 'chaoshengli' } },
+  ] },
+  { id: 'c0ed9556e6c6', axis: 'row', seats: ['guard', 'games', 'chaoshengli'], scenes: [
+    { lead: 'guard', story: { to: 'games', reply: 'accept', end: 'pass', join: 'chaoshengli' } },
+    { lead: 'games', story: { to: 'guard', reply: 'relent', end: 'keep' } },
+  ] },
+  { id: 'f4b0b4af2027', axis: 'column', seats: ['guard', 'games'], scenes: [
+    { lead: 'guard', story: { to: 'games', reply: 'relent', end: 'return' } },
+    { lead: 'games', story: { to: 'guard', reply: 'accept', end: 'keep' } },
+  ] },
+];
+
+export function openingReplay(axis, seats) {
+  if (!seats) return null;
+  const scenes = [];
+  for (const plan of saved) {
+    if (plan.axis !== axis || plan.seats.join(',') !== seats.join(',')) continue;
+    for (const proposal of plan.scenes) {
+      const story = readStory(proposal.lead, proposal.story, seats);
+      if (story) scenes.push({ lead: proposal.lead, story, replayId: plan.id });
+    }
+  }
+  return scenes.length ? { replay: true, scenes } : null;
+}
 
 function visible(actors, view) {
   // The caller already excluded cards in use. Keep faces, including the one
@@ -46,12 +77,14 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
   // A noticed child gets first say. The same invitation yields to a new one.
   function pick(scenes, actors, view, now, last) {
     let best = null, high = -Infinity;
-    for (const { lead, story } of scenes) {
+    for (const { lead, story, replayId } of scenes) {
       if (!story) continue;
-      const script = { lead, ...story };
+      const script = { lead, ...story, ...(replayId && { replayId }) };
       const cue = offer(script, actors, view, now);
       if (!cue) continue;
       const again = last?.lead === lead && last.to === story.to && last.reply === story.reply;
+      // A late score can have a different ID yet contain the same opening.
+      if (again && last.replayId && last.end === story.end && last.join === story.join) continue;
       const friend = character(lead).friend === story.to;
       const ready = !story.join || (story.reply === 'decline' ? cue.volunteer
         : visible(actors, view).some(a => a.id === story.join && energy(a.id, now) >= 2 && close(cue.to, a, now)));

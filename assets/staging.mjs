@@ -28,6 +28,26 @@ export function tripResult(plan, result, actual) {
   return event;
 }
 
+// A patrol and its follow-ups can fill four slots before a new request.
+// A response acknowledges only what was sent, never an intervening result.
+export function createOutcomes() {
+  const recent = [];
+  let paper = null;
+  return {
+    add(event) {
+      recent.push(event);
+      if (recent.length > 4) recent.shift();
+      if (event.kind === 'paper') paper = event;
+    },
+    snapshot() {
+      return paper && !recent.includes(paper) ? [paper, ...recent.slice(-3)] : recent.slice();
+    },
+    confirm(sent) {
+      if (sent.includes(paper)) paper = null;
+    },
+  };
+}
+
 // Each accepted scene leaves the queue exactly once. The stage owns it from
 // then on, including when a pointer or a page transition interrupts it.
 export function createQueue(report) {

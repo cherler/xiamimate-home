@@ -4,7 +4,7 @@ import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
 import { bodyFrames, mitten, showLook } from './card-acting.mjs?v=execution-1';
-import { neighborGap } from './staging.mjs?v=execution-1';
+import { neighborGap } from './staging.mjs?v=paper-1';
 import { keepPlane } from './flight.mjs?v=paper-1';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 

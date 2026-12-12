@@ -40,7 +40,7 @@ function compatiblePlans(plans, stage) {
     let score = 0;
     for (const { lead, play, guest, story } of plan.scenes) {
       if (story && current.paper && !current.outcomes.some(e => e.kind === 'paper'
-        && e.lead === lead && e.to === story.to && e.reply === story.reply)) score += 2;
+        && e.lead === lead && e.to === story.to && e.reply === story.reply)) score += story.join ? 4 : 2;
       if (guest && current.visitors.includes(guest.from)) score++;
       if (!play) continue;
       const options = current.options[stage.cast.indexOf(lead)];

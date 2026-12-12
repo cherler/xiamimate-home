@@ -73,3 +73,21 @@ test('L10: a changed destination is reported separately from a completed appoint
     lead: 'games', kind: 'visit', to: 'guard', result: 'adapted', reason: 'wave',
   });
 });
+
+test('L11: hold a paper receipt until a normal plan acknowledges it, even when regular beats have filled the four slots', async () => {
+  const { createOutcomes } = await import('../assets/staging.mjs');
+  const out = createOutcomes(), scene = { kind: 'scene' };
+  const first = { kind: 'paper', result: 'interrupted' }, second = { kind: 'paper', result: 'done' };
+  out.add(first);
+  for (let i = 0; i < 5; i++) out.add({ ...scene, i });
+  const sent = out.snapshot();
+  assert.deepEqual(sent.map(e => e.i), [undefined,2,3,4]);
+  assert.equal(sent[0], first);
+  assert.deepEqual(out.snapshot(), sent);
+  out.add(second);
+  out.confirm(sent);
+  for (let i = 5; i < 10; i++) out.add({ ...scene, i });
+  assert.equal(out.snapshot()[0], second);
+  out.confirm(out.snapshot());
+  assert.deepEqual(out.snapshot().map(e => e.i), [6,7,8,9]);
+});
