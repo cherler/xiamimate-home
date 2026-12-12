@@ -29,7 +29,8 @@ const guests = [
 
 const responsive = [
   '每幕多写 gesture，选与 intent 相符的一个动作。dash 蓄力冲刺，shield 站稳挡住，peek 躲开再探头，listen 侧耳，balance 找平衡，echo 慢半拍模仿。没有合适的就省略。仍要为角色编写不同的 beats。',
-  '每位主角的课间愿望 play 从其可选玩法里挑一对 [kind,to]，另给 mood。可选玩法为空时省略 play。可用 visit 拜访、hide 躲藏、chase 追逐、swap 换位、explore 探索。不同角色尽量选不同玩法。',
+  '只要该主角的可选玩法非空，本幕必须写 play，与 guest 互相独立。play 的格式示例为 "play":{"kind":"visit","to":"games","mood":"curious"}。从该主角的可选玩法中复制一个对象，并在对象内加入 mood。不要输出数组，不可以 guest 代替 play。可选玩法为空才省略 play。',
+  'visit 拜访、hide 躲藏、chase 追逐、swap 换位、explore 探索。不同角色尽量选不同玩法。',
   '紧凑场地内只有 swap 可以完整换位。visit 只能隔空招手，hide 在座位探头，chase 演成你躲我追。给动作配合适的台词，不声称已经抵达。宽敞场地可走动。',
   'guest.from 只从在场访客中选，列表为空则省略 guest。play.mood、guest.mood 只用 bold、shy、curious 或 playful。只用提供的 ID，禁止坐标、链接、代码。',
   '执行反馈中的 scene 是节拍表演，其他是愿望。done 才表示按原计划完成，adapted 改了演法，redirected 实际去了 actual，deferred 受阻，interrupted 中断，caught 被撞见，skipped 没演。受阻时换可行动作，不要重复安排刚刚失败的邀请。',
@@ -53,7 +54,8 @@ export function messagesFor(stage, repair = '') {
       } : {}),
       ...(execution && {
         场地: execution.mode === 'compact' ? '紧凑' : '宽敞',
-        可选玩法: Object.fromEntries(stage.cast.map((id, i) => [id, execution.options[i]])),
+        可选玩法: Object.fromEntries(stage.cast.map((id, i) => [id,
+          execution.options[i].map(([kind, to]) => ({ kind, to }))])),
         在场访客: execution.visitors, 执行反馈: execution.outcomes,
       }),
       ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),

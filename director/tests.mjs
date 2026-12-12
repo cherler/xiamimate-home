@@ -243,7 +243,7 @@ test('L10: next MiniMax prompt exposes choices and bounded receipts only', async
   const cast = JSON.parse(data.content);
   assert.equal(cast.场地, '紧凑');
   assert.deepEqual(cast.执行反馈, execution.outcomes);
-  assert.deepEqual(cast.可选玩法.games, execution.options[1]);
+  assert.deepEqual(cast.可选玩法.games, [{ kind: 'chase', to: 'guard' }, { kind: 'swap', to: 'guard' }]);
   assert.deepEqual(cast.在场访客, ['logo','coffee']);
   assert.equal(JSON.parse(messagesFor(readStage(stage))[1].content).执行反馈, undefined);
 });
