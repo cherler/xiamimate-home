@@ -38,7 +38,9 @@ function compatiblePlans(plans, stage) {
   if (!current || plans.length < 2) return plans;
   const scores = plans.map(plan => {
     let score = 0;
-    for (const { lead, play, guest } of plan.scenes) {
+    for (const { lead, play, guest, story } of plan.scenes) {
+      if (story && current.paper && !current.outcomes.some(e => e.kind === 'paper'
+        && e.lead === lead && e.to === story.to && e.reply === story.reply)) score += 2;
       if (guest && current.visitors.includes(guest.from)) score++;
       if (!play) continue;
       const options = current.options[stage.cast.indexOf(lead)];
@@ -77,7 +79,9 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
   }
 
   async function plan(stage, address) {
-    const prefix = stage.recess?.execution ? 'execution/' + stage.recess.execution.mode + '/'
+    const execution = stage.recess?.execution;
+    const prefix = execution?.paper ? 'paper/' + execution.mode + '/' + execution.paper.join(',') + '/'
+      : execution ? 'execution/' + execution.mode + '/'
       : stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
     const at = now(), stageKey = prefix + stage.axis + '/' + stage.cast.join(',');
     const previous = new Set(stage.recent.map(scene => scene.plan));

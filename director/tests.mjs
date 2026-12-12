@@ -231,6 +231,12 @@ test('L10: send the last actual outcomes to the next generation, not a second re
   assert.equal((await send({ ...execution, outcomes: [] })).delivery, 'cached');
   assert.equal((await send({ ...execution, mode: 'wide' })).delivery, 'generated');
   assert.equal(input.length, 3);
+  const paper = stage.cast;
+  assert.equal((await send({ ...execution, paper })).delivery, 'generated');
+  assert.equal((await send({ ...execution, paper, outcomes: [] })).delivery, 'cached');
+  assert.equal((await send({ ...execution, paper: [...paper].reverse() })).delivery, 'generated');
+  assert.equal((await send(execution)).delivery, 'cached');
+  assert.equal(input.length, 5);
 });
 
 test('L10: next MiniMax prompt exposes choices and bounded receipts only', async () => {
@@ -246,4 +252,42 @@ test('L10: next MiniMax prompt exposes choices and bounded receipts only', async
   assert.deepEqual(cast.可选玩法.games, [{ kind: 'chase', to: 'guard' }, { kind: 'swap', to: 'guard' }]);
   assert.deepEqual(cast.在场访客, ['logo','coffee']);
   assert.equal(JSON.parse(messagesFor(readStage(stage))[1].content).执行反馈, undefined);
+});
+
+test('L11: only the eligible cast can propose a paper handoff. Invalid subplots leave the score intact', async () => {
+  const { readScore } = await import('../assets/card-score.mjs');
+  const cast = [...stage.cast, 'chaoshengli'];
+  const scenes = [...sample, { ...sample[1], lead: cast[2], partner: null }];
+  const read = (story, paper = cast, i = 0) => readScore({ scenes: scenes.map((s,k) =>
+    i === k ? { ...s, story } : s) }, cast, cast, undefined, paper)[i].story;
+  const pass = { to: 'games', reply: 'accept', end: 'pass', join: 'chaoshengli' };
+  const decline = { to: 'guard', reply: 'decline', end: 'keep', join: 'chaoshengli' };
+  assert.deepEqual(read({ ...pass, text: '<img>', x: 30 }), pass);
+  assert.deepEqual(read(decline, cast, 1), decline);
+  assert.deepEqual(read({ ...pass, reply: 'relent' }), { ...pass, reply: 'relent' });
+  assert.equal(read(pass, stage.cast), undefined);
+  assert.equal(read(pass, []), undefined);
+  for (const bad of [{ to: 'guard' }, { to: 'logo' }, { reply: 'maybe' }, { join: undefined }, { join: 'guard' },
+    { end: 'return' }, { reply: 'decline' }, { end: 'run' }, { to: 'chaoshengli', join: 'games' }]) {
+    assert.equal(read({ ...pass, ...bad }), undefined);
+  }
+  assert.equal(read({ ...decline, end: 'return' }, cast, 1), undefined);
+});
+
+test('L11: receipts distinguish refusal, a changed ending and an interrupted throw. Never invent a holder', async () => {
+  const { messagesFor } = await import('./minimax.mjs');
+  const event = { lead: 'games', kind: 'paper', to: 'guard', reply: 'decline', end: 'keep',
+    join: 'chaoshengli', result: 'done', owner: 'chaoshengli' };
+  const read = (diff, paper = stage.cast) => readStage(withExecution({ ...execution, paper, outcomes: [{ ...event, ...diff }] }));
+  const stageWithPaper = read({ private: 'irrelevant' });
+  const [system, data] = messagesFor(stageWithPaper);
+  assert.match(system.content, /story/);
+  assert.doesNotMatch(messagesFor(readStage(withExecution(execution)))[0].content, /"story"/);
+  assert.deepEqual(JSON.parse(data.content).纸飞机邻座, { guard: ['games'], games: ['guard'] });
+  assert.deepEqual(JSON.parse(data.content).执行反馈, [event]);
+  assert.ok(read({ result: 'interrupted', owner: undefined }));
+  assert.ok(read({ result: 'adapted', owner: 'games' }));
+  for (const bad of [{ owner: 'guard' }, { result: 'interrupted' }, { result: 'adapted' }, { owner: 'logo' },
+    { join: 'games' }, { to: 'unknown' }, { reply: 'leave' }, { result: 'guessed' }, { actual: 'games' }]) assert.equal(read(bad), null);
+  for (const list of [[], ['guard'], ['guard','guard'], ['games','atlas'], 'guard']) assert.equal(read({}, list), null);
 });

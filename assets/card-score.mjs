@@ -8,9 +8,42 @@ function destination(lead, kind, to, cardIds) {
   return ['visit', 'hide', 'chase', 'swap'].includes(kind) && cardIds.includes(to) && lead !== to;
 }
 
+// One invitation, at most one named substitute or extra pass. A refusal
+// without a substitute leaves the plane with its original owner.
+function readStory(lead, proposal, ids, seated) {
+  if (!proposal || !ids.includes(lead)) return null;
+  const { to, reply, end, join } = proposal;
+  const beside = (a, b) => ids.includes(b) && a !== b
+    && (!seated || Math.abs(ids.indexOf(a) - ids.indexOf(b)) === 1);
+  if (!beside(lead, to) || !['accept', 'decline', 'relent'].includes(reply)
+    || !['keep', 'return', 'pass'].includes(end)) return null;
+  const refused = reply === 'decline';
+  if ((refused && end !== 'keep') || (end === 'pass' && join == null)) return null;
+  if (join != null && ((!refused && end !== 'pass') || join === lead || join === to
+    || !beside(refused ? lead : to, join))) return null;
+  return { to, reply, end, ...(join && { join }) };
+}
+
+export function paperOwner(lead, { to, reply, end, join }) {
+  if (reply === 'decline') return join ?? lead;
+  return end === 'pass' ? join : end === 'return' ? lead : to;
+}
+
 function readOutcome(event, ids) {
   if (!event) return null;
   const { lead, to, kind, result, reason, actual } = event;
+  if (kind === 'paper') {
+    // The previous row may have moved or left the viewport.
+    const story = readStory(lead, event, ids, false);
+    if (!story || reason !== undefined || actual !== undefined) return null;
+    const { owner } = event;
+    const held = story.reply === 'decline' ? lead : to;
+    const planned = paperOwner(lead, story);
+    if (result === 'interrupted' ? owner !== undefined
+      : result === 'done' ? owner !== planned
+      : result !== 'adapted' || owner !== held || owner === planned) return null;
+    return { lead, kind, ...story, result, ...(owner && { owner }) };
+  }
   const scene = kind === 'scene';
   if (kind === 'greet') {
     if (!landmarks.includes(lead) || !ids.includes(to)) return null;
@@ -47,7 +80,10 @@ function readExecution(data, cast, ids) {
   }
   const outcomes = data.outcomes.map(e => readOutcome(e, ids));
   if (outcomes.includes(null)) return null;
-  return { mode: data.mode, options, visitors: [...data.visitors], outcomes };
+  const { paper } = data;
+  if (paper !== undefined && (!Array.isArray(paper) || paper.length < 2 || paper.length > cast.length
+    || new Set(paper).size !== paper.length || !paper.every(id => cast.includes(id)))) return null;
+  return { mode: data.mode, options, visitors: [...data.visitors], outcomes, ...(paper && { paper: [...paper] }) };
 }
 
 function readRecess(value, cast, cardIds) {
@@ -93,7 +129,7 @@ function numberWithin(value, low, high) {
   return Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : null;
 }
 
-export function readScore(raw, cast, cardIds, reject = () => null) {
+export function readScore(raw, cast, cardIds, reject = () => null, paper = []) {
   if (!Array.isArray(raw?.scenes) || raw.scenes.length !== cast.length) return reject('count');
   const scenes = [], seen = new Set();
   for (const scene of raw.scenes) {
@@ -118,6 +154,8 @@ export function readScore(raw, cast, cardIds, reject = () => null) {
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
     if (gestures.includes(scene.gesture)) clean.gesture = scene.gesture;
+    const story = readStory(lead, scene.story, paper, true);
+    if (story) clean.story = story;
     const play = scene.play;
     if (play && destination(lead, play.kind, play.to, cardIds) && moods.includes(play.mood)) {
       clean.play = { kind: play.kind, to: play.to, mood: play.mood };

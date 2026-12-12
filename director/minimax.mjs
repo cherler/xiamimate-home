@@ -1,5 +1,5 @@
-import { readScore, characters } from './roster.mjs';
-import { landmarks } from '../assets/card-score.mjs';
+import { cardIds, characters } from './roster.mjs';
+import { landmarks, readScore } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
 
@@ -36,11 +36,19 @@ const responsive = [
   '执行反馈中的 scene 是节拍表演，其他是愿望。done 才表示按原计划完成，adapted 改了演法，redirected 实际去了 actual，deferred 受阻，interrupted 中断，caught 被撞见，skipped 没演。受阻时换可行动作，不要重复安排刚刚失败的邀请。',
 ].join('\n');
 
+const paperDirection = [
+  '再为纸飞机邻座中的每位发起者在其对应幕里各写一个独立的 "story" 对象。现场只会选一条，和 partner、play 无关。按性格分配不同的回应和结局。不要在 line 中预告飞机剧情。',
+  'story 只有以下字段。to 从 lead 的纸飞机邻座中选。reply 选 accept 点头、relent 先摇头又改主意、decline 明确拒绝。end 选 keep 留下、return 还给发起人、pass 传给第三人。',
+  'decline 时 end 必须是 keep。可加 join 让发起者的另一邻座举手接替，无人接替由发起者收回。pass 时必须写 join，选 to 的另一邻座。其他情况不要写 join。三人不能重复。',
+  '三人在场时安排一人拒绝由旁人接替，一人接力传给第三人，另一人改主意。两人时无 join 和 pass，让两个提议有不同结局。反馈里 paper 的 owner 是最终拿到飞机的人，中断时没有 owner。',
+].join('\n');
+
 export function messagesFor(stage, repair = '') {
   const execution = stage.recess?.execution;
+  const paper = execution?.paper;
   const messages = [
     { role: 'system', content: [direction, !execution && stage.recess && recess, stage.recess?.guests && guests,
-      execution && responsive].filter(Boolean).join('\n') },
+      execution && responsive, paper && paperDirection].filter(Boolean).join('\n') },
     { role: 'user', content: JSON.stringify({
       cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
       角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
@@ -57,6 +65,8 @@ export function messagesFor(stage, repair = '') {
         可选玩法: Object.fromEntries(stage.cast.map((id, i) => [id,
           execution.options[i].map(([kind, to]) => ({ kind, to }))])),
         在场访客: execution.visitors, 执行反馈: execution.outcomes,
+        ...(paper && { 纸飞机邻座: Object.fromEntries(paper.map((id, i) =>
+          [id, paper.filter((_, j) => Math.abs(j - i) === 1)])) }),
       }),
       ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
     }) },
@@ -81,5 +91,6 @@ export async function compose(stage, key, { signal, repair = '' } = {}) {
   const json = message.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   let value;
   try { value = JSON.parse(json); } catch { throw new Error('upstream_format'); }
-  return readScore(value, stage.cast, reason => { throw new Error('upstream_score_' + reason); });
+  return readScore(value, stage.cast, cardIds, reason => { throw new Error('upstream_score_' + reason); },
+    stage.recess?.execution?.paper);
 }
