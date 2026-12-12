@@ -40,9 +40,8 @@ function showFeedback(place, chapter = "") {
   if (dialog.open) return;
   context = place;
   el("context").textContent = "当前位置 · " + context;
-  if (chapter && Array.from(el("chapter").options).some(option => option.value === chapter)) {
-    el("chapter").value = chapter;
-  }
+  const locations = el("chapter");
+  locations.value = Array.from(locations.options).some(option => option.value === chapter) ? chapter : "";
   el("feedback-status").textContent = "";
   // Keep native dialog visible when the game container owns fullscreen.
   (document.fullscreenElement || document.body).append(dialog);
@@ -74,8 +73,8 @@ window.addEventListener("message", event => {
   } else if (msg.type === "error") {
     clearTimeout(watchdog); loading(msg.message || "请检查网络，并使用支持 WebGL 2 的浏览器。", true);
   } else if (msg.type === "feedback") {
-    const place = [msg.chapter, msg.wave > 0 ? "第 " + msg.wave + " 波" : "", msg.place, msg.tier].filter(Boolean).join(" · ");
-    showFeedback(place, msg.place === "八章结局" ? "已通关八章" : msg.chapter);
+    const place = [msg.chapter, msg.challenge, msg.wave > 0 ? "第 " + msg.wave + " 波" : "", msg.place, msg.tier].filter(Boolean).join(" · ");
+    showFeedback(place, msg.place === "八章结局" ? "已通关八章" : (msg.challenge || msg.chapter));
   } else if (msg.type === "home") location.assign("./");
 });
 dialog.querySelector(".close").onclick = () => dialog.close();

@@ -1,6 +1,6 @@
 {
-  "build": "7bbe15fa7edd",
+  "build": "17ca118ad601",
   "edition": "guard-web-art-1",
-  "pck_sha256": "a885cf924bb0d2484fa4502cbb20b2c4da345c522397e37f8e9df907ef74f8f7",
-  "receipt_sha256": "d9d7753c9053d11f3e1a75b8a022e433f790746b7ce34d0e5ec7760d8499bdaf"
+  "pck_sha256": "3f8d19f031256324c0189b908c9d299f19c853863b5d92e47e9b41654f5c6ed2",
+  "receipt_sha256": "9955b497ca7abd02c33f668bd3e7c22ad55c08a5f32d047171a60656804401d4"
 }
