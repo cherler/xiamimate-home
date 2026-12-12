@@ -1,4 +1,4 @@
-import { readScore } from './card-score.mjs?v=world-1';
+import { readScore } from './card-score.mjs?v=execution-1';
 import { createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=execution-1';
 import { createPlaymates } from './playmates.mjs?v=execution-1';
 import { toss } from './flight.mjs?v=execution-1';
@@ -366,6 +366,13 @@ function startDirector() {
       const memory = recent.filter(s => stage.cast.includes(s.lead) || stage.cast.includes(s.partner))
         .slice(-5).map(({ plan, lead }) => ({ plan, lead }));
       const recess = { ...playmates.history(stage.cast, performance.now()), guests: true };
+      const view = viewport();
+      recess.execution = {
+        mode: view.mobile ? 'compact' : 'wide',
+        options: playmates.options(stage.cast, actorsOnScreen(), view, performance.now(), yard?.visiblePlaces(view) ?? []),
+        visitors: [...new Set(yard?.visiblePlaces(view, true).map(p => p.id))],
+        outcomes: outcomes.slice(),
+      };
       const res = await fetch(endpoint, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory, recess }), signal: ticket.signal });
       if (request !== ticket) return;

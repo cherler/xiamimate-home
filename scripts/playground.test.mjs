@@ -194,3 +194,15 @@ test('L10: an unreachable return visit does not drown out a feasible phone excha
   group.meet(a, b, [a,b], 14900, { kind: 'scene' });
   assert.equal(group.choose([a,b], phone, 16600).short, 'dash');
 });
+
+test('L10: affordable choices use current visible neighbors and never send geometry to the director', () => {
+  const group = createPlaymates();
+  const up = seat('guard',16,106,358,250), down = seat('games',29,361,338,248);
+  const phone = { ...view, width:390, height:844, mobile:true };
+  const choices = group.options(['guard','games','cslab'], [up,down], phone, 0, []);
+  assert.deepEqual(choices[2], []);
+  assert.deepEqual(choices[1], [['visit','guard'], ['swap','guard'], ['chase','guard'], ['hide','guard']]);
+  assert.equal(JSON.stringify(choices).includes('358'), false);
+  group.remember({ lead: down, target: up, kind: 'visit' }, false, 100);
+  assert.deepEqual(group.options(['games'], [up,down], phone, 200, []), [[]]);
+});

@@ -1,13 +1,55 @@
 // Shared by the ECS director and the browser. A score contains data, never executable motion.
 export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about', 'footer'];
 const moods = ['bold', 'shy', 'curious', 'playful'];
+export const gestures = ['dash', 'shield', 'peek', 'listen', 'balance', 'echo'];
 
 function destination(lead, kind, to, cardIds) {
   if (kind === 'explore') return landmarks.includes(to);
   return ['visit', 'hide', 'chase', 'swap'].includes(kind) && cardIds.includes(to) && lead !== to;
 }
 
-// The client sends only the last few exchanges and a coarse rest level per actor.
+function readOutcome(event, ids) {
+  if (!event) return null;
+  const { lead, to, kind, result, reason, actual } = event;
+  const scene = kind === 'scene';
+  if (kind === 'greet') {
+    if (!landmarks.includes(lead) || !ids.includes(to)) return null;
+  } else if (!ids.includes(lead) || (scene ? to !== null && (!ids.includes(to) || lead === to)
+    : !destination(lead, kind, to, ids))) return null;
+  const clean = { lead, kind, to, result };
+  if (result === 'redirected') {
+    if (!['visit', 'explore', 'greet'].includes(kind) || !ids.includes(actual) || actual === lead || actual === to) return null;
+    clean.actual = actual;
+  } else if (actual !== undefined) return null;
+  if (result === 'adapted') {
+    if (scene ? !to || !['axis', 'distance'].includes(reason)
+      : !reason || { visit: 'wave', chase: 'dash', hide: 'peek' }[kind] !== reason) return null;
+    clean.reason = reason;
+  } else if (scene && result === 'skipped') {
+    if (!['expired', 'unavailable'].includes(reason)) return null;
+    clean.reason = reason;
+  } else if (reason !== undefined || (!['done', 'interrupted'].includes(result)
+    && (scene || !['redirected', 'deferred', 'caught'].includes(result)))) return null;
+  return clean;
+}
+
+// Choices are ordered like the trusted cast. Never copy arbitrary object keys
+// or visitor-supplied movement descriptions into a prompt.
+function readExecution(data, cast, ids) {
+  if (!data || !['compact', 'wide'].includes(data.mode) || !Array.isArray(data.options)
+    || data.options.length !== cast.length || !Array.isArray(data.visitors) || data.visitors.length > landmarks.length
+    || !data.visitors.every(id => landmarks.includes(id)) || !Array.isArray(data.outcomes) || data.outcomes.length > 4) return null;
+  const options = [];
+  for (const [i, row] of data.options.entries()) {
+    if (!Array.isArray(row) || row.length > 5 || !row.every(pair => Array.isArray(pair) && pair.length === 2
+      && destination(cast[i], pair[0], pair[1], ids))) return null;
+    options.push(row.map(([kind, to]) => [kind, to]));
+  }
+  const outcomes = data.outcomes.map(e => readOutcome(e, ids));
+  if (outcomes.includes(null)) return null;
+  return { mode: data.mode, options, visitors: [...data.visitors], outcomes };
+}
+
 function readRecess(value, cast, cardIds) {
   if (!Array.isArray(value?.energy) || value.energy.length !== cast.length
     || value.energy.some(n => !Number.isInteger(n) || n < 0 || n > 4)
@@ -21,7 +63,12 @@ function readRecess(value, cast, cardIds) {
     } else if (!cardIds.includes(lead) || !destination(lead, kind, to, cardIds)) return null;
     recent.push({ lead, kind, to, result });
   }
-  return { energy: [...value.energy], recent, ...(value.guests === true ? { guests: true } : {}) };
+  const clean = { energy: [...value.energy], recent, ...(value.guests === true ? { guests: true } : {}) };
+  if (value.execution !== undefined) {
+    clean.execution = readExecution(value.execution, cast, cardIds);
+    if (!clean.guests || !clean.execution) return null;
+  }
+  return clean;
 }
 
 export function readStage(input, cardIds) {
@@ -70,6 +117,7 @@ export function readScore(raw, cast, cardIds, reject = () => null) {
       ? scene.line.trim() : '';
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
+    if (gestures.includes(scene.gesture)) clean.gesture = scene.gesture;
     const play = scene.play;
     if (play && destination(lead, play.kind, play.to, cardIds) && moods.includes(play.mood)) {
       clean.play = { kind: play.kind, to: play.to, mood: play.mood };

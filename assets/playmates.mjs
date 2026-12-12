@@ -2,7 +2,7 @@ import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=execution-1';
 import { createStories } from './stories.mjs?v=story-1';
-import { createRelationships } from './relationships.mjs?v=world-1';
+import { createRelationships } from './relationships.mjs?v=execution-1';
 import { createCrossroads } from './crossroads.mjs?v=story-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
@@ -114,26 +114,53 @@ export function createPlaymates(random = Math.random) {
     return best;
   }
 
+  function rested(actor, view, now) {
+    return actor.rect.top >= 0 && actor.rect.bottom <= view.height && energy(actor.id, now) > 0
+      && !(blocked?.id === actor.id && now - blocked.at < (view.mobile ? 18000 : 9000));
+  }
+
+  function willing(kind, lead, target, now) {
+    return !avoiding(target.id, lead.id, now) && (!paired(kind)
+      || (energy(lead.id, now) >= 2 && energy(target.id, now) >= 2));
+  }
+
+  // One feasible destination per game, with a preference for familiar faces.
+  // This is a hint. The same checks run again at departure, after any delay.
+  function options(cast, actors, view, now, places) {
+    return cast.map(id => {
+      const lead = actors.find(a => a.id === id);
+      if (!lead || !rested(lead, view, now)) return [];
+      const { friend, place } = character(id);
+      const choices = [];
+      for (const kind of Object.keys(duration)) {
+        const targets = kind === 'explore' ? places : actors;
+        const candidates = targets.filter(target => willing(kind, lead, target, now)
+          && (view.mobile && kind !== 'swap' ? shortForm(kind, lead, target, view) : possible(kind, lead, target, view)));
+        if (!candidates.length) continue;
+        const target = candidates.find(a => a.id === friend || a.id === place) || candidates[choices.length % candidates.length];
+        choices.push([kind, target.id]);
+      }
+      return choices;
+    });
+  }
+
   function choose(actors, view, now, places = []) {
     const last = recent.at(-1);
     const first = !completed && recent.every(e => e.kind === 'greet');
     let best = null, high = -Infinity;
     for (const lead of actors) {
-      if (lead.rect.top < 0 || lead.rect.bottom > view.height) continue;
-      if (blocked?.id === lead.id && now - blocked.at < (view.mobile ? 18000 : 9000)) continue;
+      if (!rested(lead, view, now)) continue;
       const { nature, favorite, friend, place } = character(lead.id);
       const wish = goal(lead.id, 'play', now);
       const answer = goal(lead.id, 'reply', now);
       const stamina = energy(lead.id, now);
-      if (!stamina) continue;
       const impulse = mood(lead.id, now);
       for (const kind of Object.keys(duration)) {
         for (const target of kind === 'explore' ? places : actors) {
           const requested = wish?.kind === kind && wish.to === target.id;
           const short = requested && !wish.adapted && shortForm(kind, lead, target, view);
           if (!short && !possible(kind, lead, target, view)) continue;
-          if (avoiding(target.id, lead.id, now)) continue;
-          if (paired(kind) && (stamina < 2 || energy(target.id, now) < 2)) continue;
+          if (!willing(kind, lead, target, now)) continue;
           const invited = requested && (short || !view.mobile || kind === 'swap');
           const reply = !short && answer?.to === target.id && kind === 'visit';
           const returning = last?.to === lead.id && last.lead === target.id && last.result === 'done';
@@ -180,7 +207,7 @@ export function createPlaymates(random = Math.random) {
   }
 
   return {
-    choose, invite, remember, receive, suggest, mind, meet, avoiding, stories, ...crossroads,
+    choose, invite, options, remember, receive, suggest, mind, meet, avoiding, stories, ...crossroads,
     deferred(plan, now) {
       finish(plan, now, false);
       blocked = { id: plan.lead.id, at: now };

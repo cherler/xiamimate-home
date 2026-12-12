@@ -181,3 +181,69 @@ test('unlimited homepage keeps usage accounting across 49 generations, a restart
   assert.equal((await status()).usedToday, 0);
   assert.throws(() => createDirector({ ...options, limit: -1 }));
 });
+
+const execution = {
+  mode: 'compact', options: [[['visit','games']], [['chase','guard'],['swap','guard']]],
+  visitors: ['logo','coffee'],
+  outcomes: [
+    { lead: 'games', kind: 'scene', to: 'guard', result: 'done' },
+    { lead: 'games', kind: 'chase', to: 'guard', result: 'adapted', reason: 'dash' },
+    { lead: 'coffee', kind: 'greet', to: 'games', result: 'redirected', actual: 'guard' },
+  ],
+};
+const withExecution = options => ({ ...stage, recess: { energy: [3,4], guests: true, recent: [], execution: options } });
+
+test('L10: the director accepts only bounded capabilities, outcomes and known gestures', () => {
+  const read = delta => readStage(withExecution({ ...execution, ...delta }));
+  assert.deepEqual(read({ note: 'private', x: 20 }).recess.execution, execution);
+  assert.equal(read({ visitors: ['unknown'] }), null);
+  assert.equal(read({ mode: 'unknown' }), null);
+  assert.equal(read({ options: [[], [['chase','games']]] }), null);
+  assert.equal(read({ options: [[[ 'visit','coffee' ]], []] }), null);
+  assert.equal(read({ options: [[], [['chase','guard','fake text']]] }), null);
+  assert.equal(read({ options: [[['visit','games']]] }), null);
+  assert.equal(read({ outcomes: Array(5).fill(execution.outcomes[0]) }), null);
+  for (const invalid of [{ result: 'todo' }, { lead: 'third-party' }, { actual: 'guard' },
+    { reason: 'free text' }, { kind: 'greet' }, { to: 'unknown' }, { result: 'adapted', reason: 'wave' }]) {
+    assert.equal(read({ outcomes: [{ ...execution.outcomes[0], ...invalid }] }), null);
+  }
+  const readCue = gesture => readScore({ scenes: [{ ...sample[0], gesture }, sample[1]] }, stage.cast)[0];
+  assert.equal(readCue('peek').gesture, 'peek');
+  assert.equal(readCue('free text').gesture, undefined);
+});
+
+test('L10: send the last actual outcomes to the next generation, not a second request or a new cache per receipt', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'xiami-execution-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const input = [];
+  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 5,
+    generate: async ctx => { input.push(ctx); return sample; },
+  }).listen(0, '127.0.0.1');
+  await once(service, 'listening');
+  t.after(() => { service.closeAllConnections(); service.close(); });
+  const send = async exec => (await fetch('http://127.0.0.1:' + service.address().port + '/api/home/cards/plan', {
+    method: 'POST', headers: { Origin: 'https://xiamimate.com', 'Content-Type': 'application/json' },
+    body: JSON.stringify(withExecution(exec)),
+  })).json();
+  assert.equal((await send(undefined)).delivery, 'generated');
+  assert.equal((await send(execution)).delivery, 'generated');
+  assert.deepEqual(input.at(-1).recess.execution, execution);
+  assert.equal((await send({ ...execution, outcomes: [] })).delivery, 'cached');
+  assert.equal((await send({ ...execution, mode: 'wide' })).delivery, 'generated');
+  assert.equal(input.length, 3);
+});
+
+test('L10: next MiniMax prompt exposes choices and bounded receipts only', async () => {
+  const { messagesFor } = await import('./minimax.mjs');
+  const input = readStage(withExecution({ ...execution, signal: 'arbitrary visitor text',
+    outcomes: execution.outcomes.map(e => ({ ...e, coords: [444,888], intent: 'untrusted' })) }));
+  const [system, data] = messagesFor(input);
+  assert.match(system.content, /gesture/);
+  assert.doesNotMatch(data.content, /arbitrary visitor text|444|888|untrusted/);
+  const cast = JSON.parse(data.content);
+  assert.equal(cast.场地, '紧凑');
+  assert.deepEqual(cast.执行反馈, execution.outcomes);
+  assert.deepEqual(cast.可选玩法.games, execution.options[1]);
+  assert.deepEqual(cast.在场访客, ['logo','coffee']);
+  assert.equal(JSON.parse(messagesFor(readStage(stage))[1].content).执行反馈, undefined);
+});

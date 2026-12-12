@@ -31,6 +31,27 @@ async function readBody(req) {
   return stage;
 }
 
+// Share the same small cache across visitors. Among unseen variants prefer
+// invitations that are possible now, even if another version is more recent.
+function compatiblePlans(plans, stage) {
+  const current = stage.recess?.execution;
+  if (!current || plans.length < 2) return plans;
+  const scores = plans.map(plan => {
+    let score = 0;
+    for (const { lead, play, guest } of plan.scenes) {
+      if (guest && current.visitors.includes(guest.from)) score++;
+      if (!play) continue;
+      const options = current.options[stage.cast.indexOf(lead)];
+      if (options?.some(([kind, to]) => kind === play.kind && to === play.to)) score += 2;
+      if (current.outcomes.some(e => e.lead === lead && e.to === play.to && e.kind === play.kind
+        && e.result !== 'done')) score -= 2;
+    }
+    return score;
+  });
+  const best = Math.max(...scores);
+  return plans.filter((_,i) => scores[i] === best);
+}
+
 export function createDirector({ file, key, limit = 48, generate = compose, now = Date.now }) {
   const unlimited = limit === 'unlimited';
   if (!unlimited && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('Invalid daily limit');
@@ -56,18 +77,19 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
   }
 
   async function plan(stage, address) {
-    const prefix = stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
+    const prefix = stage.recess?.execution ? 'execution/' + stage.recess.execution.mode + '/'
+      : stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
     const at = now(), stageKey = prefix + stage.axis + '/' + stage.cast.join(',');
     const previous = new Set(stage.recent.map(scene => scene.plan));
     const matches = store.plans.filter(p => p.stageKey === stageKey && p.model === model && at - p.created < 7 * day);
-    const fresh = matches.filter(p => at - p.created < 6 * hour && !previous.has(p.id));
+    const fresh = compatiblePlans(matches.filter(p => at - p.created < 6 * hour && !previous.has(p.id)), stage);
     const deliver = (p, delivery) => ({ id: p.id, model: p.model, created: p.created, delivery, scenes: p.scenes });
     if (fresh.length) return deliver(fresh[randomInt(fresh.length)], 'cached');
     const latest = matches.at(-1);
     const cachedOr = error => {
       if (!latest) throw error;
       const unseen = matches.filter(p => !previous.has(p.id));
-      return deliver(unseen.at(-1) || latest, 'reused');
+      return deliver(compatiblePlans(unseen.length ? unseen : matches, stage).at(-1), 'reused');
     };
     if (pending.has(stageKey)) {
       try { return deliver(await pending.get(stageKey), 'shared'); }

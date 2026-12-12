@@ -27,27 +27,48 @@ const guests = [
   '同一批让不同的访客出发。可让刚被串门的地点回访，也可以自由结伴，guest 和 play 各自独立。最近课间中 greet 表示有地点去找过卡片。',
 ].join('\n');
 
+const responsive = [
+  '每幕多写 gesture，选与 intent 相符的一个动作。dash 蓄力冲刺，shield 站稳挡住，peek 躲开再探头，listen 侧耳，balance 找平衡，echo 慢半拍模仿。没有合适的就省略。仍要为角色编写不同的 beats。',
+  '每位主角的课间愿望 play 从其可选玩法里挑一对 [kind,to]，另给 mood。可选玩法为空时省略 play。可用 visit 拜访、hide 躲藏、chase 追逐、swap 换位、explore 探索。不同角色尽量选不同玩法。',
+  '紧凑场地内只有 swap 可以完整换位。visit 只能隔空招手，hide 在座位探头，chase 演成你躲我追。给动作配合适的台词，不声称已经抵达。宽敞场地可走动。',
+  'guest.from 只从在场访客中选，列表为空则省略 guest。play.mood、guest.mood 只用 bold、shy、curious 或 playful。只用提供的 ID，禁止坐标、链接、代码。',
+  '执行反馈中的 scene 是节拍表演，其他是愿望。done 才表示按原计划完成，adapted 改了演法，redirected 实际去了 actual，deferred 受阻，interrupted 中断，caught 被撞见，skipped 没演。受阻时换可行动作，不要重复安排刚刚失败的邀请。',
+].join('\n');
+
+export function messagesFor(stage, repair = '') {
+  const execution = stage.recess?.execution;
+  const messages = [
+    { role: 'system', content: [direction, !execution && stage.recess && recess, stage.recess?.guests && guests,
+      execution && responsive].filter(Boolean).join('\n') },
+    { role: 'user', content: JSON.stringify({
+      cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
+      角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
+      可邀请的邻居: Object.fromEntries(stage.cast.map((id, i) => [id, stage.cast.filter((_, j) => Math.abs(j - i) === 1)])),
+      最近演过: stage.recent.map(({ lead, partner, intent }) => [lead, partner, intent]),
+      ...(stage.recess ? {
+        ...(!execution && { 全班: Object.fromEntries(Object.entries(characters).map(([id, role]) => [id, role.split('。')[0]])),
+          地点: landmarks }),
+        体力上限为四: Object.fromEntries(stage.cast.map((id, i) => [id, stage.recess.energy[i]])),
+        最近课间: stage.recess.recent,
+      } : {}),
+      ...(execution && {
+        场地: execution.mode === 'compact' ? '紧凑' : '宽敞',
+        可选玩法: Object.fromEntries(stage.cast.map((id, i) => [id, execution.options[i]])),
+        在场访客: execution.visitors, 执行反馈: execution.outcomes,
+      }),
+      ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
+    }) },
+  ];
+  return messages;
+}
+
 export async function compose(stage, key, { signal, repair = '' } = {}) {
   const response = await fetch('https://api.minimax.cn/v1/chat/completions', {
     method: 'POST', redirect: 'error', signal: signal || AbortSignal.timeout(22000),
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model, reasoning_effort: 'low', reasoning_split: true, max_completion_tokens: 2600,
-      messages: [
-        { role: 'system', content: [direction, stage.recess && recess, stage.recess?.guests && guests].filter(Boolean).join('\n') },
-        { role: 'user', content: JSON.stringify({
-          cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
-          角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
-          可邀请的邻居: Object.fromEntries(stage.cast.map((id, i) => [id, stage.cast.filter((_, j) => Math.abs(j - i) === 1)])),
-          最近演过: stage.recent.map(({ lead, partner, intent }) => [lead, partner, intent]),
-          ...(stage.recess ? {
-            全班: Object.fromEntries(Object.entries(characters).map(([id, role]) => [id, role.split('。')[0]])),
-            地点: landmarks, 体力上限为四: Object.fromEntries(stage.cast.map((id, i) => [id, stage.recess.energy[i]])),
-            最近课间: stage.recess.recent,
-          } : {}),
-          ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
-        }) },
-      ],
+      messages: messagesFor(stage, repair),
     }),
   });
   if (!response.ok) throw new Error('upstream_http_' + response.status);
