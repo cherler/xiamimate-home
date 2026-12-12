@@ -534,6 +534,7 @@
 }
 :is(.brand-mark-link,.sf-brand .brand-mark):is(.walking,.roamer) { border-radius: 50%; }
 .mp-page:has(.on-patrol) { overflow: clip; }
+.dragging.on-patrol img { opacity: 0; }
 .mp-page :is(.brand-mark-link, .sf-brand .brand-mark).on-patrol {
   background: transparent;
   box-shadow: none;

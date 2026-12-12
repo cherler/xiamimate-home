@@ -43,7 +43,7 @@ export function currentPose(el) {
 
 // Grab the sampled transform, including a paused mid-step. Pointer capture
 // starts only after a real drag, so a normal click stays on the original link.
-export function grab(event, view) {
+export function grab(event, view, onLift) {
   if (view.mobile || event.pointerType !== 'mouse' || event.button !== 0
     || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
   const el = event.target.closest?.('.app-card, .brand-mark-link, .support-entry, .gallery-filter, .top-actions a, .sf-links a, .sf-brand .brand-mark');
@@ -53,7 +53,7 @@ export function grab(event, view) {
   const origin = { x: pos.x - start.x, y: pos.y - start.y };
   const body = { el, origin, width: el.offsetWidth, height: el.offsetHeight, actor: { card: el.matches('.app-card') } };
   const { clientX, clientY, pointerId } = event;
-  let dragging = false;
+  let dragging = false, companion;
   return {
     move(e, interrupt) {
       if (pointerId !== e.pointerId) return;
@@ -66,11 +66,14 @@ export function grab(event, view) {
         document.querySelector('.placed')?.classList.remove('placed');
         el.classList.add('placed', 'dragging');
         el.setPointerCapture(pointerId);
+        companion = onLift?.(el);
       }
       place(body, fit(body, view, { ...start, x: start.x + dx, y: start.y + dy }));
+      companion?.move(dx, dy);
     },
     release() {
       if (dragging) {
+        companion?.remove();
         el.classList.remove('dragging');
         heldUntil.set(el, performance.now() + 30000);
         if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);

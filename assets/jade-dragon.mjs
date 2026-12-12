@@ -196,7 +196,7 @@ function whisker(g, s, dir, time, horns) {
 function head(g, pose, time) {
   const { horns, look, pitch } = pose;
   const turn = Math.cos(pose.heading(pose.t));
-  const blink = Math.min(1, ...[.055,.472,.89].map(beat => Math.abs(beat - pose.t) * 95));
+  const blink = pose.blink ?? Math.min(1, ...[.055,.472,.89].map(beat => Math.abs(beat - pose.t) * 95));
   g.save();
   g.rotate(pitch * turn);
   for (const side of [-1,1]) {
@@ -265,6 +265,44 @@ export function mountDragon(el) {
     remove() {
       el.classList.remove('on-patrol');
       canvas.remove();
+    },
+  };
+}
+
+// The head stays under the pointer. Only the direction and bend of the tail
+// lag behind a change of course, even if the pointer moves very quickly.
+export function carryDragon(el) {
+  const dragon = mountDragon(el);
+  if (!dragon) return;
+  let frame, lastX = 0, lastY = 0, turn = 0, yaw = 0, tail = 0, tilt = 0;
+  const start = performance.now();
+  let previous = start;
+  function draw(now) {
+    const seconds = Math.max(0, (now - start) / 1000);
+    const dt = Math.max(0, (now - previous) / 1000);
+    previous = now;
+    yaw += (turn - yaw) * (1 - Math.exp(-dt * 13));
+    tail += (yaw - tail) * (1 - Math.exp(-dt * 7));
+    tilt *= Math.exp(-dt * 6);
+    const rise = 1 - Math.exp(-seconds * 10);
+    dragon.paint({
+      t: seconds, alpha: 1, scale: .3 + rise * .55, rise, horns: rise, stretch: rise,
+      pitch: tilt, hover: .15, look: 0, blink: Math.min(1, Math.abs(seconds % 2.6 - 1.85) * 16),
+      heading: t => yaw + (tail - yaw) * (seconds - t) / .086,
+    }, seconds);
+    frame = requestAnimationFrame(draw);
+  }
+  draw(start);
+  return {
+    move(x, y) {
+      if (Math.abs(x - lastX) > 1) turn = x < lastX ? Math.PI : 0;
+      tilt = Math.atan((y - lastY) / 25) * .32;
+      lastX = x;
+      lastY = y;
+    },
+    remove() {
+      cancelAnimationFrame(frame);
+      dragon.remove();
     },
   };
 }

@@ -1,7 +1,13 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose } from './roam.mjs?v=walk-1';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, grab as pickUp } from './roam.mjs?v=jade-1';
 import { patrol } from './patrol.mjs?v=jade-1';
-import { mountDragon } from './jade-dragon.mjs?v=jade-1';
-export { restoreAll, grab, reserved } from './roam.mjs?v=walk-1';
+import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
+export { restoreAll, reserved } from './roam.mjs?v=jade-1';
+
+export function grab(event, view) {
+  return pickUp(event, view, el => {
+    if (el.matches('.brand-mark-link, .sf-brand .brand-mark')) return carryDragon(el);
+  });
+}
 
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const ease = 'cubic-bezier(.33,0,.18,1)';
