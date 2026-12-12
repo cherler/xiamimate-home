@@ -6,7 +6,7 @@
   if (!filters || !gallery) return;
   const cards = [...gallery.querySelectorAll('.app-card')];
   filters.hidden = false;
-  document.querySelector('.gallery-heading').hidden = true;
+  document.querySelector('.gallery-heading').classList.add('visually-hidden');
   filters.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-filter]');
     if (!button) return;
