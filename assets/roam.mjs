@@ -1,6 +1,8 @@
 // The DOM supplies initial sizes and hit areas. All subsequent planning uses
 // numbers in viewport space. Only the real, interactive elements are moved.
 const poses = new Map();
+const heldUntil = new WeakMap();
+export const reserved = el => performance.now() < (heldUntil.get(el) || 0);
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const neutral = { x: 0, y: 0, tilt: 0, scale: 1 };
@@ -24,12 +26,58 @@ export function place(body, p) {
 
 export function restore(el) {
   if (!poses.delete(el)) return;
-  el.classList.remove('roamer', 'roamer-small');
+  heldUntil.delete(el);
+  el.classList.remove('roamer', 'roamer-small', 'placed');
   el.style.removeProperty('transform');
 }
 
 export function restoreAll() {
   for (const el of poses.keys()) restore(el);
+}
+
+export function currentPose(el) {
+  const value = getComputedStyle(el).transform;
+  const m = new DOMMatrixReadOnly(value === 'none' ? undefined : value);
+  return { x: m.m41, y: m.m42, tilt: Math.atan2(m.m12, m.m11) * 180 / Math.PI, scale: Math.hypot(m.m11, m.m12) };
+}
+
+// Grab the sampled transform, including a paused mid-step. Pointer capture
+// starts only after a real drag, so a normal click stays on the original link.
+export function grab(event, view) {
+  if (view.mobile || event.pointerType !== 'mouse' || event.button !== 0
+    || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
+  const el = event.target.closest?.('.app-card, .brand-mark-link, .support-entry, .gallery-filter, .top-actions a, .sf-links a, .sf-brand .brand-mark');
+  if (!el) return null;
+  const pos = center(el.getBoundingClientRect());
+  const start = currentPose(el);
+  const origin = { x: pos.x - start.x, y: pos.y - start.y };
+  const body = { el, origin, width: el.offsetWidth, height: el.offsetHeight, actor: { card: el.matches('.app-card') } };
+  const { clientX, clientY, pointerId } = event;
+  let dragging = false;
+  return {
+    move(e, interrupt) {
+      if (pointerId !== e.pointerId) return;
+      const dx = e.clientX - clientX, dy = e.clientY - clientY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < 7) return;
+        dragging = true;
+        interrupt();
+        for (const a of el.getAnimations()) if (a.id === 'near-miss') a.cancel();
+        document.querySelector('.placed')?.classList.remove('placed');
+        el.classList.add('placed', 'dragging');
+        el.setPointerCapture(pointerId);
+      }
+      place(body, fit(body, view, { ...start, x: start.x + dx, y: start.y + dy }));
+    },
+    release() {
+      if (dragging) {
+        el.classList.remove('dragging');
+        heldUntil.set(el, performance.now() + 30000);
+        if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);
+      }
+      return dragging;
+    },
+  };
 }
 
 export function bounds(body, p) {

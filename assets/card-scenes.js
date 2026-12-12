@@ -25,6 +25,7 @@ function startDirector() {
   const playmates = createPlaymates();
   let yard, trip, due = lastInput + 4100, lastMove = lastInput, pointer = null, outings = 0;
   let visitors = 0, flinchAfter = Infinity;
+  let grip = null, suppressClick = false;
   // Load playtime independently of first paint and of the half-second opening.
   import('./playground.mjs?v=walk-1').then(module => {
     yard = module;
@@ -44,7 +45,7 @@ function startDirector() {
   }
 
   function actorsOnScreen(opening = false) {
-    return cards.filter(card => !card.hidden && !card.contains(document.activeElement)
+    return cards.filter(card => !card.hidden && !yard?.reserved(card) && !card.contains(document.activeElement)
       && (opening || !(hover.matches && card.matches(':hover')))).map(card => ({
         card, id: card.dataset.key, rect: card.getBoundingClientRect(),
       })).filter(({ rect }) => {
@@ -345,6 +346,8 @@ function startDirector() {
   }
 
   function lineUp() {
+    grip?.release();
+    grip = null;
     yard?.restoreAll();
     for (const a of document.getAnimations()) if (a.id === 'near-miss') a.cancel();
     visitors = outings = 0;
@@ -371,7 +374,8 @@ function startDirector() {
   document.addEventListener('visibilitychange', () => reset(document.hidden));
   document.addEventListener('focusin', () => { if (!held) activity(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !menu?.open && !gallery.closest('[inert]')) lineUp();
+    if (e.key === 'Escape' && !e.defaultPrevented && !e.target.closest?.('#support') &&
+      !menu?.open && !gallery.closest('[inert]')) lineUp();
     activity();
   });
   document.addEventListener('scroll', activity, { capture: true, passive: true });
@@ -388,14 +392,14 @@ function startDirector() {
     if (!current && !request && !timer && available()) wake(prepareDelay);
   });
   window.addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch' || held) return;
+    if (held) { grip?.move(e, clearStage); return; }
+    if (e.pointerType === 'touch') return;
     if (pointer && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
     pointer = { x: e.clientX, y: e.clientY };
     lastMove = performance.now();
     trip?.approach(e);
     if (!trip && !current && yard && available() && lastMove > flinchAfter) {
-      flinchAfter = lastMove + 2200;
-      yard.flinch(e, viewport());
+      flinchAfter = lastMove + (yard.flinch(e, viewport()) ? 2200 : 80);
     }
   }, { passive: true });
   document.addEventListener('pointerleave', () => { if (!held && trip) activity(); });
@@ -404,16 +408,30 @@ function startDirector() {
     held = true;
     if (trip?.contains(e.target)) trip.hold();
     else reset(false);
+    if (enabled && motion.matches && !menu?.open && !gallery.closest('[inert]')) grip = yard?.grab(e, viewport());
   }, { passive: true });
+  document.addEventListener('dragstart', e => { if (grip) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    if (suppressClick && e.detail) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
   const release = e => {
     if (!e.isPrimary) return;
+    if (grip?.release()) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    grip = null;
+    if (e.type === 'pointerup' && trip?.contains(e.target)) trip.catchStep();
     held = false;
     if (trip) setTimeout(activity, 0);
     else activity();
   };
   window.addEventListener('pointerup', release, { passive: true });
   window.addEventListener('pointercancel', release, { passive: true });
-  const leave = () => { focused = false; held = false; reset(); };
+  const leave = () => { focused = false; held = false; grip?.release(); grip = null; reset(); };
   window.addEventListener('blur', leave);
   window.addEventListener('pagehide', leave);
   window.addEventListener('focus', () => { focused = true; reset(false); });

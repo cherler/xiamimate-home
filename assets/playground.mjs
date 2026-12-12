@@ -1,5 +1,5 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep } from './roam.mjs?v=walk-1';
-export { restoreAll } from './roam.mjs?v=walk-1';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose } from './roam.mjs?v=walk-1';
+export { restoreAll, grab, reserved } from './roam.mjs?v=walk-1';
 
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const ease = 'cubic-bezier(.33,0,.18,1)';
@@ -23,7 +23,7 @@ export function visiblePlaces(view, asGuests = false) {
     for (const node of document.querySelectorAll(selector)) {
       const rect = node.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1 || rect.top < 0 || rect.bottom > view.height
-        || node.matches(':hover, :focus-visible, :active')) continue;
+        || reserved(node) || node.matches(':hover, :focus-visible, :active')) continue;
       const point = center(rect);
       if (!node.contains(document.elementFromPoint(point.x, point.y))) continue;
       const below = !!node.closest('.site-footer');
@@ -210,6 +210,15 @@ export function performTrip(plan, view, lookFor, done) {
     for (const a of animations) a.pause();
     for (const { body } of moves) body.el.classList.add('noticed');
   }
+  // Preserve the exact transform under a tap, including when the action opens
+  // a dialog or a new tab. A companion can stop too without jumping home.
+  function catchStep() {
+    if (stopped || !paused) return;
+    const poses = moves.map(({ body }) => currentPose(body.el));
+    moves.forEach(({ body }, i) => place(body, poses[i]));
+    stop();
+    done(false);
+  }
   function approach(e) {
     if (stopped) return;
     const close = moves.some(({body}) => {
@@ -273,7 +282,7 @@ export function performTrip(plan, view, lookFor, done) {
     stop();
     done(true);
   };
-  return { stop, approach, hold, contains: el => moves.some(m => m.body.el.contains(el)) };
+  return { stop, approach, hold, catchStep, contains: el => moves.some(m => m.body.el.contains(el)) };
 }
 
 // Only react to a passing pointer on empty ground. Direct hover and keyboard
@@ -281,9 +290,9 @@ export function performTrip(plan, view, lookFor, done) {
 export function flinch(event, view) {
   if (view.mobile || event.target.closest?.('a,button,summary,.app-card,.support-panel')) return;
   const cursor = {x: event.clientX, y: event.clientY};
-  for (const el of document.querySelectorAll('.app-card:not([hidden]), .brand-mark-link, #support-entry, .gallery-filter, .top-actions a')) {
+  for (const el of document.querySelectorAll('.app-card:not([hidden]), .brand-mark-link, #support-entry, .gallery-filter, .top-actions a, .sf-brand .brand-mark, .sf-links a')) {
     const rect = el.getBoundingClientRect();
-    if (rect.top < 0 || rect.bottom > view.height || cursor.x < rect.left - 54 || cursor.x > rect.right + 54 ||
+    if (reserved(el) || rect.top < 0 || rect.bottom > view.height || cursor.x < rect.left - 54 || cursor.x > rect.right + 54 ||
       cursor.y < rect.top - 54 || cursor.y > rect.bottom + 54 || el.matches(':hover,:focus-visible')) continue;
     const body = measure({ el, rect, card: el.matches('.app-card') ? el : null, node: el });
     const end = sidestep(body, view, scenery([body]), cursor);
@@ -292,6 +301,6 @@ export function flinch(event, view) {
     // Small startle only. Keep the target's existing resting position.
     el.animate([{ transform: transform(body.start), easing: quick }, { transform: transform(shift), offset: .26, easing: ease },
       { transform: transform(body.start) }], { duration: 520, id:'near-miss' });
-    break;
+    return true;
   }
 }

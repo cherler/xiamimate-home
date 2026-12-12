@@ -499,6 +499,9 @@
 .roamer-small { z-index: 5; }
 .walking { z-index: 9; will-change: transform; }
 .app-card.is-shelter { z-index: 10; }
+.mp-page .roamer.placed { z-index: 18; }
+.mp-page:has(.dragging), .mp-page:has(.dragging) * { cursor: grabbing; user-select: none; }
+.mp-page .dragging { will-change: transform; filter: drop-shadow(0 12px 8px #15243736); }
 :is(a,button,.brand-mark):is(.walking, .roamer) { z-index: 13; }
 :is(a,button,.brand-mark).walking { z-index: 16; }
 :is(.walking,.roamer).app-card .card-face {
