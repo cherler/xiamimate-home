@@ -20,6 +20,11 @@ export function createMinds() {
   function spend(id, amount, now) {
     Object.assign(state(id), { left: Math.max(0, energy(id, now) - amount), restedAt: now });
   }
+  function encourage(id, mood, now) {
+    // Restore one point without restarting the recipient's rest clock.
+    if (energy(id, now) < 4) state(id).left++;
+    feel(id, mood, now, 12000);
+  }
   function receive(lead, target, now) {
     if (lead.id === 'coffee') {
       Object.assign(state(target.id), { left: 4, restedAt: now });
@@ -57,6 +62,6 @@ export function createMinds() {
     }
   }
 
-  return { energy, feel, mood, spend, receive, intend, goal, finish, suggest,
+  return { energy, feel, mood, spend, encourage, receive, intend, goal, finish, suggest,
     mind(id, now) { return { energy: energy(id, now), mood: mood(id, now) }; } };
 }
