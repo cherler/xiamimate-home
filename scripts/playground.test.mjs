@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { route } from '../assets/playground.mjs';
+
+function seat(id, left, top, width = 448, height = 252) {
+  return { id, rect: { left, top, width, height, right: left + width, bottom: top + height } };
+}
+const view = { width: 1440, height: 1070, top: 114, bottom: 953, mobile: false };
+const guard = seat('guard', 28, 114), games = seat('games', 496, 114), lab = seat('cslab', 496, 679);
+
+test('all excursions leave the grid intact and come back from finite, in-bounds waypoints', () => {
+  for (const kind of ['swap', 'visit', 'hide', 'chase']) {
+    const target = ['swap', 'chase'].includes(kind) ? guard : lab;
+    for (const { actor: { rect }, frames } of route({ lead: games, target, kind }, view)) {
+      for (const f of [frames[0], frames.at(-1)]) assert.deepEqual([f.x, f.y, f.scale, f.tilt], [0, 0, 1, 0]);
+      let prev = -1;
+      for (const f of frames) {
+        assert.ok(f.offset > prev && f.offset <= 1);
+        prev = f.offset;
+        assert.ok(f.scale > 0 && f.scale <= 1);
+        const angle = Math.abs(f.tilt) * Math.PI / 180;
+        for (const [pos, size, other, distance, bound] of [
+          [rect.left, rect.width, rect.height, f.x, view.width], [rect.top, rect.height, rect.width, f.y, view.height],
+        ]) {
+          const center = pos + size / 2 + distance, half = (size + other * angle) * f.scale / 2;
+          assert.ok(center >= half && center + half <= bound, kind + ' at ' + f.offset);
+        }
+      }
+    }
+  }
+});
+
+test('swap separates crossing lanes and rests exactly on the other seat in both directions', () => {
+  const [a, b] = route({ lead: guard, target: games, kind: 'swap' }, view);
+  for (const f of a.frames) {
+    const g = b.frames.find(p => p.offset === f.offset);
+    assert.ok(Math.abs(468 + g.x - f.x) >= 448 * f.scale || Math.abs(f.y - g.y) >= 252 * f.scale);
+    if (f.offset === .485 || f.offset === .645) {
+      assert.deepEqual([f.x, g.x, f.y, g.y, f.scale, g.scale], [468, -468, 0, 0, 1, 1]);
+    }
+  }
+});
+
+test('a phone visit stays close to the original button and preserves full-size copy', () => {
+  const [{ frames }] = route({ lead: seat('games', 16, 388, 358), target: guard, kind: 'visit' },
+    { width: 390, height: 844, mobile: true });
+  for (const f of frames) assert.ok(Math.abs(f.x) <= 12 && Math.abs(f.y) <= 32 && f.scale >= .85);
+});

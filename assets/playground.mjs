@@ -47,17 +47,91 @@ function visit(from, to, view, mobile) {
   ];
 }
 
+// Two different lanes keep both cards readable as they cross. At the far
+// end they actually occupy one another's seats for a beat, links included.
+function exchange(from, to, view) {
+  const a = center(from), b = center(to);
+  const d = Math.sign(b.x - a.x);
+  const arc = Math.min(from.height, to.height) * .31 * d;
+  const key = (time, progress = 0, lift = 0, scale = 1, tilt = 0) => frame(from, view, time,
+    nudge(mix(a, b, progress), 0, -lift * arc), scale, tilt * d);
+  return [
+    key(0), key(.055, 0, 0, .98, 2), key(.115, -.02, .2, .82, -3),
+    key(.205, .2, 1, .38, 6), key(.275, .5, 1.15, .36, 0),
+    key(.35, .8, 1, .38, -6), key(.44, 1, 0, .97, 1),
+    key(.485, 1, 0, 1, 0), key(.645, 1, 0, 1, 0),
+    key(.705, 1, -.1, .88, 2), key(.78, .8, -1, .38, -6),
+    key(.845, .5, -1.12, .36, 2), key(.915, .2, -1, .38, 4), key(1),
+  ];
+}
+
+// A circuit of four corners. The pursuer leaves late and cuts the last corner.
+function chase(a, b, view, follows) {
+  const p = center(a), q = center(b), r = follows ? b : a;
+  const d = Math.sign(q.x - p.x);
+  const top = Math.max(74, (view.top ?? 90) + 62);
+  const bottom = Math.min(view.height - 62, (view.bottom ?? view.height) - 52);
+  const lane = bottom - p.y > p.y - top ? bottom : top;
+  const u = { x: p.x + a.width * .19, y: lane };
+  const v = { x: q.x + b.width * .19, y: lane };
+  const s = clamp(127 / a.width, .27, .39);
+  const key = (...args) => frame(r, view, ...args);
+  const path = follows ? [q, p, u, v, q] : [p, u, v, q, p];
+  const times = follows ? [.17, .335, .545, .745, .9] : [.105, .266, .46, .66, .849];
+  const frames = [key(0), key(times[0] - .058, nudge(path[0], -6 * d, 6), .955, 2 * d, dash)];
+  path.forEach((point, i) => {
+    const sign = (i % 2 ? 1 : -1) * d;
+    frames.push(key(times[i], point, s, 8 * sign, out));
+    if (i === path.length - 1) return;
+    const mid = mix(point, path[i + 1], .52);
+    frames.push(key((times[i] + times[i + 1]) / 2, nudge(mid, 0, -23), s + .018, -5 * sign, dash));
+  });
+  frames.push(key(.961, nudge(path[0], 0, 4), .945, -1.5 * d), key(1));
+  return frames;
+}
+
+function peek(from, to, view) {
+  const a = center(from), b = center(to);
+  const key = (...args) => frame(from, view, ...args);
+  const s = clamp(148 / from.width, .29, .4);
+  const lip = { x: b.x + to.width * .2, y: to.top };
+  const behind = nudge(lip, 0, from.height * s * .75);
+  const approach = mix(a, lip, .6);
+  return [key(0), key(.12, nudge(a, 0, -13), .78, 4, out),
+    key(.24, nudge(approach, 0, -45), s, -8), key(.34, behind, s, 3),
+    key(.43, behind, s, 0), key(.51, nudge(lip, 0, -9), s, 6),
+    key(.6, nudge(lip, -24, -12), s, -8, dash), key(.67, behind, s, 0),
+    key(.77, nudge(lip, 0, -52), s, -6), key(.89, approach, s, 8), key(1)];
+}
+
 export function route(plan, view) {
   const { lead, target } = plan;
+  if (plan.kind === 'swap') return [
+    { actor: lead, frames: exchange(lead.rect, target.rect, view) },
+    { actor: target, frames: exchange(target.rect, lead.rect, view) },
+  ];
+  if (plan.kind === 'chase') return [lead, target].map((actor, i) => ({
+    actor, frames: chase(lead.rect, target.rect, view, i === 1),
+  }));
+  if (plan.kind === 'hide') return [{ actor: lead, frames: peek(lead.rect, target.rect, view) }];
   return [{ actor: lead, frames: visit(lead.rect, target.rect, view, view.mobile) }];
 }
 
-export function chooseTrip(actors, view) {
+export function chooseTrip(actors, view, round = 0) {
   const seated = actors.filter(a => a.rect.top >= 0 && a.rect.bottom <= view.height);
   if (!seated.length || actors.length < 2) return null;
   const lead = seated.find(a => a.id === 'games') || seated[0];
+  const kind = ['visit', 'swap', 'chase', 'hide'][round % 4];
+  if (!view.mobile && (kind === 'swap' || kind === 'chase')) {
+    const peer = seated.find(a => a !== lead && Math.abs(a.rect.top - lead.rect.top) < 2
+      && Math.abs(a.rect.width - lead.rect.width) < 2);
+    if (peer) return { kind, lead, target: peer, ms: kind === 'chase' ? 4080 : 4620 };
+  }
   const others = actors.filter(a => a !== lead);
   const target = others.find(a => a.id === 'cslab') || others.at(-1);
+  if (!view.mobile && kind === 'hide' && target.rect.top > 180) {
+    return { kind, lead, target, ms: 3850 };
+  }
   return { kind: 'visit', lead, target, ms: view.mobile ? 1820 : 3350 };
 }
 
@@ -79,6 +153,7 @@ export function performTrip(plan, view, lookFor, done) {
     state = 'done';
     for (const animation of animations) animation.cancel();
     for (const el of extras) el.remove();
+    plan.target.card?.classList.remove('is-shelter');
     for (const { actor } of moves) {
       actor.card.classList.remove('is-away');
       delete actor.card.dataset.seat;
@@ -89,7 +164,7 @@ export function performTrip(plan, view, lookFor, done) {
     done(played);
   }
   function hold() {
-    if (state !== 'away') return;
+    if (state === 'held' || state === 'done') return;
     state = 'held';
     for (const a of animations) a.pause();
   }
@@ -97,7 +172,7 @@ export function performTrip(plan, view, lookFor, done) {
     if (state === 'home' || state === 'done') return;
     const starts = travelers.map(face => getComputedStyle(face).transform);
     state = 'home';
-    for (const a of animations) a.cancel();
+    for (const a of animations.splice(0)) a.cancel();
     // Start from the exact composited frame; the last child gets back a beat later.
     let last;
     travelers.forEach((face, i) => {
@@ -118,6 +193,7 @@ export function performTrip(plan, view, lookFor, done) {
     else home();
   }
 
+  if (plan.kind === 'hide') plan.target.card.classList.add('is-shelter');
   for (const { actor, frames } of moves) {
     const { card, rect, id } = actor;
     const face = card.querySelector('.card-face');

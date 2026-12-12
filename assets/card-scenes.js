@@ -21,7 +21,7 @@ function startDirector() {
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, queue = [], animations = [], speech = null;
   let firstLook = true, current = null, prefetchTimer = 0;
-  let yard, trip, due = Infinity, lastMove = lastInput, pointer = null;
+  let yard, trip, due = Infinity, lastMove = lastInput, pointer = null, outings = 0;
   // Load playtime independently of first paint and of the half-second opening.
   import('./playground.mjs?v=yard-1').then(module => { yard = module; }).catch(() => {});
 
@@ -162,17 +162,20 @@ function startDirector() {
   }
 
   function recess(now) {
+    const bounds = gallery.getBoundingClientRect();
     const view = { width: document.documentElement.clientWidth, height: innerHeight,
+      top: bounds.top, bottom: bounds.bottom,
       mobile: !hover.matches || innerWidth <= 760 };
     const actors = actorsOnScreen();
-    const plan = yard.chooseTrip(actors, view);
+    const plan = yard.chooseTrip(actors, view, outings);
     due = now + 9000;
     if (!plan) return false;
     gallery.dataset.recess = plan.kind;
     trip = yard.performTrip(plan, view, lookFor, played => {
       trip = null;
       delete gallery.dataset.recess;
-      due = performance.now() + (played ? 8300 : 4200);
+      if (played) outings++;
+      due = performance.now() + (played ? (outings === 1 ? 6000 : 10800) : 4200);
       nextScene = performance.now() + 950;
       if (available()) wake(950);
     });

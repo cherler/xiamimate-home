@@ -435,8 +435,6 @@
 /* Hold the seat while its real, clickable face crosses the gallery. */
 .app-card.is-away {
   position: relative;
-  z-index: 4;
-  isolation: isolate;
 }
 .app-card.is-away::before {
   content: attr(data-seat);
@@ -471,10 +469,12 @@
   pointer-events: none;
 }
 .is-away .card-face {
+  z-index: 4;
   transform-origin: center;
   transition: none;
   will-change: transform;
 }
+.is-shelter .card-face { z-index: 5; }
 .traveler-name {
   position: absolute;
   top: 60%;
