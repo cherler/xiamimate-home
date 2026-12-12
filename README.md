@@ -26,7 +26,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | --- | --- | --- |
 | 宝宝守护计划 | [八章免费在线玩](https://xiamimate.com/guard/) · [玩家问卷](https://xiamimate.com/guard/#survey) | 游戏内容许可见 [说明](guard/game-license.txt) |
 | 星弈旅团 | [免费试玩](https://xiamimate.com/chess/) · [角色演武](https://xiamimate.com/chess/#roles) | 独立源工程私有，个人游玩免费，商业化须取得[书面授权](chess/LICENSING.md) |
-| 潮生里 | [进入鹭湾](https://cherler.github.io/chaoshengli/) | [浏览器试玩包](https://github.com/cherler/chaoshengli) |
+| 潮生里 | [免费进入鹭湾](https://xiamimate.com/chaoshengli/) | [个人免费，商业使用须事先取得书面授权](chaoshengli/game-license.txt) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
 | 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
 | 莆声 | [莆田话与普通话翻译台](https://cherler.github.io/putian-voice/) | [源码](https://github.com/cherler/putian-voice) |
@@ -41,7 +41,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 ## 应用许可
 
-关于页许可清单中的六个应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**。许可范围内的个人与其他非商业使用依条款进行，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。宝宝守护计划的试玩内容按其独立许可说明使用。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
+关于页许可清单中的六个应用已为当前版本的原创代码声明 **PolyForm Noncommercial 1.0.0**。许可范围内的个人与其他非商业使用依条款进行，商业使用需另行授权。每个项目的 `LICENSE`、`NOTICE` 与 `LICENSING.md` 说明具体条款、第三方范围和历史版本。宝宝守护计划、潮生里的试玩内容分别按各自的许可说明使用。主站使用“源码公开”的表述，不把非商业许可称为 OSI 开源许可。
 
 [查看网站许可说明](https://xiamimate.com/about/#license)。第三方内容的原许可，以及已经授出的历史版本许可，不被本次修改撤销。
 

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.xiamimate.com; base-uri 'none'; form-action 'none'">
+  <meta name="author" content="cherler（虾米伙伴）">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5efde">
+  <title>潮生里 · 鹭湾街区</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./street-55be1bf28f2c.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M9.6 9.6h4.8v4.8H9.6z"/></symbol>
+    <symbol id="i-crate" viewBox="0 0 24 24"><path d="m3 8 9-4 9 4v10l-9 3-9-3zm0 0 9 4 9-4m-9 4v9M8 6l9 4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h7q2 0 2 2v14q-1-2-3-2H4zm9 2q0-2 3-2h4v14h-4q-3 0-3 2"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="m2 13 13-8 7 4L9 18zm4-2 7 4m-2-7 7 4M2 16l7 4 13-8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-13 20 0-10 13-20 0z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-12A7 7 0 0 0 5 9c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-center" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="2.3"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--paper)"/><circle cx="15" cy="17" r="2.5" fill="var(--paper)"/></symbol>
+  </svg>
+  <div id="town-screen">
+    <svg class="maker-mark" aria-hidden="true" focusable="false" viewBox="0 0 240 30">
+      <text x="4" y="22" opacity="0">cherler（虾米伙伴）</text>
+    </svg>
+  <header class="masthead">
+    <div class="brand"><img src="./favicon.svg" alt="" width="38" height="38"><h1>潮生里</h1><span class="district" id="district-name">鹭湾街区</span><button id="open-atlas" class="atlas-trigger" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-pin"/></svg>地图</button></div>
+    <button type="button" id="town-calendar" class="clock" aria-haspopup="dialog"><b id="town-year">1999</b><span id="day">第一天</span><strong id="time">07∶00</strong></button>
+    <div class="time-controls"><button id="turn-screen" type="button" aria-pressed="false">横屏</button><button id="pause" class="icon-button" aria-label="暂停时间"></button><button id="speed" aria-label="切换时间速度">1×</button><button id="settings" class="icon-button" aria-label="小镇设置"><svg><use href="#i-gear"/></svg></button></div>
+  </header>
+  <main>
+    <section class="playfield" aria-label="鹭湾街区">
+      <div id="guide-slot"><button class="mobile-book" id="mobile-book" aria-label="街坊手记" aria-controls="ledger" aria-expanded="false"><svg><use href="#i-book"/></svg>手记 <span id="mobile-funds">36 枚</span></button></div>
+      <section class="seat-layout" id="town-visit" hidden aria-label="街坊近景"></section>
+      <button id="life-away" hidden></button>
+      <div class="map-wrap">
+        <button type="button" id="basket-invite" hidden><canvas width="112" height="100" aria-hidden="true"></canvas><span><small></small><b></b></span></button>
+        <button id="rack-handle" aria-label="挪竹架" type="button" hidden><canvas width="128" height="64" aria-hidden="true"></canvas><span>挪竹架</span></button>
+        <div id="rack-spots" aria-label="摆竹架">
+          <button type="button" id="rack-dock" hidden><b>船边踏步</b><small></small></button>
+          <button type="button" id="rack-tea" hidden><b>茶寮檐下</b><small></small></button>
+        </div>
+        <button type="button" id="life-pin" hidden></button>
+        <canvas id="map" tabindex="0" aria-label="鹭湾街区地图，方向键选格，回车观察或选址，再按回车确认营造"></canvas>
+        <button type="button" id="spring-invite" aria-haspopup="dialog" hidden><i aria-hidden="true"></i><span></span></button>
+        <div class="errand-note">
+          <button class="favor" id="favor"><svg><use href="#i-pin"/></svg><span><small id="favor-chapter">阿婆的早摊 · 路断了</small><b id="favor-text">补上缺口，让街坊来吃饭</b></span><svg class="arrow"><use href="#i-arrow"/></svg></button>
+          <button id="guide-toggle" class="guide-toggle" type="button">自己逛逛</button>
+        </div>
+        <button id="plot-confirm" class="plot-confirm" type="button" hidden></button>
+        <div class="harbor-nav"><button class="shore-crossing" data-shore="enter">去橹尾巷 <span aria-hidden="true">↗</span></button>
+        <button class="ferry-crossing" data-ferry="enter" hidden>潮集渡口 ↗</button>
+        <div class="map-tools"><button id="zoom-out" aria-label="缩小地图">−</button><button id="recenter" aria-label="地图归位"><svg><use href="#i-center"/></svg></button><button id="zoom-in" aria-label="放大地图">＋</button></div></div>
+        <div id="toast" class="toast" role="status"></div>
+      </div>
+      <nav class="build-bar" aria-label="街区工具">
+        <div class="tool-caption"><div class="rule"></div><b>街区营造</b><small id="tool-hint">点街坊或店铺观察</small></div>
+        <div id="tools" class="tool-set"></div>
+      </nav>
+      <section id="shore" class="shore" hidden aria-label="橹尾巷">
+        <div class="shore-header"><button data-shore="leave">‹ 回鹭湾</button><h2>橹尾巷</h2><span id="shore-purse"></span></div>
+        <div class="shore-stage"><canvas id="shore-map" role="img" aria-label="橹尾巷的灶址、早摊接货口和潮船埠"></canvas>
+          <nav class="shore-vistas" aria-label="移动橹尾巷视角"><button data-shore="look-breakfast" aria-label="看早摊接货口">‹ 石阶</button><button data-shore="look-site">看灶</button><button data-shore="look-boat" aria-label="看潮船埠">船埠 ›</button></nav>
+          <div id="shore-toast" class="toast" role="status"></div></div>
+        <div id="shore-orders" class="shore-orders" aria-label="作坊经营"></div>
+      </section>
+      <section id="ferry" class="shore ferry" hidden aria-label="潮集客渡">
+        <div class="shore-header"><button type="button" data-ferry="leave">‹ 回鹭湾</button><h2 id="ferry-place">潮集渡口</h2><span id="ferry-purse"></span></div>
+        <div class="shore-stage"><canvas id="ferry-map" role="img" aria-label="渡口和等船的街坊"></canvas>
+          <button id="ferry-voice" type="button" title="收起这句话" aria-live="polite" hidden></button>
+          <div id="ferry-toast" class="toast" role="status"></div>
+        </div>
+        <div id="ferry-orders" class="shore-orders" aria-label="船班与潮集"></div>
+      </section>
+      <section id="arcade" class="shore" aria-label="潮埠骑楼" hidden>
+        <div class="shore-header"><button type="button" data-atlas>‹ 全镇地图</button><h2>潮埠骑楼</h2><a href="./" id="arcade-home" hidden>回原镇</a><span id="arcade-purse"></span><button type="button" data-yearbook>街簿</button></div>
+        <div class="shore-stage"><canvas id="arcade-map" role="img" aria-label="潮埠骑楼、补篮摊与旧仓"></canvas><div id="arcade-toast" class="toast" role="status"></div></div>
+        <div class="shore-orders" id="arcade-orders"><div class="shore-caption"><h3>骑楼人家</h3><p id="arcade-keepsakes"></p></div><div class="shore-choices"><button type="button" data-yearbook>翻岁时街簿</button></div></div>
+      </section>
+      <section id="bay" class="shore" aria-labelledby="bay-name" hidden>
+        <div class="shore-header"><button type="button" data-atlas>‹ 全湾地图</button><h2 id="bay-name"></h2><button type="button" data-bay="album" id="bay-count">回信</button><a href="./" id="bay-home" hidden>回原镇</a><button type="button" data-yearbook>街簿</button></div>
+        <div class="shore-stage">
+          <canvas id="bay-art" aria-hidden="true"></canvas><div id="bay-targets"></div><div id="bay-flavor"></div>
+          <div id="bay-toast" class="toast" role="status"></div>
+        </div>
+        <div id="bay-orders" class="shore-orders">
+          <div class="shore-caption"><small id="bay-terms"></small><h3 id="bay-title"></h3><p id="bay-line" aria-live="polite"></p></div>
+          <div id="bay-actions" class="shore-choices"></div>
+        </div>
+      </section>
+      <section id="basket-watch" aria-label="青绳篮" hidden>
+        <canvas id="handle-icon" width="112" height="100" aria-hidden="true"></canvas>
+        <div class="spring-caption"><h2 id="basket-title" aria-live="polite"></h2><p id="basket-line"></p></div>
+        <div class="spring-actions">
+          <button type="button" id="lift-rack" hidden>收架</button>
+          <button type="button" id="tie-knot" class="year-primary" hidden>帮绕双耳结</button>
+          <button type="button" id="basket-next" class="year-primary"></button>
+          <button type="button" id="basket-exit">回街上</button>
+        </div>
+      </section>
+      <section id="spring-watch" aria-label="清明的两份春盘" hidden>
+        <div class="spring-caption"><ol data-part="trail" aria-label="春盘去向"><li></li><li></li><li></li></ol>
+          <h2 data-part="title" aria-live="polite"></h2><p data-part="note"></p></div>
+        <div class="spring-actions"><button type="button" data-part="next" class="year-primary"></button>
+          <button type="button" data-part="replay" hidden>换条路线重玩</button><button type="button" data-part="book">看街簿</button><button type="button" data-part="leave">继续逛街</button></div>
+      </section>
+    </section>
+    <aside class="ledger" id="ledger" aria-label="街坊手记">
+      <div class="ledger-head"><div class="ledger-title"><svg><use href="#i-book"/></svg><h2>街坊手记</h2></div><button id="close-sheet" class="icon-button" aria-label="收起手记"><svg><use href="#i-close"/></svg></button></div>
+      <div class="accounts"><div><span><svg><use href="#i-coin"/></svg>镇金</span><b id="funds">36</b></div><div><span><svg><use href="#i-crate"/></svg>码头存货</span><b id="supplies">12</b></div></div>
+      <div class="tabs" aria-label="手记分类"><button data-tab="chapter" aria-pressed="true">街志</button><button data-tab="people" aria-pressed="false">街坊</button><button data-tab="shops" aria-pressed="false">店铺</button><button data-tab="news" aria-pressed="false">见闻</button></div>
+      <div id="ledger-content" class="ledger-content"></div>
+      <div class="save-line"><i></i><span id="save-status">存于本机</span><span id="income"></span></div>
+    </aside>
+  </main>
+  <dialog id="tea-plan" aria-labelledby="tea-title">
+    <div class="dialog-head"><div><small id="tea-venue"></small><h2 id="tea-title">摆收工茶</h2></div><button id="tea-close" type="button" class="icon-button" aria-label="收起茶帖"><svg><use href="#i-close"/></svg></button></div>
+    <div class="tea-stage"><canvas id="tea-room-view" role="img" aria-labelledby="tea-caption"></canvas><button id="tea-knock" type="button" aria-label="轻敲杯盖"><span>叩杯</span></button></div>
+    <div class="tea-caption"><p id="tea-caption" role="status"></p><time id="tea-stamp"></time></div>
+    <form id="tea-booking">
+    <div class="tea-invitation"><div id="tea-invitees" aria-live="polite"></div><button id="tea-change-pair" type="button">换一对</button></div>
+    <fieldset><legend>几点开席</legend><div class="tea-options" id="tea-times"></div></fieldset>
+    <fieldset><legend>给这桌留茶</legend><div class="tea-options" id="tea-cups"></div></fieldset>
+    <button id="tea-refill" class="text-button" type="button" hidden>添茶 4 盏 · 4 枚与 4 份货</button>
+    <div class="tea-submit"><output id="tea-for-sale"></output><button class="tea-action" type="submit">贴出茶帖</button></div>
+    </form>
+    <div class="tea-service" id="tea-service" hidden><button id="tea-skip" type="button"></button><button id="tea-next" type="button" class="tea-action"></button></div>
+    <div id="tea-error" role="status"></div>
+  </dialog>
+  <dialog id="ferry-ticket" aria-label="潮集船帖"><div class="ferry-ticket-head"><h2>这一班渡船</h2><form method="dialog"><button type="submit">收起</button></form></div>
+    <div id="ferry-ticket-body"></div><p id="ferry-ticket-voice" role="status"></p>
+  </dialog>
+  <dialog id="bay-album" class="year-dialog" aria-labelledby="bay-album-title">
+    <div class="year-head"><h2 id="bay-album-title">寄给灯屿的四声回信</h2><form method="dialog"><button aria-label="收起信">×</button></form></div>
+    <p id="bay-letter"></p><div id="bay-sounds"></div>
+    <button type="button" data-bay="together" id="bay-song" hidden>合听四声 ♪</button>
+  </dialog>
+  <dialog id="town-atlas" class="year-dialog" aria-labelledby="atlas-heading">
+    <div class="year-head"><h2 id="atlas-heading">鹭湾全图</h2><form method="dialog"><button aria-label="收起地图与街簿">×</button></form></div>
+    <nav class="atlas-tabs" aria-label="地图与街簿"><button type="button" data-page="map">全湾地图</button><button type="button" data-page="street">鹭湾街巷</button><button type="button" data-page="book">岁时街簿</button></nav>
+    <section id="atlas-map-page"><div class="atlas-field"><canvas id="atlas-paper" aria-hidden="true"></canvas><div id="atlas-pins"></div></div><div id="bay-post"></div><div id="atlas-today" class="atlas-today"></div></section>
+    <section id="atlas-street-page" hidden><div id="street-grid" class="street-grid" role="group" aria-label="鹭湾已建街道与建筑"></div>
+      <div class="street-key"><span><i></i>石板路 <i></i>街坊</span><select id="atlas-find" aria-label="定位街坊或建筑"></select></div></section>
+    <section id="atlas-book-page" hidden><div id="atlas-book"></div></section>
+  </dialog>
+  <dialog id="street-year" class="year-dialog" aria-labelledby="life-label">
+    <div class="year-head"><small id="life-label"></small><form method="dialog"><button aria-label="回街上">×</button></form></div>
+    <div id="life-body"></div>
+  </dialog>
+  <dialog id="season-sheet" class="year-dialog" aria-labelledby="season-title">
+    <div class="year-head"><small id="season-date"></small><form method="dialog"><button aria-label="回街上">×</button></form></div>
+    <h2 id="season-title"></h2><canvas id="season-art" role="img" aria-label="节令街景"></canvas>
+    <div id="season-story" aria-live="polite"></div><div id="season-actions" class="season-actions"></div>
+  </dialog>
+  <button type="button" id="local-season" hidden></button>
+  <dialog id="options"><form method="dialog"><div class="dialog-head"><h2>小镇设置</h2><button class="icon-button" aria-label="关闭设置"><svg><use href="#i-close"/></svg></button></div></form>
+    <section id="local-model-controls"><h3>居民决策</h3>
+    <p id="model-route" role="status">正在连接 MiniMax…</p>
+    <div class="model-status"><span id="model-info"></span><button id="model-check" class="text-button">重新连接</button></div></section>
+    <p><a id="spring-trial-link" href="?trial=spring">试玩清明的两份春盘</a></p>
+    <p class="play-rights">个人免费游玩 · <a href="./game-license.txt" target="_blank" rel="noopener">商用须事先取得书面授权</a></p>
+    <p>只发送虚构街坊的近况。<a href="https://xiamimate.com/">返回虾米伙伴</a></p><div class="reset-row"><button id="reset-town" class="text-button">重新开镇</button><div id="reset-confirm" hidden><span>清除这座镇的存档？</span><button id="reset-yes">重新开镇</button><button id="reset-no">取消</button></div></div>
+  </dialog>
+  </div>
+  <script defer src="./harbor-1524ca54f8de.js"></script>
+</body></html>
