@@ -3,8 +3,8 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { mitten } from './card-acting.mjs?v=story-1';
-import { keepPlane } from './flight.mjs?v=story-1';
+import { mitten } from './card-acting.mjs?v=execution-1';
+import { keepPlane } from './flight.mjs?v=execution-1';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {

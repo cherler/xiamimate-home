@@ -14,8 +14,8 @@ const windup = 'cubic-bezier(.55,0,.85,.4)';
 // Poses are [fraction, dx, dy, degrees, vertical scale, easing to next pose].
 // Budget the corners, not just the center. Adjacent actors each own half the gap.
 export function bodyFrames(poses, { width, height }, gap, vertical) {
-  const half = (gap - 3) / 2;
-  const side = Math.min(12, gap - 4);
+  const half = Math.max(0, (gap - 3) / 2);
+  const side = Math.max(0, Math.min(12, gap - 4));
   return poses.map(([offset, x = 0, y = 0, tilt = 0, squash = 1, easing = soft]) => {
     const angle = tilt * Math.min(1, 435 / width);
     const radians = Math.abs(angle) * Math.PI / 180;

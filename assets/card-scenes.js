@@ -1,8 +1,9 @@
 import { readScore } from './card-score.mjs?v=world-1';
+import { createQueue, neighborGap, sceneResult } from './staging.mjs?v=execution-1';
 import { createPlaymates } from './playmates.mjs?v=story-1';
-import { toss } from './flight.mjs?v=story-1';
+import { toss } from './flight.mjs?v=execution-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=story-1';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=execution-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -23,14 +24,21 @@ function startDirector() {
   const lastTurn = new Map(), recent = [], cooldowns = new Map(), introduced = new Set();
   let enabled = true, inView = false, focused = document.hasFocus(), held = false;
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
-  let request = null, queue = [], animations = [], speech = null;
+  let request = null, animations = [], speech = null;
+  let interrupt = null, debut = true;
+  const outcomes = [], queue = createQueue(report);
+  function report(result) {
+    outcomes.push(result);
+    if (outcomes.length > 4) outcomes.shift();
+    gallery.dispatchEvent(new CustomEvent('card-outcome', { detail: { ...result } }));
+  }
   let firstLook = true, current = null, prefetchTimer = 0;
   const playmates = createPlaymates();
   let yard, trip, due = lastInput + 4100, lastMove = lastInput, pointer = null, outings = 0;
   let visitors = 0, flinchAfter = Infinity;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=story-1').then(module => {
+  import('./playground.mjs?v=execution-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -59,12 +67,8 @@ function startDirector() {
       });
   }
 
-  // The same adjacency check is used when requesting a plan and again just before playback.
   function adjacent(a, b, axis, gap) {
-    const row = axis === 'row';
-    if (row ? Math.abs(a.top - b.top) > 2 : (Math.abs(a.left - b.left) > 2 || Math.abs(a.width - b.width) > 2)) return false;
-    const distance = row ? Math.max(a.left, b.left) - Math.min(a.right, b.right) : Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
-    return distance >= -1 && distance <= gap + 2;
+    return neighborGap(a, b, axis, gap) !== null;
   }
 
   function chooseCast(actors, gap) {
@@ -85,6 +89,9 @@ function startDirector() {
 
   function clearStage() {
     clearTimeout(prefetchTimer);
+    const canceled = interrupt;
+    interrupt = null;
+    canceled?.();
     if (reaction) {
       reaction.stop();
       reaction = null;
@@ -113,7 +120,7 @@ function startDirector() {
 
   // A late plan can fill the queue but cannot interrupt the current scene.
   // Record only completed performances. Losing focus cancels the clock.
-  function play(tracks, duration, rest, entry, gap, vertical, opening = false) {
+  function play(tracks, duration, rest, entry, gap, vertical, opening = false, adjustment = null) {
     const animate = (el, frames, id = '') => {
       animations.push(el.animate(frames, { duration, id }));
     };
@@ -138,9 +145,10 @@ function startDirector() {
       label.append(speech);
       label.classList.add('is-speaking');
     }
-    if (entry) {
+    if (entry && !opening) {
       control.dataset.plan = entry.id;
       status(entry.delivery, entry.model);
+      interrupt = () => report(sceneResult(entry, 'interrupted'));
     }
     // Use a non-moving track as the clock. A mouse can stop one face independently.
     const clock = animations.at(-1);
@@ -150,12 +158,14 @@ function startDirector() {
     prefetchTimer = setTimeout(() => { preparing = prepareNextRow(cast); }, duration * .6);
     clock.onfinish = () => {
       if (current !== clock) return;
+      interrupt = null;
       clearStage();
       const lead = tracks[0].actor.id;
       lastTurn.set(lead, ++turn);
       if (turn === 1) due = performance.now() + 900;
-      if (entry) {
-        queue = queue.filter(item => item !== entry);
+      if (entry && !opening) {
+        debut = false;
+        report(sceneResult(entry, adjustment ? 'adapted' : 'done', adjustment));
         recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
         if (recent.length > 27) recent.shift();
       }
@@ -164,7 +174,7 @@ function startDirector() {
       nextScene = performance.now() + pause;
       // Only a completed, approaching duet can introduce the partners.
       // A solo or an abandoned take leaves nobody waiting for a reply.
-      if (!opening && tracks.length === 2 && entry.scene.beats.some(b => b[1] >= 2 && b.slice(4).some(Boolean))) {
+      if (!opening && adjustment !== 'distance' && tracks.length === 2 && entry.scene.beats.some(b => b[1] >= 2 && b.slice(4).some(Boolean))) {
         const [a, b] = tracks;
         notice(a.actor, { target: b.actor, kind: 'scene' });
       }
@@ -172,13 +182,22 @@ function startDirector() {
     };
   }
 
-  function perform(entry, lead, partner, gap) {
-    const s = entry.scene, vertical = entry.axis === 'column';
+  function perform({ entry, lead, partner, gap, axis, adjustment }) {
+    const s = entry.scene;
+    const vertical = adjustment === 'distance'
+      ? Math.abs(partner.rect.top - lead.rect.top) > Math.abs(partner.rect.left - lead.rect.left)
+      : axis === 'column';
     const dir = partner && (vertical ? partner.rect.top < lead.rect.top : partner.rect.left < lead.rect.left) ? -1 : 1;
     const actors = partner ? [lead, partner] : [lead];
-    const tracks = actors.map(actor => ({ actor, ...interpret(s, actor.id, vertical, dir) }));
+    const tracks = actors.map(actor => {
+      const track = interpret(s, actor.id, vertical, dir);
+      // An exchange across occupied seats is just eye contact. Leave both
+      // hit areas where they are, even if the original beats called for a leap.
+      if (adjustment === 'distance') track.poses = [[0], [1]];
+      return { actor, ...track };
+    });
     const rest = s.rest * (turn < 3 ? 230 : 500);
-    play(tracks, s.ms, rest, entry, gap, vertical);
+    play(tracks, s.ms, rest, entry, gap, vertical, false, adjustment);
   }
 
   function wake(delay) {
@@ -303,7 +322,7 @@ function startDirector() {
       if (played && !reached && view.mobile && plan.kind === 'visit') {
         notice(plan.lead, { ...plan, kind: 'wave' });
       }
-      if (available()) wake(pause < 3000 ? pause : 3350);
+      if (available()) wake(debut && queue.items.length ? 480 : pause < 3000 ? pause : 3350);
     }, consult);
     return true;
   }
@@ -317,7 +336,7 @@ function startDirector() {
     const row = fresh.filter(a => fresh.some(b => a !== b && adjacent(a.rect, b.rect, 'row', gap)));
     if (!row.length) return false;
     const stage = chooseCast(row, gap), key = stage.axis + '/' + stage.cast.join(',');
-    if (performance.now() < (cooldowns.get(key) || 0) || queue.some(e => e.cast.includes(stage.cast[0]))) return false;
+    if (performance.now() < (cooldowns.get(key) || 0) || queue.items.some(e => e.cast.includes(stage.cast[0]))) return false;
     void fetchPlan(stage, key);
     return true;
   }
@@ -344,7 +363,7 @@ function startDirector() {
       if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
       playmates.suggest(scenes, performance.now());
-      queue.unshift(...scenes.map(scene => ({ scene, ...stage, id: data.id, model: data.model, delivery: data.delivery })));
+      queue.add(scenes.map(scene => ({ scene, ...stage, id: data.id, model: data.model, delivery: data.delivery })), performance.now());
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);
     } catch {
@@ -370,12 +389,12 @@ function startDirector() {
     const group = actors.filter(a => a === anchor || adjacent(a.rect, anchor.rect, axis, gap));
     const cast = group.map(a => a.id);
     const key = axis + '/' + cast.join(',');
-    if (!request && !queue.length && performance.now() >= Math.max(nextRequest, cooldowns.get(key) || 0)) {
+    if (!request && !queue.items.length && performance.now() >= Math.max(nextRequest, cooldowns.get(key) || 0)) {
       void fetchPlan({ axis, cast }, key);
     }
     if (quiet < openingDelay) { wake(openingDelay - quiet); return true; }
     firstLook = false;
-    const cue = queue.find(e => e.axis === axis && e.scene.lead === anchor.id &&
+    const cue = queue.items.find(e => e.axis === axis && e.scene.lead === anchor.id &&
       (!e.scene.partner || cast.includes(e.scene.partner)));
     // The first joke belongs to one child. Its neighbor notices a beat later.
     const actor = actorsOnScreen().find(a => a.id === anchor.id && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
@@ -401,27 +420,25 @@ function startDirector() {
     if (!available() || current || trip) return;
     const now = performance.now(), quiet = now - lastInput;
     if (quiet < prepareDelay) { wake(prepareDelay - quiet); return; }
-    if (!firstLook && yard && now >= due && now - lastMove >= 3350 && quiet >= 3350 && recess(now)) return;
-    if (nextScene > now) { wake(nextScene - now); return; }
     const gap = parseFloat(getComputedStyle(gallery).gap);
     if (firstLook && opener(actorsOnScreen(true), gap, quiet)) return;
-    if (request && !queue.length) { if (yard && Number.isFinite(due)) wake(27000); return; }
+    // Keep the handshake and first patrol intact. Once they finish, give
+    // a ready score a chance before another independent outing takes over.
+    const firstScore = debut && queue.items.length && (visitors || outings || !yard);
+    const canRoam = !firstLook && yard && now >= due && now - lastMove >= 3350 && quiet >= 3350;
+    if (!firstScore && canRoam && recess(now)) return;
+    if (!firstScore && nextScene > now) { wake(nextScene - now); return; }
+    if (request && !queue.items.length) { if (yard && Number.isFinite(due)) wake(27000); return; }
     const actors = actorsOnScreen();
-    if (!actors.length) return;
     firstLook = false;
-    while (queue.length) {
-      const entry = queue[0], s = entry.scene;
-      const lead = actors.find(a => a.id === s.lead), partner = actors.find(a => a.id === s.partner);
-      if (!lead || (s.partner && (!partner || playmates.avoiding(s.lead, s.partner, now)
-        || !adjacent(lead.rect, partner.rect, entry.axis, gap)))) {
-        queue.shift();
-        continue;
-      }
+    if (queue.items.length) {
       if (quiet < idleDelay) { wake(idleDelay - quiet); return; }
-      perform(entry, lead, partner, gap);
-      return;
+      const next = queue.take(actors, gap, now, playmates.avoiding);
+      if (next.entry) return perform(next);
+      if (firstScore && canRoam && recess(now)) return;
+      if (Number.isFinite(next.wait)) { wake(next.wait); return; }
     }
-    if (request) return;
+    if (request || !actors.length) return;
     const stage = chooseCast(actors, gap), key = stage.axis + '/' + stage.cast.join(',');
     const wait = Math.max(nextRequest, cooldowns.get(key) || 0) - now;
     if (wait > 0) { wake(wait); return; }
@@ -460,7 +477,8 @@ function startDirector() {
   });
   document.querySelector('.gallery-filters')?.addEventListener('click', () => {
     lineUp();
-    queue = []; nextScene = 0;
+    queue.clear(); nextScene = 0;
+    debut = true;
     introduced.clear();
     cooldowns.clear();
     reset();
@@ -483,8 +501,8 @@ function startDirector() {
     let entered;
     card.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch' || !hover.matches) return;
-      if (reaction?.involves(card)) activity();
       const face = card.querySelector('.card-face');
+      if (reaction?.involves(card) || (interrupt && animations.some(a => a.effect.target === face))) activity();
       if (available()) {
         lookFor(face);
         if (!card.classList.contains('walking')) entered = performance.now();
