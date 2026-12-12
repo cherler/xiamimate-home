@@ -1,15 +1,14 @@
 // Shared by the ECS director and the browser. A score contains data, never executable motion.
-export const cardIds = ['guard', 'games', 'chaoshengli', 'crossborder', 'putian-voice', 'astrolabe', 'atlas', 'cslab', 'model-lab'];
 export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about', 'footer'];
 const moods = ['bold', 'shy', 'curious', 'playful'];
 
-function destination(lead, kind, to) {
+function destination(lead, kind, to, cardIds) {
   if (kind === 'explore') return landmarks.includes(to);
   return ['visit', 'hide', 'chase', 'swap'].includes(kind) && cardIds.includes(to) && lead !== to;
 }
 
 // The client sends only the last few exchanges and a coarse rest level per actor.
-function readRecess(value, cast) {
+function readRecess(value, cast, cardIds) {
   if (!Array.isArray(value?.energy) || value.energy.length !== cast.length
     || value.energy.some(n => !Number.isInteger(n) || n < 0 || n > 4)
     || !Array.isArray(value.recent) || value.recent.length > 3) return null;
@@ -19,13 +18,13 @@ function readRecess(value, cast) {
     const { lead, kind, to, result } = event;
     if (kind === 'greet') {
       if (value.guests !== true || !landmarks.includes(lead) || !cardIds.includes(to)) return null;
-    } else if (!cardIds.includes(lead) || !destination(lead, kind, to)) return null;
+    } else if (!cardIds.includes(lead) || !destination(lead, kind, to, cardIds)) return null;
     recent.push({ lead, kind, to, result });
   }
   return { energy: [...value.energy], recent, ...(value.guests === true ? { guests: true } : {}) };
 }
 
-export function readStage(input) {
+export function readStage(input, cardIds) {
   if (!input || !['row', 'column'].includes(input.axis) || !Array.isArray(input.cast)
     || input.cast.length < 1 || input.cast.length > 3 || !Array.isArray(input.recent) || input.recent.length > 5) return null;
   const { cast } = input;
@@ -37,7 +36,7 @@ export function readStage(input) {
   }
   const stage = { cast: [...cast], axis: input.axis, recent };
   if (input.recess !== undefined) {
-    stage.recess = readRecess(input.recess, cast);
+    stage.recess = readRecess(input.recess, cast, cardIds);
     if (!stage.recess) return null;
   }
   return stage;
@@ -47,7 +46,7 @@ function numberWithin(value, low, high) {
   return Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : null;
 }
 
-export function readScore(raw, cast, reject = () => null) {
+export function readScore(raw, cast, cardIds, reject = () => null) {
   if (!Array.isArray(raw?.scenes) || raw.scenes.length !== cast.length) return reject('count');
   const scenes = [], seen = new Set();
   for (const scene of raw.scenes) {
@@ -72,7 +71,7 @@ export function readScore(raw, cast, reject = () => null) {
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
     const play = scene.play;
-    if (play && destination(lead, play.kind, play.to) && moods.includes(play.mood)) {
+    if (play && destination(lead, play.kind, play.to, cardIds) && moods.includes(play.mood)) {
       clean.play = { kind: play.kind, to: play.to, mood: play.mood };
     }
     // Reverse invitations are independent of a card's own play. The addressee

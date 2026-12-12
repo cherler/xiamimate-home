@@ -1,18 +1,7 @@
-import { readScore, landmarks } from '../assets/card-score.mjs';
+import { readScore, characters } from './roster.mjs';
+import { landmarks } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
-
-const characters = {
-  guard: '宝宝守护计划。爱操心的塔防小队长，先站稳再给同伴挡下一波。邻居加速时容易误以为警报响了。',
-  games: '微光游戏。等发车的淘气赛车手，起步前会压低身子，想超车又舍不得撞到人。喜欢和快动作较劲。',
-  chaoshengli: '潮生里。端着第一锅鱼丸的小摊主，走得慢，先稳住热汤，再招呼邻居来尝。被催会躲一下。',
-  crossborder: '跨境经营。习惯掂量单件利润的掌柜，像一杆秤那样左右衡量，发现算漏了运费会顿住重算。',
-  'putian-voice': '莆声。安静收集莆田话的听众，常把耳朵凑过去，再试着学邻居最后一个音的节奏。',
-  astrolabe: '投资星仪。爱看组件怎样接力的观察员，会跟着信号从这一端望向另一端，等对方回应才继续。',
-  atlas: '虾米看 AI。收藏模型巨像卡牌，得意时倾出一角给人看，听到别人翻牌又会探头。',
-  cslab: '虾米 CS 课堂。认真按步骤做实验，一格一格地停顿。队伍乱了会试着把大家的节拍排齐。',
-  'model-lab': '虾米模型工坊。喜欢拿预测和实际对照，先试探一下，看到邻居反应再修正幅度，有时猜错了会退回来。',
-};
 
 const direction = [
   '你为作品集上的卡片即兴编排默剧。卡片像一起站队的孩子，有自己的习惯，会回应具体邻居。只输出一个 JSON 对象。',

@@ -3,7 +3,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { readStage } from '../assets/card-score.mjs';
+import { readStage } from './roster.mjs';
 import { compose, model } from './minimax.mjs';
 
 const origins = new Set(['https://xiamimate.com', 'https://www.xiamimate.com', 'https://cherler.github.io',

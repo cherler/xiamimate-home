@@ -1,16 +1,4 @@
-// Likes influence both whom a child seeks out and how they travel. MiniMax
-// can suggest a completely different game, even with someone in another row.
-const likes = {
-  guard:          ['bold',    'chase',   'games',       'logo'],
-  games:          ['playful', 'visit',   'cslab',       'coffee'],
-  chaoshengli:    ['shy',     'hide',    'putian-voice','coffee'],
-  crossborder:    ['curious', 'swap',    'astrolabe',   'filters'],
-  'putian-voice': ['shy',     'hide',    'chaoshengli', 'blog'],
-  astrolabe:      ['curious', 'explore', 'model-lab',   'footer'],
-  atlas:          ['playful', 'swap',    'model-lab',   'github'],
-  cslab:          ['bold',    'visit',   'guard',       'filters'],
-  'model-lab':    ['curious', 'explore', 'atlas',       'about'],
-};
+import { character } from './characters.mjs?v=world-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -114,8 +102,8 @@ export function createPlaymates(random = Math.random) {
     const first = !completed && recent.every(e => e.kind === 'greet');
     let best = null, high = -Infinity;
     for (const lead of actors) {
-      if (lead.rect.top < 0 || lead.rect.bottom > view.height || !likes[lead.id]) continue;
-      const [nature, favorite, friend, place] = likes[lead.id];
+      if (lead.rect.top < 0 || lead.rect.bottom > view.height) continue;
+      const { nature, favorite, friend, place } = character(lead.id);
       const wish = wishes.get(lead.id);
       const stamina = energy(lead.id, now);
       const justCaught = last?.lead === lead.id && last.result === 'caught';

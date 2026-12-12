@@ -29,8 +29,10 @@ if include not in original:
                             rb'\1\n    ' + include, original)
     if count != 1:
         raise SystemExit('Expected one named API vhost')
-for relative in ('director/server.mjs', 'director/minimax.mjs', 'assets/card-score.mjs'):
+for relative in ('director/server.mjs', 'director/minimax.mjs', 'director/roster.mjs',
+                 'assets/card-score.mjs', 'assets/characters.mjs', 'index.html'):
     publish(root / relative, (source / relative).read_bytes())
+subprocess.run(['/opt/xiamimate-llm/node', str(root / 'director/roster.mjs')], check=True)
 shutil.copyfile(source / 'ops/ecs' / unit, Path('/etc/systemd/system') / unit)
 subprocess.run(['systemctl', 'daemon-reload'], check=True)
 subprocess.run(['systemctl', 'enable', unit], check=True)

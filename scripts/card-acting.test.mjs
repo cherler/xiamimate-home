@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bodyFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
-import { cardIds } from '../assets/card-score.mjs';
+import { cardIds } from '../director/roster.mjs';
 
 const trio = ['guard', 'games', 'chaoshengli'];
 const cue = (partner, ms, force) => ({ partner, ms, beats: [[20, force, 1, force], [78, 0, 0, 0]] });
 
-test('the same impulse has nine distinct interpretations, with a delayed reply', () => {
+test('the cast gives one impulse distinct interpretations, with a delayed reply', () => {
   const beats = [[20, 1, 0, 1, 1, 0, 1], [59, 2, -1, 2, 2, -1, 2], [86, 1, 0, 0, 1, 0, 0]];
   const moves = new Set();
   for (const id of cardIds) {

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createDirector } from './server.mjs';
-import { readScore, readStage } from '../assets/card-score.mjs';
+import { readScore, readStage } from './roster.mjs';
 
 const stage = { cast: ['guard', 'games'], axis: 'row', recent: [] };
 const sample = stage.cast.map((lead, i) => ({

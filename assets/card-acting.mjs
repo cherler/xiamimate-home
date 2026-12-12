@@ -1,3 +1,5 @@
+import { character } from './characters.mjs?v=world-1';
+
 // A short ensemble scene. Use the live racer's cue when it reaches us in time.
 // This warm cue is from MiniMax score 5e5b210ebde1, "抢个首发". No network gate.
 const warmCue = {
@@ -83,6 +85,7 @@ export function openingScore(ids, vertical, cue = warmCue) {
 // Preserve the model's partners and beats. Each performer interprets the same
 // impulse differently. A listener starts after the initiator, even on equal beats.
 export function interpret(scene, id, vertical, direction) {
+  const personality = character(id);
   const replying = id !== scene.lead;
   const delay = replying ? (id === 'putian-voice' ? .19 : .105) : 0;
   const start = replying ? 4 : 1;
@@ -141,6 +144,10 @@ export function interpret(scene, id, vertical, direction) {
           [mid, reach * 1.35, lift, tilt + side]);
         reach *= .72;
         break;
+      default:
+        reach *= personality.reach ?? 1;
+        lift *= personality.lift ?? 1;
+        tilt *= personality.lean ?? 1;
     }
     tilt = Math.max(-4, Math.min(4, tilt));
     poses.push(vertical ? [t, lift, reach, tilt, 1, easing] : [t, reach, lift, tilt, 1, easing]);

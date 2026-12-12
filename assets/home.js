@@ -68,6 +68,12 @@
   window.addEventListener('blur', resetInteraction);
   window.addEventListener('pagehide', resetInteraction);
 
+  for (const tab of filters.querySelectorAll('button[data-filter]')) {
+    const key = tab.dataset.filter;
+    const count = key === 'all' ? cards.length : cards.filter(card => card.dataset.category === key).length;
+    tab.querySelector('span').textContent = count;
+    tab.hidden = count === 0;
+  }
   filters.hidden = false;
   document.querySelector('.gallery-heading').classList.add('visually-hidden');
   filters.addEventListener('click', (event) => {

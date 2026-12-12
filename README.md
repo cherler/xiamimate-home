@@ -46,14 +46,14 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 ## 文件与维护
 
-- `index.html` 包含完整首页和九个应用入口，禁用 JavaScript 后仍可阅读和导航。
+- `index.html` 包含完整首页和应用入口，禁用 JavaScript 后仍可阅读和导航。
 - `about/index.html`：整体介绍、联系与反馈、源码使用许可；应用功能介绍集中在首页卡片。
 - `assets/site.css`：共享页眉页脚与关于页样式，支持窄屏和键盘焦点。
 - `assets/home.css` 和 `assets/home.js` 控制首页布局、卡片悬浮与触摸反馈，以及按用途筛选。
 - `assets/card-scenes.js` 调度可见的相邻卡片。`assets/card-acting.mjs` 将节拍转成动作和视线，可用 `node --test scripts/card-acting.test.mjs` 检查开场时长、动作方向和卡片间距。`assets/card-score.mjs` 供浏览器和服务端共同校验编排。
 - `assets/playmates.mjs` 按角色偏好、体力和最近的玩伴选择活动。`assets/roam.mjs` 记录各自的坐标，测量空隙并处理拖动。`assets/playground.mjs` 规划路线和表情。运行 `node --test scripts/playground.test.mjs` 检查选角、换座、避让和手机上的活动范围。
 - `assets/patrol.mjs` 根据标志和卡片的位置规划虾龙的巡游路线，沿脊线传递转弯动作。`assets/jade-dragon.mjs` 用 Canvas 绘制虾须、龙角、身躯和扇尾。运行 `node --test scripts/patrol.test.mjs` 检查起落坐标和骨节长度。
-- `director/` 包含九张卡片的性格、MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
+- `assets/characters.mjs` 统一定义性格与行为偏好。`director/` 从已部署的首页读取角色，提供 MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
 - `assets/card-previews.css` 绘制各卡片标签上的功能示意。图示与短句在对应的 HTML 卡片中配对。
 - `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
 - `assets/site.js` 处理点击菜单外部或按 Escape 关闭应用导航。

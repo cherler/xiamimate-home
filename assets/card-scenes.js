@@ -1,7 +1,7 @@
-import { readScore } from './card-score.mjs?v=walk-1';
-import { createPlaymates } from './playmates.mjs?v=jade-1';
+import { readScore } from './card-score.mjs?v=world-1';
+import { createPlaymates } from './playmates.mjs?v=world-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=world-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -11,6 +11,7 @@ if (gallery && control && window.IntersectionObserver && Element.prototype.anima
 
 function startDirector() {
   const cards = [...gallery.querySelectorAll('.app-card')];
+  const cardIds = cards.map(card => card.dataset.key);
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const hover = matchMedia('(hover: hover)');
   const menu = document.querySelector('.module-menu');
@@ -275,7 +276,7 @@ function startDirector() {
       }
       const data = await res.json();
       if (request !== ticket) return;
-      const scenes = readScore(data, stage.cast);
+      const scenes = readScore(data, stage.cast, cardIds);
       if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
       playmates.suggest(scenes);
@@ -297,13 +298,12 @@ function startDirector() {
   }
 
   function opener(actors, gap, quiet) {
-    const racer = actors.find(a => a.id === 'games');
-    const anchor = racer || actors.find(a => a.id === 'guard');
-    if (!anchor) return false;
+    if (!actors.length) return false;
     const vertical = getComputedStyle(gallery).gridTemplateColumns.split(' ').length === 1;
     const axis = vertical ? 'column' : 'row';
-    const group = actors.filter(a => a === anchor ||
-      (racer && a.card.dataset.category === 'games' && adjacent(a.rect, anchor.rect, axis, gap)));
+    const front = vertical ? actors.slice(0, 2) : actors.filter(a => Math.abs(a.rect.top - actors[0].rect.top) < 2);
+    const anchor = front.find(a => a.id === 'games') || front[Math.floor(front.length / 2)];
+    const group = actors.filter(a => a === anchor || adjacent(a.rect, anchor.rect, axis, gap));
     const cast = group.map(a => a.id);
     const key = axis + '/' + cast.join(',');
     if (!request && !queue.length && performance.now() >= Math.max(nextRequest, cooldowns.get(key) || 0)) {
@@ -311,7 +311,7 @@ function startDirector() {
     }
     if (quiet < openingDelay) { wake(openingDelay - quiet); return true; }
     firstLook = false;
-    const cue = queue.find(e => e.axis === axis && e.scene.lead === 'games' &&
+    const cue = queue.find(e => e.axis === axis && e.scene.lead === anchor.id &&
       (!e.scene.partner || cast.includes(e.scene.partner)));
     // The first joke belongs to one child. Its neighbor notices a beat later.
     const actor = actorsOnScreen().find(a => a.id === anchor.id && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
@@ -324,6 +324,7 @@ function startDirector() {
         mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local' });
     }
     const { tracks, duration } = openingScore(cast, vertical, cue?.scene);
+    if (!tracks.some(t => t.id === anchor.id)) return false;
     for (const track of tracks) track.actor = group.find(a => a.id === track.id);
     play(tracks, duration, 1600, cue, gap, vertical, true);
     return true;
