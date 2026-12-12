@@ -41,9 +41,9 @@ export function createMinds() {
   function finish(plan, now, reached) {
     const guest = plan.kind === 'greet';
     const self = state(guest ? plan.target.id : plan.lead.id);
-    const slot = guest ? 'guest' : 'play', idea = self[slot];
+    const slot = guest ? 'guest' : plan.reply ? 'reply' : 'play', idea = self[slot];
     if (!idea || (guest ? idea.from !== plan.lead.id :
-      (idea.to !== plan.target.id || idea.kind !== plan.kind))) return;
+      (idea.to !== plan.target.id || (!plan.reply && idea.kind !== plan.kind)))) return;
     if (reached) delete self[slot];
     else idea.ready = now + 9000;
   }

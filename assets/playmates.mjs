@@ -1,5 +1,6 @@
 import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=world-1';
+import { createRelationships } from './relationships.mjs?v=world-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -41,9 +42,14 @@ function possible(kind, lead, target, view) {
 }
 
 export function createPlaymates(random = Math.random) {
-  const { energy, spend, feel, mood, mind, receive, goal, finish, suggest } = createMinds();
+  const minds = createMinds();
+  const { energy, spend, feel, mood, mind, receive, goal, finish, suggest } = minds;
+  const { meet, wary, opinion } = createRelationships(minds);
+  function avoiding(a, b, now) {
+    return wary(a, b, now) || wary(b, a, now);
+  }
   const lastGame = new Map(), recent = [], visits = new Map();
-  let completed = 0, rounds = 0;
+  let completed = 0, rounds = 0, blocked = null;
   function remember(plan, played, now) {
     const { kind, lead, target } = plan;
     finish(plan, now, played);
@@ -76,6 +82,7 @@ export function createPlaymates(random = Math.random) {
         const reply = last?.kind === 'explore' && last.to === lead.id && last.lead === target.id && last.result === 'done';
         let score = random() * 4 + (invited ? 5 : 0) + (reply ? 9 : 0);
         if (role.friends.includes(target.id)) score += 1.6;
+        score += opinion(target.id, lead.id, now);
         if (lead.id === 'coffee') score += (4 - energy(target.id, now)) * 2;
         if (lead.id === 'filters' && lead.filter === 'all') score -= 2;
         if (!rounds && (lead.id === 'logo' || lead.id === 'coffee')) score += 1.8;
@@ -100,19 +107,25 @@ export function createPlaymates(random = Math.random) {
     let best = null, high = -Infinity;
     for (const lead of actors) {
       if (lead.rect.top < 0 || lead.rect.bottom > view.height) continue;
+      if (blocked?.id === lead.id && now - blocked.at < (view.mobile ? 18000 : 9000)) continue;
       const { nature, favorite, friend, place } = character(lead.id);
       const wish = goal(lead.id, 'play', now);
+      const answer = goal(lead.id, 'reply', now);
       const stamina = energy(lead.id, now);
       if (!stamina) continue;
       const impulse = mood(lead.id, now);
       for (const kind of Object.keys(duration)) {
         for (const target of kind === 'explore' ? places : actors) {
           if (!possible(kind, lead, target, view)) continue;
+          if (avoiding(target.id, lead.id, now)) continue;
           if (paired(kind) && (stamina < 2 || energy(target.id, now) < 2)) continue;
           const invited = wish?.kind === kind && wish.to === target.id;
+          const reply = answer?.to === target.id && kind === 'visit';
           const returning = last?.to === lead.id && last.lead === target.id && last.result === 'done';
           let score = random() * 3 + (invited ? 7 + Math.min(5, (now - wish.since) / 7000) : 0)
             + (favorite === kind ? 2 : 0);
+          if (reply) score += 12;
+          score += opinion(lead.id, target.id, now) + opinion(target.id, lead.id, now);
           // A shared score may keep proposing the same games. Give the ones
           // missing from that score a turn during a longer visit.
           const missed = completed - (lastGame.get(kind) ?? 0);
@@ -136,9 +149,9 @@ export function createPlaymates(random = Math.random) {
           if (completed === 1 && !lastGame.has('swap') && kind === 'swap') score += 10;
           if (score <= high) continue;
           high = score;
-          const attitude = impulse || (invited ? wish.mood : nature);
+          const attitude = impulse || (reply ? answer.mood : invited ? wish.mood : nature);
           const pace = { bold: .94, playful: .98, curious: 1.03, shy: 1.08 }[attitude];
-          best = { lead, target, kind, mood: attitude, source: invited ? 'minimax' : 'local',
+          best = { lead, target, kind, reply, mood: attitude, source: invited ? 'minimax' : 'local',
             ms: view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
         }
       }
@@ -147,8 +160,11 @@ export function createPlaymates(random = Math.random) {
   }
 
   return {
-    choose, invite, remember, receive, suggest, mind,
-    deferred(plan, now) { finish(plan, now, false); },
+    choose, invite, remember, receive, suggest, mind, meet, avoiding,
+    deferred(plan, now) {
+      finish(plan, now, false);
+      blocked = { id: plan.lead.id, at: now };
+    },
     history(cast, now) {
       return { recent: recent.slice(), energy: cast.map(id => energy(id, now)) };
     },

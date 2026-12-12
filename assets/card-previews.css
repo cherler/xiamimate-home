@@ -262,6 +262,31 @@
   -webkit-text-stroke: 1px #472c30;
   opacity: 0;
 }
+[data-feeling="delighted"] .glance-heart::after {
+  content: "♥";
+  position: absolute;
+  top: -7px;
+  left: -9px;
+  font-size: 14px;
+  rotate: -20deg;
+}
+.app-card[data-feeling="protect"] .glance-mark {
+  inset: 1px 116% auto auto;
+  width: 29px;
+  height: 33px;
+  clip-path: polygon(50% 0, 95% 18%, 91% 59%, 80% 78%, 50% 100%, 20% 78%, 9% 59%, 5% 18%);
+  background: linear-gradient(90deg, #ffe783 50%, #edaa42 50%);
+}
+.app-card[data-feeling="protect"] .glance-mark::before {
+  inset: 4px;
+  clip-path: inherit;
+  background: linear-gradient(90deg, #277862 50%, #1b5c51 50%);
+}
+.app-card[data-feeling="protect"] .glance-mark::after {
+  inset: 8px 7px 10px;
+  background: #fff2b5;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+}
 @keyframes notice {
   0% { scale: .86 .16; translate: var(--from, 0 3px); }
   38% { scale: 1.05 1.09; translate: var(--reach, 0 -4px); }

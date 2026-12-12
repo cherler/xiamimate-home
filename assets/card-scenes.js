@@ -158,6 +158,12 @@ function startDirector() {
       for (const id of cast) introduced.add(id);
       const pause = preparing || prepareNextRow(cast) ? 1100 : rest;
       nextScene = performance.now() + pause;
+      // Only a completed, approaching duet can introduce the partners.
+      // A solo or an abandoned take leaves nobody waiting for a reply.
+      if (!opening && tracks.length === 2 && entry.scene.beats.some(b => b[1] >= 2 && b.slice(4).some(Boolean))) {
+        const [a, b] = tracks;
+        notice(a.actor, { target: b.actor, kind: 'scene' });
+      }
       wake(pause);
     };
   }
@@ -184,14 +190,18 @@ function startDirector() {
       mobile: !hover.matches || innerWidth <= 760 };
   }
 
-  function notice(lead) {
+  function notice(lead, plan) {
     if (!lead || !available() || current || trip) return;
-    const target = nearest(lead, actorsOnScreen(), viewport());
-    if (!target) return;
-    playmates.receive(lead, target, performance.now());
-    const feeling = lead.id === 'coffee' ? 'thanks' : 'curious';
-    reaction = respond({ lead, target, feeling }, lookFor);
-    gallery.dataset.encounter = feeling;
+    const actors = actorsOnScreen().filter(a => a.rect.top >= -20);
+    const target = plan ? actors.find(a => a.card === plan.target.card) : nearest(lead, actors, viewport());
+    if (!target || target.id === lead.id) return;
+    // An outing can end in a different seat. Read the new positions only
+    // after the old animation is gone. Dragged leads are otherwise reserved.
+    if (plan) lead = lead.card ? actors.find(a => a.card === lead.card) : yard.dropped(lead.node);
+    if (!lead) return;
+    const exchange = playmates.meet(lead, target, actors, performance.now(), plan);
+    reaction = respond(exchange, lookFor);
+    gallery.dataset.encounter = exchange.feeling;
     const { clock } = reaction;
     current = clock;
     clock.onfinish = () => {
@@ -243,6 +253,13 @@ function startDirector() {
       due = performance.now() + pause;
       flinchAfter = performance.now() + 850;
       nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
+      if (played && reached && !opening && !plan.returning && plan.target.card
+        && !['logo', 'footer'].includes(plan.lead.id)) notice(plan.lead, plan);
+      // On phones the cards can see a neighbor wave from the next seat
+      // even though there was no room to complete the requested visit.
+      if (played && !reached && view.mobile && plan.kind === 'visit') {
+        notice(plan.lead, { ...plan, kind: 'wave' });
+      }
       if (available()) wake(pause < 3000 ? pause : 3350);
     });
     return true;
@@ -350,7 +367,8 @@ function startDirector() {
     while (queue.length) {
       const entry = queue[0], s = entry.scene;
       const lead = actors.find(a => a.id === s.lead), partner = actors.find(a => a.id === s.partner);
-      if (!lead || (s.partner && (!partner || !adjacent(lead.rect, partner.rect, entry.axis, gap)))) {
+      if (!lead || (s.partner && (!partner || playmates.avoiding(s.lead, s.partner, now)
+        || !adjacent(lead.rect, partner.rect, entry.axis, gap)))) {
         queue.shift();
         continue;
       }
