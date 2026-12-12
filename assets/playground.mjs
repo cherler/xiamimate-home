@@ -1,9 +1,9 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, bounds, withinReach, grab as pickUp } from './roam.mjs?v=world-1';
-import { footfall, diversion } from './detour.mjs?v=turn-1';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, bounds, withinReach, grab as pickUp } from './roam.mjs?v=turn-2';
+import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-export { restoreAll, reserved } from './roam.mjs?v=world-1';
+export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {
   return pickUp(event, view, el => {

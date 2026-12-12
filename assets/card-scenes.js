@@ -29,7 +29,7 @@ function startDirector() {
   let visitors = 0, flinchAfter = Infinity;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=turn-1').then(module => {
+  import('./playground.mjs?v=turn-2').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});

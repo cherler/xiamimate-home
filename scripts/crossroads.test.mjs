@@ -105,6 +105,20 @@ test('rerouting preserves every keyframe through the footfall and changes the re
   }
 });
 
+test('a waving friend leaves room to visit below the eyes, even on a tilted card', () => {
+  const eyes = card('eyes', 353, 136, 66, 34).rect;
+  const space = { ...room, hard: [eyes], cards: [guard.rect] };
+  const [move] = route(walk, view, room, fixed);
+  let seed = 3;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 40; i++) {
+    const next = diversion(move, walk, offer, view, space, random);
+    assert.ok(next && arrived(next.plan, next.move));
+    const r = bounds(move.body, next.move.end);
+    assert.ok(r.left >= eyes.right || r.right <= eyes.left || r.top >= eyes.bottom || r.bottom <= eyes.top);
+  }
+});
+
 test('a glance does not affect the old route, nor does a blocked destination or an off-screen caller', () => {
   assert.equal(reroute(walk, view, { ...offer, turn: false }).changed, null);
   assert.equal(reroute(walk, view, offer, { ...room, hard:[card('', 0, 0, 1440, 920).rect] }).changed, null);

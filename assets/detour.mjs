@@ -1,4 +1,4 @@
-import { bounds, fit, landing, lean, withinReach } from './roam.mjs?v=world-1';
+import { bounds, fit, landing, lean, withinReach } from './roam.mjs?v=turn-2';
 
 // Branch at a keyframe both paths share. Replacing a future segment on the
 // existing animation preserves its elapsed time, pose and pointer capture.

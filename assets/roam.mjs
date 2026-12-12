@@ -115,7 +115,8 @@ export function scenery(moving) {
   const hard = [], cards = [], seats = [];
   const range = document.createRange();
   const occupied = '.switch, .brand-mark-link, .support-entry, .top-actions a, .gallery-filter, .scene-control, ' +
-    '.sf-brand, .sf-links a, .sf-legal, .card-actions a, .card-actions p, .card-type, .card-title, .card-description, .card-copy .card-note';
+    '.sf-brand, .sf-links a, .sf-legal, .card-actions a, .card-actions p, .card-type, .card-title, .card-description, .card-copy .card-note, ' +
+    '.app-card[data-signal] .card-glance';
   for (const el of document.querySelectorAll(occupied)) {
     if (skip(el) || el.closest('[hidden]')) continue;
     if (el.matches('.card-title, .card-description, .card-copy .card-note')) {
