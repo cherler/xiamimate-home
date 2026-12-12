@@ -3,6 +3,7 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
+import { keepPlane } from './flight.mjs?v=story-1';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {
@@ -278,7 +279,7 @@ function beckon(move, caller, lookFor, extras, run) {
   }
 }
 
-function watchDragon(card, at, lookFor, run) {
+function watchDragon(card, at, lookFor, run, holding) {
   const eyes = lookFor(card.querySelector('.card-face'));
   const r = eyes.getBoundingClientRect();
   const gaze = [];
@@ -289,7 +290,8 @@ function watchDragon(card, at, lookFor, run) {
     gaze.push({ offset, translate: (4 * Math.cos(angle)) + 'px ' + (3.7 * Math.sin(angle)) + 'px' });
   }
   run(eyes.firstElementChild, gaze);
-  run(eyes, [[0,0],[.258,0],[.295,1],[.496,1],[.507,.07],[.522,1],[.63,1],[.69,0],[1,0]]
+  const start = holding ? [[0,1],[.15,1],[.16,.08],[.19,1]] : [[0,0],[.258,0],[.295,1]];
+  run(eyes, [...start,[.496,1],[.507,.07],[.522,1],[.63,1],[.69,0],[1,0]]
     .map(([offset, open]) => ({ offset, opacity: Math.min(1, open * 2), scale: '1 ' + open })));
 }
 
@@ -339,6 +341,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
       delete moves[0].body.el.dataset.choice;
     }
     land?.();
+    if (plan.paper) delete plan.target.card.dataset.patrol;
     for (const a of animations) a.cancel();
     for (const el of extras) el.remove();
     for (const { body } of moves) body.el.classList.remove('walking', 'noticed');
@@ -348,7 +351,13 @@ export function performTrip(plan, view, lookFor, done, consult) {
     if (paused || stopped) return;
     paused = true;
     cancelAnimationFrame(frame);
-    for (const a of animations) a.pause();
+    // A pending pause can advance a fast dive by a whole frame. Pin the
+    // sampled time now so the link stays where the pointer found it.
+    const time = clock.currentTime;
+    for (const a of animations) {
+      a.pause();
+      if (time != null) a.currentTime = time;
+    }
     for (const { body } of moves) body.el.classList.add('noticed');
   }
   // Preserve the exact transform under a tap, including when the action opens
@@ -419,7 +428,11 @@ export function performTrip(plan, view, lookFor, done, consult) {
   }
   const listen = (el, frames) => waiting.push(run(el, frames));
   if (moves[0].kind === 'patrol') {
-    watchDragon(plan.target.card, moves[0].at, lookFor, run);
+    if (plan.paper) {
+      extras.push(keepPlane(plan.paper, run));
+      plan.target.card.dataset.patrol = 'paper';
+    }
+    watchDragon(plan.target.card, moves[0].at, lookFor, run, !!plan.paper);
   } else if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
     expression(plan.target.card, moves[0].direction, false, lookFor, listen);
   } else if (plan.target.node) {

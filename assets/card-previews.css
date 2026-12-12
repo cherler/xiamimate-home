@@ -602,6 +602,17 @@
   text-shadow: 0 1px 3px #fff;
   pointer-events: none;
 }
+.story-flight {
+  position: fixed;
+  z-index: 14;
+  top: -21px;
+  left: -27px;
+  width: 54px;
+  height: 42px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #192d385e) drop-shadow(0 0 2px #fff5c26b);
+}
+.story-flight svg { display: block; width: 100%; height: 100%; }
 .walking-limbs, .walking-limbs * { position: absolute; pointer-events: none; }
 .walking-limbs { inset: 0; z-index: 1; filter: drop-shadow(0 1px 1px #06152230); }
 .gallery-filter .walking-limbs, .gallery-filter .walking-limbs span { display: block; margin: 0; opacity: 1; }
@@ -623,5 +634,5 @@
 .walking-leg.left svg { scale: -1 1; }
 @media (prefers-reduced-motion:reduce) {
   .roamer, .walking { transform: none !important; }
-  .walking-limbs, .cup-heart, .jade-dragon { display: none; }
+  .walking-limbs, .cup-heart, .jade-dragon, .story-flight { display: none; }
 }

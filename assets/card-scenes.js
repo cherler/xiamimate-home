@@ -1,5 +1,6 @@
 import { readScore } from './card-score.mjs?v=world-1';
-import { createPlaymates } from './playmates.mjs?v=turn-1';
+import { createPlaymates } from './playmates.mjs?v=story-1';
+import { toss } from './flight.mjs?v=story-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=world-1';
 
@@ -29,7 +30,7 @@ function startDirector() {
   let visitors = 0, flinchAfter = Infinity;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=turn-2').then(module => {
+  import('./playground.mjs?v=story-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -88,6 +89,9 @@ function startDirector() {
       reaction.stop();
       reaction = null;
       delete gallery.dataset.encounter;
+      delete gallery.dataset.story;
+      delete gallery.dataset.from;
+      delete gallery.dataset.to;
     }
     if (trip) {
       trip.stop();
@@ -200,18 +204,42 @@ function startDirector() {
     if (plan) lead = lead.card ? actors.find(a => a.card === lead.card) : yard.dropped(lead.node);
     if (!lead) return;
     const exchange = playmates.meet(lead, target, actors, performance.now(), plan);
-    reaction = respond(exchange, lookFor);
     gallery.dataset.encounter = exchange.feeling;
-    const { clock } = reaction;
-    current = clock;
-    clock.onfinish = () => {
-      if (current !== clock) return;
+    showReaction(respond(exchange, lookFor), (actors, view, now) => {
+      const gift = playmates.stories.after(exchange, actors, view, now);
+      if (gift) deliver(gift, view);
+    });
+  }
+
+  // One clock owns the stage. The continuation belongs to that clock only.
+  // A click, filter, scroll or blur cancels it along with the visible action.
+  function showReaction(part, follow) {
+    reaction = part;
+    current = part.clock;
+    current.onfinish = () => {
+      if (current !== part.clock) return;
       clearStage();
-      if (available()) wake(350);
+      if (!available()) return;
+      follow(actorsOnScreen(), viewport(), performance.now());
+      if (!current && !trip) wake(350);
     };
   }
 
-  function recess(now, opening = null) {
+  function deliver(leg, view, previous) {
+    const flight = toss(leg, view, lookFor, previous);
+    gallery.dataset.story = leg.beat;
+    gallery.dataset.from = leg.from.id;
+    gallery.dataset.to = leg.to.id;
+    showReaction(flight, (actors, screen, now) => {
+      const caught = playmates.stories.land(leg, actors, screen, now);
+      if (caught?.next) deliver(caught.next, screen, flight.end);
+      else if (caught?.watch && now - lastMove >= 3350 && !visitors) {
+        recess(now, { paper: { id: caught.watch, pose: flight.end } });
+      }
+    });
+  }
+
+  function recess(now, { opening, paper } = {}) {
     const view = viewport(), actors = actorsOnScreen();
     let plan = opening;
     const places = yard.visiblePlaces(view, true);
@@ -223,8 +251,11 @@ function startDirector() {
       // everyone. Leave a hovered, dragged or off-screen mark alone.
       const host = !visitors && !returning && places.find(p => p.id === 'logo' && !out.includes(p));
       if (host) {
-        const front = actors.filter(a => a.rect.top < view.height * .4);
-        plan = playmates.invite(front, view, now, [host]);
+        if (paper) {
+          plan = playmates.invite(actors.filter(a => a.id === paper.id), view, now, [host]);
+          if (plan) plan.paper = paper.pose;
+        }
+        plan ??= playmates.invite(actors.filter(a => a.rect.top < view.height * .4), view, now, [host]);
       }
       plan ??= playmates.invite(actors, view, now, returning ? out : places.filter(p => !out.includes(p)));
       if (plan) plan.returning = !!returning;
@@ -261,6 +292,10 @@ function startDirector() {
       due = performance.now() + pause;
       flinchAfter = performance.now() + 850;
       nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
+      if (opening && played && reached && available()) {
+        const leg = playmates.stories.open(plan, actorsOnScreen(), view, performance.now());
+        if (leg) deliver(leg, view);
+      }
       if (played && reached && !opening && !plan.returning && plan.target.card
         && !['logo', 'footer'].includes(plan.lead.id)) notice(plan.lead, plan);
       // On phones the cards can see a neighbor wave from the next seat
@@ -349,8 +384,10 @@ function startDirector() {
       const target = neighbors.find(a => a.id === cue?.scene.partner)
         || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
       for (const id of cast) introduced.add(id);
-      return recess(performance.now(), { kind: 'tiptoe', lead: actor, target, ms: 2860 + Math.round(Math.random() * 450),
-        mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local' });
+      return recess(performance.now(), { opening: {
+        kind: 'tiptoe', lead: actor, target, ms: 2860 + Math.round(Math.random() * 450),
+        mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local',
+      } });
     }
     const { tracks, duration } = openingScore(cast, vertical, cue?.scene);
     if (!tracks.some(t => t.id === anchor.id)) return false;
