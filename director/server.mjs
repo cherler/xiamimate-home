@@ -55,7 +55,8 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
   }
 
   async function plan(stage, address) {
-    const at = now(), stageKey = (stage.recess ? 'yard/' : '') + stage.axis + '/' + stage.cast.join(',');
+    const prefix = stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
+    const at = now(), stageKey = prefix + stage.axis + '/' + stage.cast.join(',');
     const previous = new Set(stage.recent.map(scene => scene.plan));
     const matches = store.plans.filter(p => p.stageKey === stageKey && p.model === model && at - p.created < 7 * day);
     const fresh = matches.filter(p => at - p.created < 6 * hour && !previous.has(p.id));

@@ -32,6 +32,12 @@ const recess = [
   '同一批尽量不要重复玩法。伙伴可以回访，刚被发现的孩子先害羞一会，体力低的少跑动。play 不影响原本的 partner 和 beats。只用给定 ID，禁止坐标、链接、代码。',
 ].join('\n');
 
+const guests = [
+  '地点也会主动来找卡片。每幕再加一个独立的 guest 字段，例如 "guest":{"from":"blog","mood":"curious"}。from 选一个地点 ID，mood 从以上四种心情选。收件人就是本幕 lead。',
+  'logo 是调皮的小虾，喜欢和速度快的孩子比一比。coffee 会带杯热饮慰问累了的孩子。filters 是爱点名的分类班长。blog 是四处送信的纸飞机。github 喜欢敲代码、对暗号。about 慢热，会先探头再靠近。footer 慢悠悠地巡夜。',
+  '同一批让不同的访客出发。可让刚被串门的地点回访，也可以自由结伴，guest 和 play 各自独立。最近课间中 greet 表示有地点去找过卡片。',
+].join('\n');
+
 export async function compose(stage, key, { signal, repair = '' } = {}) {
   const response = await fetch('https://api.minimax.cn/v1/chat/completions', {
     method: 'POST', redirect: 'error', signal: signal || AbortSignal.timeout(22000),
@@ -39,7 +45,7 @@ export async function compose(stage, key, { signal, repair = '' } = {}) {
     body: JSON.stringify({
       model, reasoning_effort: 'low', reasoning_split: true, max_completion_tokens: 2600,
       messages: [
-        { role: 'system', content: stage.recess ? direction + '\n' + recess : direction },
+        { role: 'system', content: [direction, stage.recess && recess, stage.recess?.guests && guests].filter(Boolean).join('\n') },
         { role: 'user', content: JSON.stringify({
           cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
           角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),

@@ -30,11 +30,26 @@ test('only known destinations, partners and coarse memories cross the director b
   assert.equal(read([2, 4], [{ ...event, to: 'url' }]), null);
 });
 
+test('reverse invitations only carry a known visitor and a mood, independent of card wishes', () => {
+  const read = guest => readScore({ scenes: [{ ...sample[0], guest }, sample[1]] }, stage.cast)[0];
+  const guest = { from: 'coffee', mood: 'shy' };
+  assert.deepEqual(read({ ...guest, href: 'ignored', to: 'games' }).guest, guest);
+  assert.equal(read({ ...guest, from: 'guard' }).guest, undefined);
+  assert.equal(read({ ...guest, mood: 'open' }).guest, undefined);
+  const event = { lead: 'logo', kind: 'greet', to: 'games', result: 'done' };
+  const take = (e, guests = true) => readStage({ ...stage, recess: { energy: [2, 4], recent: [e], guests } });
+  assert.deepEqual(take(event).recess.recent, [event]);
+  assert.equal(take({ ...event, to: 'blog' }), null);
+  assert.equal(take({ ...event, lead: 'atlas' }), null);
+  assert.equal(take(event, false), null);
+});
+
 test('old and new plans have separate caches, but moods and memories share a generation budget', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'xiami-play-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 2,
-    generate: async ({ recess }) => recess ? sample.map(s => ({ ...s, play: { kind: 'explore', to: 'logo', mood: 'bold' } })) : sample,
+  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 3,
+    generate: async ({ recess }) => recess ? sample.map(s => ({ ...s, play: { kind: 'explore', to: 'logo', mood: 'bold' },
+      guest: recess.guests ? { from: 'coffee', mood: 'shy' } : undefined })) : sample,
   }).listen(0, '127.0.0.1');
   await once(service, 'listening');
   t.after(() => { service.closeAllConnections(); service.close(); });
@@ -45,6 +60,9 @@ test('old and new plans have separate caches, but moods and memories share a gen
   assert.equal((await send()).scenes[0].play, undefined);
   assert.equal((await send({ energy: [4, 4], recent: [] })).scenes[0].play.to, 'logo');
   assert.equal((await send({ energy: [1, 3], recent: [] })).delivery, 'cached');
+  assert.equal((await send({ energy: [4, 4], recent: [], guests: true })).scenes[0].guest.from, 'coffee');
+  assert.equal((await send({ energy: [1, 2], recent: [], guests: true })).delivery, 'cached');
+  assert.equal((await send({ energy: [1, 3], recent: [] })).scenes[0].guest, undefined);
   assert.equal((await send()).delivery, 'cached');
 });
 test('only known neighboring actors and bounded numeric motion reach playback', () => {

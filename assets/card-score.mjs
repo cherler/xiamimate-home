@@ -1,6 +1,7 @@
 // Shared by the ECS director and the browser. A score contains data, never executable motion.
 export const cardIds = ['guard', 'games', 'chaoshengli', 'crossborder', 'putian-voice', 'astrolabe', 'atlas', 'cslab', 'model-lab'];
 export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about', 'footer'];
+const moods = ['bold', 'shy', 'curious', 'playful'];
 
 function destination(lead, kind, to) {
   if (kind === 'explore') return landmarks.includes(to);
@@ -14,12 +15,14 @@ function readRecess(value, cast) {
     || !Array.isArray(value.recent) || value.recent.length > 3) return null;
   const recent = [];
   for (const event of value.recent) {
-    if (!event || !cardIds.includes(event.lead) || !destination(event.lead, event.kind, event.to)
-      || !['done', 'caught'].includes(event.result)) return null;
+    if (!event || !['done', 'caught'].includes(event.result)) return null;
     const { lead, kind, to, result } = event;
+    if (kind === 'greet') {
+      if (value.guests !== true || !landmarks.includes(lead) || !cardIds.includes(to)) return null;
+    } else if (!cardIds.includes(lead) || !destination(lead, kind, to)) return null;
     recent.push({ lead, kind, to, result });
   }
-  return { energy: [...value.energy], recent };
+  return { energy: [...value.energy], recent, ...(value.guests === true ? { guests: true } : {}) };
 }
 
 export function readStage(input) {
@@ -69,8 +72,14 @@ export function readScore(raw, cast, reject = () => null) {
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
     const play = scene.play;
-    if (play && destination(lead, play.kind, play.to) && ['bold', 'shy', 'curious', 'playful'].includes(play.mood)) {
+    if (play && destination(lead, play.kind, play.to) && moods.includes(play.mood)) {
       clean.play = { kind: play.kind, to: play.to, mood: play.mood };
+    }
+    // Reverse invitations are independent of a card's own play. The addressee
+    // is always the scene lead. Never take links, labels or selectors from AI.
+    const guest = scene.guest;
+    if (guest && landmarks.includes(guest.from) && moods.includes(guest.mood)) {
+      clean.guest = { from: guest.from, mood: guest.mood };
     }
     scenes.push(clean);
   }
