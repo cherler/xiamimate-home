@@ -206,3 +206,13 @@ test('L10: affordable choices use current visible neighbors and never send geome
   group.remember({ lead: down, target: up, kind: 'visit' }, false, 100);
   assert.deepEqual(group.options(['games'], [up,down], phone, 200, []), [[]]);
 });
+
+test('L10: a leaning desktop racer responds to its intended neighbor without a risky seat exchange', () => {
+  const group = createPlaymates(() => .3);
+  const tilted = seat('games',478.7,106.6,415.4,253.5);
+  group.suggest([{ lead: 'games', play: { kind: 'chase', to: 'guard', mood: 'bold' } }]);
+  const plan = group.choose([guard,tilted,lab], view, 12000);
+  assert.deepEqual([plan.kind,plan.target.id,plan.short,plan.source], ['chase','guard','dash','minimax']);
+  assert.equal(group.choose([guard,games], view, 12000).short, undefined);
+  assert.equal(group.choose([tilted,lab], view, 12000).source, 'local');
+});

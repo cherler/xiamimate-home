@@ -9,12 +9,14 @@ const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 35
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
 const paired = kind => kind === 'swap' || kind === 'chase';
 
-// On a narrow screen two neighbors can answer each other in their own
-// seats. Do not recruit a hidden friend or turn a swap into a mock arrival.
+// Neighbors can answer from their own seats when travel is unsafe. Do not
+// recruit a hidden friend or turn a swap into a mock arrival.
 function shortForm(kind, lead, target, view) {
-  if (!view.mobile || lead.id === target.id || target.rect.top < 0 || target.rect.bottom > view.height) return;
+  if (lead.id === target.id || target.rect.top < 0 || target.rect.bottom > view.height) return;
+  if (!view.mobile && possible(kind, lead, target, view)) return;
   const action = { chase: 'dash', hide: 'peek', visit: 'wave' }[kind];
-  if (action && neighborGap(lead.rect, target.rect, 'column', view.gap ?? 16) !== null) return action;
+  const axis = view.mobile ? 'column' : 'row';
+  if (action && neighborGap(lead.rect, target.rect, axis, view.gap ?? 16) !== null) return action;
 }
 
 // A landmark has a motive even when nobody has visited it yet.
@@ -199,7 +201,7 @@ export function createPlaymates(random = Math.random) {
           const pace = { bold: .94, playful: .98, curious: 1.03, shy: 1.08 }[attitude];
           best = { lead, target, kind, reply, mood: attitude, source: invited ? 'minimax' : 'local',
             ...(short && { short }),
-            ms: view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
+            ms: short ? Math.round(1820 * pace) : view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
         }
       }
     }

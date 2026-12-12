@@ -321,8 +321,10 @@ export function arrived(plan, move) {
 // Both feet stay planted. A runner stops short when the other card ducks,
 // a hider peeks back after a pause, and a greeting gets a delayed hand wave.
 export function shortExchange({ lead, target, short, mood, ms }, view, lookFor) {
-  const gap = neighborGap(lead.rect, target.rect, 'column', view.gap) ?? 0;
-  const dir = target.rect.top > lead.rect.top ? 1 : -1;
+  const vertical = view.mobile;
+  const gap = neighborGap(lead.rect, target.rect, vertical ? 'column' : 'row', view.gap) ?? 0;
+  const edge = vertical ? 'top' : 'left';
+  const dir = target.rect[edge] > lead.rect[edge] ? 1 : -1;
   const animations = [], extras = [];
   const animate = (el, frames, id = '') => {
     animations.push(el.animate(frames, { duration: ms, id }));
@@ -336,12 +338,13 @@ export function shortExchange({ lead, target, short, mood, ms }, view, lookFor) 
       : short === 'peek'
         ? [[-.15, -4, -4, -1.4], [0, replying ? -5 : 7, 6, 2.5], [.22, 2, 4, 1.5]]
         : [[-.11, 0, 0, 0], [0, 0, 5, 1.1, .98], [.1, 0, -2, 0]];
-    const poses = [[0], ...beats.map(([dt,x,y,r,scale]) => [at+dt,x*side,y*side,r*side,scale]), [1]];
-    const room = Math.min(gap, actor.rect.left, view.width - actor.rect.right);
-    animate(face, bodyFrames(poses, actor.rect, room, true), 'short-' + short + '-' + actor.id);
+    const poses = [[0], ...beats.map(([dt,x,y,r,scale]) =>
+      [at+dt, (vertical ? x : y)*side, (vertical ? y : x)*side, r*side, scale]), [1]];
+    const room = Math.min(gap, actor.rect.left, view.width - actor.rect.right, actor.rect.top, view.height - actor.rect.bottom);
+    animate(face, bodyFrames(poses, actor.rect, room, vertical), 'short-' + short + '-' + actor.id);
     const appear = replying ? .22 : 0;
     showLook(face, { appear, accent: at, blink: at + (short === 'wave' ? .21 : .105), end: .98,
-      looks: [[0,0], [at-.16,side], [at+.07,side], [.83, short === 'peek' ? -side : 0]] }, true, animate);
+      looks: [[0,0], [at-.16,side], [at+.07,side], [.83, short === 'peek' ? -side : 0]] }, vertical, animate);
     if (short === 'wave') {
       const hand = mitten(lookFor(face));
       extras.push(hand);
