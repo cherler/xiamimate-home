@@ -5,13 +5,31 @@ import { landmarks } from './card-score.mjs?v=paper-1';
 export function createRelationships({ intend, feel, energy, receive }) {
   const memories = new Map(), listeningUntil = new Map();
   const key = (a, b) => a + '/' + b;
-  function opinion(a, b, now) {
+  // Meeting someone again must not renew an older favour or a refusal.
+  function record(a, b, now, event) {
+    for (const [pair, old] of memories) {
+      if (old.at + 70000 <= now && !(old.helpUntil > now || old.quietUntil > now)) memories.delete(pair);
+    }
+    const pair = key(a, b);
+    memories.set(pair, { at: -Infinity, ...memories.get(pair), ...event });
+  }
+  function impression(a, b, now) {
     const record = memories.get(key(a, b));
-    if (!record || now - record.at > 70000) return 0;
+    if (!record || now - record.at >= 70000) return 0;
     return record.value * (1 - (now - record.at) / 70000);
   }
-  function wary(a, b, now) {
-    return memories.get(key(a, b))?.avoidUntil > now;
+  function gratitude(a, b, now) {
+    const until = memories.get(key(a, b))?.helpUntil;
+    return until > now ? 3 * (until - now) / 180000 : 0;
+  }
+  function opinion(a, b, now) {
+    return impression(a, b, now) + gratitude(a, b, now);
+  }
+  function avoiding(from, to, now) {
+    const self = memories.get(key(from, to));
+    // Teasing calls for distance on both sides. "No thanks" only restrains
+    // the original asker. The other child is free to come back first.
+    return self?.quietUntil > now || self?.avoidUntil > now || memories.get(key(to, from))?.avoidUntil > now;
   }
   function witness(actors, lead, target, trait, now) {
     const distance = (a, b) => Math.hypot(
@@ -25,16 +43,17 @@ export function createRelationships({ intend, feel, energy, receive }) {
     const from = lead.id, to = target.id;
     const person = !landmarks.includes(from);
     const a = character(from), b = character(to);
-    const previous = opinion(to, from, now);
+    const previous = impression(to, from, now);
+    const familiar = previous + gratitude(to, from, now) > .48;
     const tease = person && b.nature === 'shy' &&
-      (kind === 'chase' || (a.trait === 'rascal' && !reply && kind !== 'hide'));
+      (kind === 'chase' || (a.trait === 'rascal' && !reply && kind !== 'hide'
+        && !gratitude(from, to, now) && !gratitude(to, from, now)));
     const gift = from === 'coffee';
     const value = Math.max(-3, Math.min(3, previous + (tease ? -1 : 1)));
     const alarm = tease && previous < -.45;
     const feeling = alarm ? 'dodge' : tease ? 'startled'
-      : previous > .48 ? 'delighted' : gift ? 'thanks' : 'curious';
-    for (const [pair, event] of memories) if (now - event.at > 70000) memories.delete(pair);
-    memories.set(key(to, from), { at: now, value, avoidUntil: alarm ? now + 18000 : 0 });
+      : familiar ? 'delighted' : gift ? 'thanks' : 'curious';
+    record(to, from, now, { at: now, value, avoidUntil: alarm ? now + 18000 : 0 });
     if (kind === 'drop') receive(lead, target, now);
 
     let helper, action;
@@ -52,7 +71,7 @@ export function createRelationships({ intend, feel, energy, receive }) {
       if (person && !reply && kind !== 'hide' && kind !== 'wave') {
         // An answer is a single initiative. It cannot queue another answer.
         intend(to, 'reply', { to: from, mood: b.nature }, now, 40000);
-        if (previous > .48) feel(to, 'playful', now, 13000);
+        if (familiar) feel(to, 'playful', now, 13000);
       }
       if (!gift && !reply && kind !== 'hide') {
         helper = witness(actors, lead, target, 'echo', now);
@@ -65,5 +84,9 @@ export function createRelationships({ intend, feel, energy, receive }) {
     }
     return { lead, target, feeling, helper, action };
   }
-  return { meet, wary, opinion };
+  return {
+    meet, avoiding, opinion, gratitude,
+    declined(asker, refuser, now) { record(asker, refuser, now, { quietUntil: now + 90000 }); },
+    helped(recipient, helper, now) { record(recipient, helper, now, { helpUntil: now + 180000 }); },
+  };
 }

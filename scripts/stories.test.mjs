@@ -147,10 +147,14 @@ test('L11: the invited child can decline. Only a named volunteer can take over, 
   const substitute = story.answer(cue, actors, view, 1200).next;
   assert.deepEqual([substitute.from, substitute.to, substitute.beat], [games, guard, 'rescue']);
   assert.deepEqual(story.land(substitute, actors, view, 2300), { watch: guard.id });
-  assert.deepEqual(story.answer(cue, [games, stall, dash], view, 1200), { watch: games.id });
-  const alone = story.offer({ ...decline, join: undefined }, actors, view, 1);
-  assert.deepEqual(story.answer(alone, actors, view, 1200), { watch: games.id });
-  assert.equal(story.answer(cue, [guard, games], view, 1200), null);
+  // Each alternative starts before anyone has remembered the refusal.
+  const absent = world().stories;
+  const invitation = absent.offer(decline, actors, view, 1);
+  assert.equal(absent.answer(invitation, [guard, games], view, 1200), null);
+  assert.deepEqual(absent.answer(invitation, [games, stall, dash], view, 1200), { watch: games.id });
+  const solo = world().stories;
+  const alone = solo.offer({ ...decline, join: undefined }, actors, view, 1);
+  assert.deepEqual(solo.answer(alone, actors, view, 1200), { watch: games.id });
 });
 
 test('L11: accept then hand off, change one’s mind then return, or decide to keep it', () => {

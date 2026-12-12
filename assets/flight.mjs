@@ -163,8 +163,11 @@ export function toss(leg, view, lookFor, previous) {
   const gift = isHeart(leg.beat);
   const prop = token(gift);
   const points = arc(previous || a.palm, b.palm, view, leg.beat);
+  // No patrol inherits a later return. Tuck the plane away at the catch.
+  if (leg.memory) points.at(-1).scale = 0;
   const pace = { playful: 880, curious: 975, bold: 920, shy: 1080 }[character(leg.from.id).nature];
-  const duration = pace + Math.min(400, Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) * .43) + (leg.waving ? 210 : 0);
+  const duration = pace + Math.min(400, Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) * .43)
+    + (leg.waving ? 210 : leg.memory ? 240 : 0);
   const animations = [];
   function run(el, frames, id = '') {
     const animation = el.animate(frames, { duration, fill: 'both', id });
@@ -194,10 +197,12 @@ export function toss(leg, view, lookFor, previous) {
       { offset: 0, opacity: previous && (!catching || (leg.script && ['throw', 'rescue'].includes(leg.beat))) ? 1 : 0 },
       { offset: .12, opacity: 1, scale: '1 1' }, { offset: blink - .04, scale: '1 1' },
       { offset: blink, scale: '1 .14' }, { offset: blink + .055, scale: '1 1.12' },
-      { offset: .91, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !gift ? 1 : 0 },
+      { offset: .91, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !gift && !leg.memory ? 1 : 0 },
     ]);
     run(eyes.firstElementChild, points.map(({ offset, x, y }) => {
-      if (hand && !catching && offset > 0 && offset <= .2) ({ x, y } = b.at);
+      // Recognize each other first, then follow the heart or the plane.
+      if (leg.memory && offset <= .2) ({ x, y } = catching ? a.at : b.at);
+      else if (hand && !catching && offset > 0 && offset <= .2) ({ x, y } = b.at);
       const d = Math.max(1, Math.hypot(x - at.x, y - at.y));
       return { offset, translate: (4.7 * (x - at.x) / d) + 'px ' + (3.7 * (y - at.y) / d) + 'px' };
     }));

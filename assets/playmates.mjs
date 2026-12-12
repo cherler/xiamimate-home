@@ -1,9 +1,9 @@
 import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=paper-2';
-import { createRelationships } from './relationships.mjs?v=paper-1';
-import { createCrossroads } from './crossroads.mjs?v=story-1';
+import { createStories } from './stories.mjs?v=memory-1';
+import { createRelationships } from './relationships.mjs?v=memory-1';
+import { createCrossroads } from './crossroads.mjs?v=memory-1';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -57,12 +57,10 @@ function possible(kind, lead, target, view) {
 export function createPlaymates(random = Math.random) {
   const minds = createMinds();
   const { energy, spend, feel, mood, mind, receive, goal, finish, suggest } = minds;
-  const { meet, wary, opinion } = createRelationships(minds);
-  function avoiding(a, b, now) {
-    return wary(a, b, now) || wary(b, a, now);
-  }
+  const relationships = createRelationships(minds);
+  const { meet, avoiding, opinion, gratitude } = relationships;
   const crossroads = createCrossroads(minds, { avoiding, opinion });
-  const stories = createStories(minds, { avoiding, opinion, recentlySeen: crossroads.recentlySeen }, random);
+  const stories = createStories(minds, { ...relationships, recentlySeen: crossroads.recentlySeen }, random);
   const lastGame = new Map(), recent = [], visits = new Map();
   let completed = 0, rounds = 0, blocked = null;
   function remember(plan, played, now) {
@@ -122,7 +120,7 @@ export function createPlaymates(random = Math.random) {
   }
 
   function willing(kind, lead, target, now) {
-    return !avoiding(target.id, lead.id, now) && (!paired(kind)
+    return !avoiding(lead.id, target.id, now) && (!paired(kind)
       || (energy(lead.id, now) >= 2 && energy(target.id, now) >= 2));
   }
 
@@ -139,7 +137,8 @@ export function createPlaymates(random = Math.random) {
         const candidates = targets.filter(target => willing(kind, lead, target, now)
           && (view.mobile && kind !== 'swap' ? shortForm(kind, lead, target, view) : possible(kind, lead, target, view)));
         if (!candidates.length) continue;
-        const target = candidates.find(a => a.id === friend || a.id === place) || candidates[choices.length % candidates.length];
+        const helper = kind === 'visit' && candidates.find(a => gratitude(id, a.id, now) > 0);
+        const target = helper || candidates.find(a => a.id === friend || a.id === place) || candidates[choices.length % candidates.length];
         choices.push([kind, target.id]);
       }
       return choices;

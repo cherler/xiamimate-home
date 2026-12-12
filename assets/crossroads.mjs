@@ -32,7 +32,8 @@ export function createCrossroads({ goal, mood, energy }, { avoiding, opinion }) 
       if (!answering && id === lastCall?.id && now - lastCall.at < 25000) continue;
       if (lead.filter && lead.filter !== 'all' && lead.filter !== caller.card.dataset.category) continue;
       if (rect.top < 0 || rect.bottom > view.height || rect.left < 0 || rect.right > view.width) continue;
-      if (avoiding(lead.id, id, now)) continue;
+      // The bystander is the one calling out to the traveler.
+      if (avoiding(id, lead.id, now)) continue;
       const distance = Math.hypot((here.left + here.width / 2 - rect.left) / rect.width - .5,
         (here.top + here.height / 2 - rect.top) / rect.height - .5);
       if (distance > (view.mobile ? 1.24 : 1.72)) continue;

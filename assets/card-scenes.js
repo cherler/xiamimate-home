@@ -1,9 +1,9 @@
 import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { openingReplay } from './stories.mjs?v=paper-2';
-import { createPlaymates } from './playmates.mjs?v=paper-2';
+import { openingReplay } from './stories.mjs?v=memory-1';
+import { createPlaymates } from './playmates.mjs?v=memory-1';
 import { character } from './characters.mjs?v=world-1';
-import { invitePlane, toss } from './flight.mjs?v=paper-1';
+import { invitePlane, toss } from './flight.mjs?v=memory-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=execution-1';
 
@@ -40,7 +40,7 @@ function startDirector() {
   let nextPaper = 0, lastPaper = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=paper-1').then(module => {
+  import('./playground.mjs?v=memory-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -277,7 +277,7 @@ function startDirector() {
   function playPaper(part, leg, decide) {
     const { script, from, to } = leg;
     gallery.dataset.story = leg.beat || script.reply;
-    gallery.dataset.storySource = script?.replayId ? 'replay' : script ? 'minimax' : 'local';
+    gallery.dataset.storySource = leg.memory ? 'memory' : script?.replayId ? 'replay' : script ? 'minimax' : 'local';
     if (script?.replayId) gallery.dataset.replay = script.replayId;
     gallery.dataset.from = from.id;
     gallery.dataset.to = to.id;
@@ -304,11 +304,26 @@ function startDirector() {
   }
 
   function deliver(leg, view, previous) {
+    if (leg.memory) {
+      // Leave room to see the catch, even if they met on the way to an outing.
+      const at = performance.now();
+      due = Math.max(due, at + 4800);
+      nextScene = Math.max(nextScene, at + 2400);
+    }
     playPaper(toss(leg, view, lookFor, previous), leg, playmates.stories.land);
   }
 
   function recess(now, { opening, paper } = {}) {
     const view = viewport(), actors = actorsOnScreen();
+    // Use a free outing, never a second clock. Keep the opening, the first
+    // dragon patrol and a ready director debut ahead of a remembered favour.
+    if (!opening && !paper && (visitors || outings)) {
+      const leg = playmates.stories.followUp(actors, view, now);
+      if (leg) {
+        deliver(leg, view);
+        return true;
+      }
+    }
     let plan = opening;
     const places = yard.visiblePlaces(view, true);
     const out = places.filter(p => p.node.classList.contains('roamer'));

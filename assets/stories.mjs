@@ -49,10 +49,51 @@ function distance(a, b) {
 
 // Only the current throw exists. The next player is chosen at the catch,
 // after a new score, a change of seat or someone leaving can affect it.
-export function createStories({ energy, goal, encourage }, { avoiding, opinion, recentlySeen }, random) {
+export function createStories({ energy, goal, encourage }, { avoiding, opinion, recentlySeen, declined, helped }, random) {
   let nextGift = 0;
+  // One plane, and at most one outstanding thank-you per child. Keep IDs,
+  // never seats, DOM nodes, timers or a copy of the director's proposal.
+  const pending = new Map();
   const close = (a, b, now) => a && b && a.id !== b.id && !avoiding(a.id, b.id, now)
     && distance(a.rect, b.rect) <= 1.75;
+
+  function rememberHelp(from, to, now, immediate = false) {
+    helped(from, to, now);
+    const key = 'thanks/' + from;
+    if (immediate) pending.delete(key);
+    else pending.set(key, { from, to, beat: 'thanks', since: now });
+  }
+
+  // Commit only at the actual end of an exchange. A volunteer can disappear
+  // between raising a hand and catching the plane. A pass can stop short.
+  function finishPaper(leg, owner, now) {
+    pending.delete('plane');
+    if (leg.script?.reply === 'decline') {
+      declined(leg.script.lead, leg.script.to, now);
+      if (leg.beat === 'rescue') rememberHelp(leg.from.id, owner, now);
+    } else if (leg.beat !== 'return') {
+      pending.set('plane', { from: owner, to: leg.from.id, beat: 'return', since: now });
+    }
+    return { watch: owner };
+  }
+
+  function followUp(actors, view, now, meeting) {
+    if (!pending.size) return null;
+    const group = visible(actors, view);
+    for (const [key, idea] of pending) {
+      const age = now - idea.since;
+      if (age >= 120000) { pending.delete(key); continue; }
+      if (meeting && !(meeting.includes(idea.from) && meeting.includes(idea.to))) continue;
+      if (age < 5500 || (idea.beat === 'thanks' && now < nextGift)) continue;
+      const from = group.find(a => a.id === idea.from);
+      const to = group.find(a => a.id === idea.to);
+      if (!close(from, to, now) || energy(from.id, now) < 2 || energy(to.id, now) < 2) continue;
+      // Once launched, cancellation must not cause another attempt.
+      pending.delete(key);
+      return { from, to, beat: idea.beat, memory: true };
+    }
+    return null;
+  }
 
   // Pass only the IDs of a contiguous group in its current seating order.
   // The cast is at most three. After a swap DOM order can be misleading.
@@ -60,9 +101,11 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     const edge = axis === 'column' ? 'top' : 'left';
     const group = visible(actors, view).filter(a => cast.includes(a.id) && energy(a.id, now) >= 2)
       .sort((a, b) => a.rect[edge] - b.rect[edge]);
+    // Seating is undirected. Recheck the actual invitation in offer().
+    const neighbors = (a, b) => close(a, b, now) || close(b, a, now);
     for (let i = 1; i < group.length; i++) {
-      if (!close(group[i - 1], group[i], now)) continue;
-      const count = close(group[i], group[i + 1], now) ? 3 : 2;
+      if (!neighbors(group[i - 1], group[i])) continue;
+      const count = neighbors(group[i], group[i + 1]) ? 3 : 2;
       return group.slice(i - 1, i - 1 + count).map(a => a.id);
     }
   }
@@ -105,7 +148,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     if (!fresh) return null;
     const { from, to, volunteer } = fresh;
     if (script.reply !== 'decline') return { next: { from, to, beat: 'throw', script } };
-    if (!cue.volunteer || !volunteer) return { watch: from.id };
+    if (!cue.volunteer || !volunteer) return finishPaper(cue, from.id, now);
     return { next: { from, to: volunteer, beat: 'rescue', script } };
   }
 
@@ -123,7 +166,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     let best, high = -Infinity;
     for (const actor of group) {
       const { id } = actor;
-      if (id === from.id || id === except || avoiding(id, from.id, now)) continue;
+      if (id === from.id || id === except || avoiding(from.id, id, now)) continue;
       const away = distance(actor.rect, from.rect);
       if (away > 1.7) continue;
       const asks = wants(id, from.id);
@@ -142,15 +185,22 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
   }
 
   function after(exchange, actors, view, now) {
-    if (now < nextGift) return null;
+    // If they happen to meet, there's no need to wait for a free outing.
+    if (exchange.lead.card && !exchange.action && ['delighted', 'curious'].includes(exchange.feeling)) {
+      return followUp(actors, view, now, [exchange.lead.id, exchange.target.id]);
+    }
     const group = visible(actors, view);
     const from = group.find(a => a.id === exchange.target.id);
     if (!from) return null;
     if (exchange.action === 'protect') {
       const to = group.find(a => a.id === exchange.helper?.id);
-      if (to && !avoiding(from.id, to.id, now)) return { from, to, beat: 'thanks' };
+      if (to) {
+        const immediate = now >= nextGift && !avoiding(from.id, to.id, now);
+        rememberHelp(from.id, to.id, now, immediate);
+        if (immediate) return { from, to, beat: 'thanks' };
+      }
     }
-    if (exchange.lead.id === 'coffee') {
+    if (exchange.lead.id === 'coffee' && now >= nextGift) {
       const to = neighbor(from, group, now, null, true)?.actor;
       if (to) return { from, to, beat: 'share' };
     }
@@ -163,10 +213,12 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     const sender = group.find(a => a.id === leg.from.id);
     if (!catcher || !sender || avoiding(sender.id, catcher.id, now)) return null;
     if (leg.beat === 'share' || leg.beat === 'thanks') {
+      if (leg.beat === 'share') rememberHelp(catcher.id, sender.id, now);
       encourage(catcher.id, leg.beat === 'thanks' ? 'bold' : 'playful', now);
       nextGift = now + 12000;
       return null;
     }
+    if (leg.memory) return null;
     if (leg.script) {
       const { end, join } = leg.script;
       if (leg.beat === 'throw' && end !== 'keep' && energy(catcher.id, now) >= 2) {
@@ -175,13 +227,13 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
           return { next: { from: catcher, to, beat: end, waving: end === 'pass', script: leg.script } };
         }
       }
-      return { watch: catcher.id };
+      return finishPaper(leg, catcher.id, now);
     }
     if (leg.beat === 'throw' && energy(catcher.id, now) >= 2) {
       const other = neighbor(catcher, group, now, sender.id, false);
       return { next: { from: catcher, to: other?.actor || sender, beat: other ? 'pass' : 'return', waving: !!other?.waving } };
     }
-    return { watch: catcher.id };
+    return finishPaper(leg, catcher.id, now);
   }
-  return { seats, pick, offer, answer, open, after, land };
+  return { seats, pick, offer, answer, open, after, land, followUp };
 }

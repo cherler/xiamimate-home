@@ -39,6 +39,8 @@
 
 监听同一元素上的 `card-outcome` 事件可检查结局。纸飞机记录的 `kind` 为 `paper`，`done` 表示与提议相符，`adapted` 表示临时收下，`owner` 是最后的持有者。`interrupted` 没有持有者。未选中的提议不计为演出。首次待送的接力结果可在四条反馈中保留一席。
 
+回礼期间，`.application-gallery` 的 `data-story-source` 为 `memory`，`data-story` 是 `thanks` 或 `return`，`data-from` 和 `data-to` 是实际参与者。浏览器在当前页面里记住拒绝方向 90 秒，回礼最多等两分钟，对帮手的偏好在三分钟内淡去。已出手的回礼被打断就结束。服务仍只接收原有的可行选项和编排反馈，`owner` 记录原接力收尾时的持有者。后续本地回礼不产生新的 `card-outcome` 或编排请求。
+
 ### 增加应用卡片
 
 沿用 `index.html` 的 `article.app-card` 模板，填写唯一且稳定的 `data-key`、现有 `data-category`、纯文本 `h2.card-title`、对应封面与链接。若需要在下拉导航展示，也更新首页与关于页的菜单。筛选数量、角色名单和行动资格从卡片读取。键用小写英文字母开头，只含小写字母、数字和连字符，最长 48 字符，不与页面地点重名。新卡根据键得到固定的初始习惯。要为它写专属性格，只需补充 `assets/characters.mjs`。添加、删除、调序或修改角色后，运行 `node --test scripts/*.test.mjs director/tests.mjs`，将安装脚本列出的文件同步到 ECS 并重启服务。仅更新 Pages 时，新增角色可在浏览器独立活动，涉及它的模型请求要等服务端名单同步才能通过。
