@@ -488,3 +488,73 @@
   line-height: 1.2;
   text-shadow: 0 2px 6px #10212dba;
 }
+
+/* Keep the toolbar and all its hit areas above a visitor. */
+.gallery-toolbar { z-index: auto; }
+.gallery-toolbar > :is(.gallery-filters, .scene-control) { z-index: 3; }
+.yard-spark {
+  pointer-events: none;
+  position: fixed;
+  z-index: 21;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  background: #efa929;
+  clip-path: polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%);
+}
+
+/* Animate the ink and icons only. In particular, the primary link has an
+   absolutely positioned hit area that must still cover the whole card. */
+@media (prefers-reduced-motion: no-preference) {
+  .mp-page:has(.scene-control[aria-pressed="true"]:not([hidden])) {
+    @media (min-width: 761px) {
+      & .gallery-filter span { display: inline-block; }
+    }
+    & :is(.brand-mark-link, .sf-brand, .support-entry, .gallery-filter, .switch, .card-source):is(:hover, :active)
+      :is(.brand-mark img, svg, .gallery-filter span),
+    & .scene-control:hover::before {
+      animation: greet-bob .55s ease-out;
+    }
+    & :is(.top-actions a, .sf-links a, .sw-item, .card-source, a.card-note):is(:hover, :active) {
+      animation: friendly-underline .55s ease-out both;
+      text-decoration: underline;
+    }
+    & .card-face:hover .card-primary {
+      animation: friendly-light .56s ease-out;
+    }
+    & .support-entry { position: relative; }
+    & .support-entry:hover::before, & .support-entry:hover::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      width: 2px;
+      height: 6px;
+      border-left: 1.5px solid currentColor;
+      border-radius: 50%;
+      animation: coffee-steam .82s ease-out both;
+      pointer-events: none;
+    }
+    & .support-entry:hover::after { left: 20px; animation-delay: .13s; }
+  }
+}
+@keyframes greet-bob {
+  23% { translate: 0 1px; rotate: -8deg; scale: 1.06 .88; }
+  53% { translate: 0 -4px; rotate: 9deg; scale: 1 1.1; }
+  78% { translate: 0 1px; rotate: -3deg; }
+}
+@keyframes friendly-underline {
+  from { text-underline-offset: 6px; text-decoration-color: transparent; }
+  50% { text-underline-offset: 1px; text-decoration-color: currentColor; }
+  to { text-underline-offset: 3px; }
+}
+@keyframes friendly-light {
+  from { box-shadow: 0 0 0 0 #fff8; }
+  to { box-shadow: 0 0 0 6px #fff0; }
+}
+@keyframes coffee-steam {
+  from { opacity: 0; }
+  30% { opacity: .85; translate: -1px -4px; }
+  to { opacity: 0; translate: 2px -12px; }
+}

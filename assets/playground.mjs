@@ -104,6 +104,57 @@ function peek(from, to, view) {
     key(.77, nudge(lip, 0, -52), s, -6), key(.89, approach, s, 8), key(1)];
 }
 
+// Only measure visible destinations at departure. No scrolling or synthetic
+// clicks: every button stays in its original place throughout the greeting.
+export function visiblePlaces(view) {
+  if (view.mobile) return [];
+  const filters = document.querySelector('.gallery-filters')?.getBoundingClientRect();
+  const control = document.querySelector('.scene-control')?.getBoundingClientRect();
+  const spots = {
+    logo: '.topbar .brand-mark-link', coffee: '#support-entry', footer: '.sf-brand .brand-mark',
+    filters: '.gallery-filter[aria-pressed="true"]',
+    blog: ':is(.top-actions,.sf-links) a[href="https://jayhai.cn/"]',
+    github: ':is(.top-actions,.sf-links) a[href="https://github.com/cherler"]',
+    about: ':is(.top-actions,.sf-links) a[href="./about/"]',
+  };
+  const list = [];
+  for (const [id, selector] of Object.entries(spots)) {
+    for (const node of document.querySelectorAll(selector)) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1 || rect.top < 0 || rect.bottom > view.height
+        || node.matches(':hover, :focus-visible')) continue;
+      const point = center(rect);
+      if (!node.contains(document.elementFromPoint(point.x, point.y))) continue;
+      const below = !!node.closest('.site-footer');
+      // The empty stretch of toolbar makes a good perch by the upper links.
+      const shelf = !below && control && filters && point.x > filters.right
+        && control.left - filters.right > 230 ? control.left : null;
+      list.push({ id, node, rect, below, shelf });
+      break;
+    }
+  }
+  return list;
+}
+
+function explore(from, place, view) {
+  const a = center(from), b = center(place.rect);
+  const d = Math.sign(b.x - a.x) || 1, step = place.below ? 1 : -1;
+  const s = clamp(136 / from.width, .27, .39);
+  const edge = place.below ? place.rect.top : place.shelf ? place.rect.bottom : Math.max(view.top, place.rect.bottom);
+  const x = place.shelf ? Math.min(b.x, place.shelf - from.width * s / 2 - 38)
+    : place.id === 'footer' ? b.x + 250 : b.x;
+  const perch = { x, y: edge - step * (from.height * s / 2 + (place.shelf ? 31 : 14)) };
+  const mid = mix(a, perch, .54);
+  const key = (...args) => frame(from, view, ...args);
+  return [key(0), key(.09, nudge(a, -d * 7, -step * 8), .94, -3 * d, dash),
+    key(.21, nudge(a, 0, step * 34), s + .06, 7 * d, out),
+    key(.32, nudge(mid, d * 54, 10), s, 8 * d),
+    key(.44, nudge(perch, -d * 12, -step * 26), s, -9 * d),
+    key(.5, perch, s, 4 * d), key(.57, nudge(perch, 0, -step * 12), s, -3 * d),
+    key(.65, perch, s, 0, dash), key(.77, nudge(mid, -d * 58, -15), s, -7 * d),
+    key(.9, nudge(a, 0, -17), .82, 5 * d, out), key(.97, nudge(a, 0, 4), .98, -1), key(1)];
+}
+
 // Let a shy visitor hesitate on the doorstep. A playful one springs high
 // and turns in the air, while a curious one lingers to take a closer look.
 function stride(frames, from, view, mood) {
@@ -138,7 +189,8 @@ export function route(plan, view) {
   if (plan.kind === 'chase') return [lead, target].map((actor, i) => ({
     actor, frames: chase(lead.rect, target.rect, view, i === 1),
   }));
-  const frames = plan.kind === 'hide' ? peek(lead.rect, target.rect, view)
+  const frames = plan.kind === 'explore' ? explore(lead.rect, target, view)
+    : plan.kind === 'hide' ? peek(lead.rect, target.rect, view)
     : visit(lead.rect, target.rect, view, view.mobile);
   return [{ actor: lead, frames: stride(frames, lead.rect, view, plan.mood) }];
 }
@@ -234,13 +286,52 @@ export function performTrip(plan, view, lookFor, done) {
       transform: tiny ? 'translate(' + (28 - rect.width * .4) + 'px,' + (rect.height * .38 - 38) +
         'px) scale(' + Math.min(2.8, .86 / f.scale) + ')' : 'none',
     })));
-    const glance = plan.mood === 'shy' ? '0px 4px' : plan.mood === 'curious' ? '4px -4px' : '-4px 2px';
+    const glance = plan.kind === 'explore' ? (destination.below ? '0px 4px' : '0px -4px')
+      : plan.mood === 'shy' ? '0px 4px' : plan.mood === 'curious' ? '4px -4px' : '-4px 2px';
     run(eyes.firstElementChild, [
       { offset: 0, translate: side * 4 + 'px 0' },
       { offset: .42, translate: side * 4 + 'px -2px' },
       { offset: .55, translate: glance }, { offset: .65, translate: '0px 0px' },
       { offset: .74, translate: -side * 4 + 'px 0px' }, { offset: 1, translate: '0 0' },
     ]);
+  }
+
+  if (plan.kind === 'explore') {
+    const { node, below, rect, id } = plan.target;
+    const icon = node.querySelector('img, svg, span');
+    const steps = [.36, .45, .51, .57, .68, .75];
+    if (icon) {
+      const beats = id === 'coffee' ? [0, -9, 11, -6, 2, 0] : [0, 12, -17, 7, -2, 0];
+      run(icon, steps.map((offset, i) => ({ offset, rotate: beats[i] + 'deg',
+        translate: '0 ' + [0, -2, -5, 1, -2, 0][i] + 'px', scale: [1, .9, 1.18, .95, 1.05, 1][i], easing: out })));
+    } else {
+      run(node, steps.map((offset, i) => ({ offset, color: [0, 5].includes(i) ? getComputedStyle(node).color : 'var(--cyan-ink)',
+        textShadow: '0 0 ' + [0, 3, 7, 3, 5, 0][i] + 'px rgb(23 185 140 / .44)' })));
+    }
+    // A tiny spark traces the reply from the landmark to the visitor's eyes.
+    const spot = moves[0].frames.find(f => f.offset === .5);
+    const mark = center(icon?.getBoundingClientRect() || rect), visitor = nudge(center(plan.lead.rect), spot.x, spot.y);
+    const spark = document.createElement('span');
+    spark.className = 'yard-spark';
+    spark.setAttribute('aria-hidden', 'true');
+    document.body.append(spark);
+    extras.push(spark);
+    const start = nudge(mark, 0, (below ? -1 : 1) * (rect.height / 2 + 5));
+    const finish = nudge(visitor, 0, (below ? 1 : -1) * 37);
+    run(spark, steps.map((offset, i) => {
+      const dot = mix(start, finish, [0, 0, .25, .55, 1, 1][i]);
+      if (plan.target.shelf && i < 4) dot.y = Math.min(dot.y, rect.bottom + 8);
+      return { offset, opacity: i && i < 5 ? 1 : 0, transform: 'translate(' + dot.x + 'px,' + dot.y +
+        'px) rotate(' + i * 48 + 'deg) scale(' + [0, 1, .7, 1, 1.35, 0][i] + ')' };
+    }));
+  } else if (!view.mobile) {
+    // The category notices when one of its own slips out of line.
+    const group = plan.lead.card.dataset.category;
+    const counter = document.querySelector('.gallery-filter[data-filter="' + group + '"] span');
+    if (counter) run(counter, [
+      { translate: '0 0' }, { translate: '0 -5px', rotate: '15deg' },
+      { translate: '0 1px', rotate: '-10deg' }, { translate: '0 0' },
+    ], { delay: plan.ms * .14, duration: 490, fill: 'none' });
   }
 
   const guest = plan.target.card;

@@ -173,7 +173,7 @@ function startDirector() {
       top: bounds.top, bottom: bounds.bottom,
       mobile: !hover.matches || innerWidth <= 760 };
     const actors = actorsOnScreen();
-    const plan = playmates.choose(actors, view, now);
+    const plan = playmates.choose(actors, view, now, yard.visiblePlaces(view));
     due = now + 9000;
     if (!plan) return false;
     gallery.dataset.recess = plan.kind;

@@ -43,6 +43,25 @@ test('a phone never follows an invitation across the screen', () => {
   assert.equal(plan.source, 'local');
 });
 
+test('the visitor needs a visible landmark, and the whole route stays clear of the header', () => {
+  const group = createPlaymates(() => .5);
+  const coffee = { id: 'coffee', node: {}, shelf: 1321, rect: seat('coffee', 1289, 9, 123, 34).rect };
+  group.suggest([{ lead: 'games', play: { kind: 'explore', to: 'coffee', mood: 'playful' } }]);
+  assert.equal(group.choose([games], view, 0, []), null);
+  assert.equal(group.choose([games], { ...view, mobile: true }, 0, [coffee]), null);
+  const plan = group.choose([games], view, 0, [coffee]);
+  assert.equal(plan.source, 'minimax');
+  assert.equal(plan.target, coffee);
+  for (const mood of ['shy', 'bold', 'curious', 'playful']) {
+    const [{ frames }] = route({ ...plan, mood }, view);
+    for (const [i, f] of frames.entries()) {
+      if (i) assert.ok(f.offset > frames[i - 1].offset);
+      const half = f.scale * (games.rect.height + games.rect.width * Math.abs(f.tilt) * Math.PI / 180) / 2;
+      assert.ok(240 + f.y - half > coffee.rect.bottom);
+    }
+  }
+});
+
 test('all excursions leave the grid intact and come back from finite, in-bounds waypoints', () => {
   for (const kind of ['swap', 'visit', 'hide', 'chase']) {
     const target = ['swap', 'chase'].includes(kind) ? guard : lab;
