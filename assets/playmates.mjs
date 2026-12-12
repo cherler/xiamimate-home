@@ -1,5 +1,6 @@
 import { character } from './characters.mjs?v=world-1';
-import { createMinds } from './minds.mjs?v=story-1';
+import { createMinds } from './minds.mjs?v=execution-1';
+import { neighborGap } from './staging.mjs?v=execution-1';
 import { createStories } from './stories.mjs?v=story-1';
 import { createRelationships } from './relationships.mjs?v=world-1';
 import { createCrossroads } from './crossroads.mjs?v=story-1';
@@ -7,6 +8,14 @@ import { createCrossroads } from './crossroads.mjs?v=story-1';
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
 const paired = kind => kind === 'swap' || kind === 'chase';
+
+// On a narrow screen two neighbors can answer each other in their own
+// seats. Do not recruit a hidden friend or turn a swap into a mock arrival.
+function shortForm(kind, lead, target, view) {
+  if (!view.mobile || lead.id === target.id || target.rect.top < 0 || target.rect.bottom > view.height) return;
+  const action = { chase: 'dash', hide: 'peek', visit: 'wave' }[kind];
+  if (action && neighborGap(lead.rect, target.rect, 'column', view.gap ?? 16) !== null) return action;
+}
 
 // A landmark has a motive even when nobody has visited it yet.
 const visitors = {
@@ -120,17 +129,21 @@ export function createPlaymates(random = Math.random) {
       const impulse = mood(lead.id, now);
       for (const kind of Object.keys(duration)) {
         for (const target of kind === 'explore' ? places : actors) {
-          if (!possible(kind, lead, target, view)) continue;
+          const requested = wish?.kind === kind && wish.to === target.id;
+          const short = requested && !wish.adapted && shortForm(kind, lead, target, view);
+          if (!short && !possible(kind, lead, target, view)) continue;
           if (avoiding(target.id, lead.id, now)) continue;
           if (paired(kind) && (stamina < 2 || energy(target.id, now) < 2)) continue;
-          const invited = wish?.kind === kind && wish.to === target.id;
-          const reply = answer?.to === target.id && kind === 'visit';
+          const invited = requested && (short || !view.mobile || kind === 'swap');
+          const reply = !short && answer?.to === target.id && kind === 'visit';
           const returning = last?.to === lead.id && last.lead === target.id && last.result === 'done';
           // An appointment that survived a diversion should outrank the
           // routine swap before it expires, when both players are free.
           let score = random() * 3 + (invited ? 7 + Math.min(10, (now - wish.since) / 4500) : 0)
             + (favorite === kind ? 2 : 0);
-          if (reply) score += 12;
+          // In a column a full return visit cannot land. Let a feasible
+          // invitation take precedence over another tiny step in place.
+          if (reply) score += view.mobile ? 3 : 12;
           score += opinion(lead.id, target.id, now) + opinion(target.id, lead.id, now);
           // A shared score may keep proposing the same games. Give the ones
           // missing from that score a turn during a longer visit.
@@ -151,13 +164,14 @@ export function createPlaymates(random = Math.random) {
           // Make the first outing unmistakable. Give the first pair who want
           // to trade seats a chance before returning to slower solo scenes.
           if (first && lead.id === 'games') score += 4;
-          if (first && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
+          if (first && !view.mobile && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
           if (completed === 1 && !lastGame.has('swap') && kind === 'swap') score += 10;
           if (score <= high) continue;
           high = score;
           const attitude = impulse || (reply ? answer.mood : invited ? wish.mood : nature);
           const pace = { bold: .94, playful: .98, curious: 1.03, shy: 1.08 }[attitude];
           best = { lead, target, kind, reply, mood: attitude, source: invited ? 'minimax' : 'local',
+            ...(short && { short }),
             ms: view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
         }
       }

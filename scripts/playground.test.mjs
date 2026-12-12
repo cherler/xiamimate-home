@@ -157,3 +157,40 @@ test('no free space means no landing on a protected control', () => {
   const blocked = { ...room,hard:[seat('',0,0,view.width,view.height).rect] };
   assert.equal(landing(measure(games),lab.rect,view,blocked,fixed),undefined);
 });
+
+test('L10: in a narrow column the same partners can play in place without faking a completed trip', () => {
+  for (const [kind, short] of [['chase','dash'], ['hide','peek'], ['visit','wave']]) {
+    const group = createPlaymates(() => .3);
+    const up = seat('guard', 16, 106, 358, 250), down = seat('games', 29, 361, 338, 248);
+    const phone = { ...view, width: 390, height: 844, mobile: true };
+    group.suggest([{ lead: 'games', play: { kind, to: 'guard', mood: 'playful' } }], 0);
+    const plan = group.choose([up, down], phone, 1800);
+    assert.deepEqual([plan.lead.id,plan.target.id,plan.source,plan.short], ['games','guard','minimax',short]);
+    group.deferred(plan, 3200);
+    assert.deepEqual(group.history(['guard','games'], 4200), { energy: [4,4], recent: [] });
+    assert.equal(group.choose([up,down], phone, 26000).short, undefined);
+    const still = kind === 'hide' ? [games,seat('guard', 28, 392)] : [games,guard];
+    const next = group.choose(still, view, 28000);
+    assert.equal(next.source, 'minimax');
+    assert.equal(next.kind, kind);
+    assert.equal(next.short, undefined);
+  }
+});
+test('L10: a half-visible or faraway friend cannot be dragged into a phone chase', () => {
+  const group = createPlaymates(() => .3);
+  const phone = { ...view, width: 390, height: 670, mobile: true };
+  group.suggest([{ lead: 'games', play: { kind: 'chase', to: 'guard', mood: 'bold' } }]);
+  for (const y of [435, 635, 78]) {
+    const plan = group.choose([seat('games', 16, 140, 358, 250),seat('guard', 16, y, 358, 250)], phone, 700);
+    assert.equal(plan?.short, undefined);
+  }
+});
+
+test('L10: an unreachable return visit does not drown out a feasible phone exchange', () => {
+  const group = createPlaymates(() => .3);
+  const a = seat('guard',16,106,358,250), b = seat('games',29,361,338,248);
+  const phone = { ...view, width: 390, height: 844, mobile: true };
+  group.suggest([{ lead: b.id, play: { kind: 'chase', to: a.id, mood: 'bold' } }], 0);
+  group.meet(a, b, [a,b], 14900, { kind: 'scene' });
+  assert.equal(group.choose([a,b], phone, 16600).short, 'dash');
+});

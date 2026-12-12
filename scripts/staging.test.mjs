@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createQueue, neighborGap } from '../assets/staging.mjs';
+import { createQueue, neighborGap, tripResult } from '../assets/staging.mjs';
 
 const actor = (id, x, y, width = 448, height = 252) => ({ id,
   rect: { left: x, top: y, width, height, right: x + width, bottom: y + height } });
@@ -61,4 +61,15 @@ test('L10: a missing or unwilling partner never gets replaced, even at the deadl
   q.add(batch([duet]), 15000);
   assert.equal(q.take([games, guard], 20, 80000).entry, undefined);
   assert.equal(log.at(-1).reason, 'expired');
+});
+
+test('L10: a changed destination is reported separately from a completed appointment', () => {
+  const trip = { lead: games, target: guard, kind: 'visit' };
+  assert.deepEqual(tripResult(trip, 'done', { target: soup }), {
+    lead: 'games', kind: 'visit', to: 'guard', result: 'redirected', actual: 'chaoshengli',
+  });
+  assert.equal(tripResult(trip, 'deferred', { target: soup }).actual, undefined);
+  assert.deepEqual(tripResult({ ...trip, short: 'wave' }, 'adapted'), {
+    lead: 'games', kind: 'visit', to: 'guard', result: 'adapted', reason: 'wave',
+  });
 });

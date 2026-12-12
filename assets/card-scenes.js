@@ -1,6 +1,6 @@
 import { readScore } from './card-score.mjs?v=world-1';
-import { createQueue, neighborGap, sceneResult } from './staging.mjs?v=execution-1';
-import { createPlaymates } from './playmates.mjs?v=story-1';
+import { createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=execution-1';
+import { createPlaymates } from './playmates.mjs?v=execution-1';
 import { toss } from './flight.mjs?v=execution-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=execution-1';
@@ -210,6 +210,7 @@ function startDirector() {
     const bounds = gallery.getBoundingClientRect();
     return { width: document.documentElement.clientWidth, height: innerHeight,
       top: bounds.top, bottom: bounds.bottom,
+      gap: parseFloat(getComputedStyle(gallery).gap),
       mobile: !hover.matches || innerWidth <= 760 };
   }
 
@@ -237,6 +238,7 @@ function startDirector() {
     current = part.clock;
     current.onfinish = () => {
       if (current !== part.clock) return;
+      interrupt = null;
       clearStage();
       if (!available()) return;
       follow(actorsOnScreen(), viewport(), performance.now());
@@ -282,6 +284,18 @@ function startDirector() {
     plan ??= playmates.choose(actors, view, now, yard.visiblePlaces(view));
     due = now + 9000;
     if (!plan) return false;
+    const requested = !opening && !plan.returning && plan.source === 'minimax';
+    if (requested) interrupt = () => report(tripResult(plan, 'interrupted'));
+    if (plan.short) {
+      gallery.dataset.encounter = plan.short;
+      showReaction(yard.shortExchange(plan, view, lookFor), (_actors, _view, at) => {
+        playmates.deferred(plan, at);
+        report(tripResult(plan, 'adapted'));
+        due = at + 9500;
+        nextScene = at + 1500;
+      });
+      return true;
+    }
     gallery.dataset.recess = plan.kind;
     gallery.dataset.recessSource = plan.source;
     if (plan.kind === 'greet') gallery.dataset.visitor = plan.lead.id;
@@ -293,6 +307,8 @@ function startDirector() {
       return offer;
     };
     trip = yard.performTrip(plan, view, lookFor, (played, reached, outcome) => {
+      interrupt = null;
+      if (requested) report(tripResult(plan, !played ? 'caught' : reached ? 'done' : 'deferred', outcome));
       plan = outcome;
       if (!opening && !plan.returning) {
         if (played && !reached) playmates.deferred(plan, performance.now());

@@ -17,6 +17,17 @@ export function sceneResult(entry, result, reason) {
   return { lead: entry.scene.lead, kind: 'scene', to: entry.scene.partner, result, ...(reason && { reason }) };
 }
 
+export function tripResult(plan, result, actual) {
+  const { lead, kind, target } = plan;
+  const event = { lead: lead.id, kind, to: target.id, result };
+  if (result === 'adapted') event.reason = plan.short;
+  if (result === 'done' && actual && actual.target.id !== target.id) {
+    event.result = 'redirected';
+    event.actual = actual.target.id;
+  }
+  return event;
+}
+
 // Each accepted scene leaves the queue exactly once. The stage owns it from
 // then on, including when a pointer or a page transition interrupts it.
 export function createQueue(report) {

@@ -82,12 +82,25 @@ export function openingScore(ids, vertical, cue = warmCue) {
   return { tracks, duration };
 }
 
+// Older saved scores only describe the gesture in Chinese. Keep the original
+// beats for unrecognized language. New scores can choose the gesture directly.
+function gestureFor({ gesture, intent }) {
+  if (gesture) return gesture;
+  if (/超车|抢跑|冲刺|蓄力/.test(intent)) return 'dash';
+  if (/挡|守护|保护|警戒/.test(intent)) return 'shield';
+  if (/偷学|模仿|学舌/.test(intent)) return 'echo';
+  if (/探头|偷看|试探|躲/.test(intent)) return 'peek';
+  if (/偷听|倾听|回声|回音/.test(intent)) return 'listen';
+  if (/稳住|平衡|称重/.test(intent)) return 'balance';
+}
+
 // Preserve the model's partners and beats. Each performer interprets the same
 // impulse differently. A listener starts after the initiator, even on equal beats.
 export function interpret(scene, id, vertical, direction) {
   const personality = character(id);
   const replying = id !== scene.lead;
-  const delay = replying ? (id === 'putian-voice' ? .19 : .105) : 0;
+  const gesture = gestureFor(scene);
+  const delay = replying ? (id === 'putian-voice' || gesture === 'echo' ? .19 : .105) : 0;
   const start = replying ? 4 : 1;
   const side = replying ? -direction : direction;
   const energy = b => Math.abs(b[start]) + Math.abs(b[start + 1]) + Math.abs(b[start + 2]);
@@ -149,13 +162,48 @@ export function interpret(scene, id, vertical, direction) {
         lift *= personality.lift ?? 1;
         tilt *= personality.lean ?? 1;
     }
+    if (!replying && beat === peak) {
+      if (gesture === 'dash') {
+        // The gaze leaves first. Pull back before springing off the ground.
+        if (poses.at(-1)[0] < mid) poses.push([mid, -3 * side, 5, -side, .93, windup]);
+        reach *= 1.22;
+        lift -= 4;
+        easing = snap;
+      } else if (gesture === 'shield') {
+        reach = Math.max(5, Math.abs(reach)) * side;
+        tilt *= .12;
+        lift = 3;
+        easing = 'cubic-bezier(.72,0,1,.36)';
+      } else if (gesture === 'peek') {
+        tilt += 2.2 * side;
+        lift -= 3;
+      } else if (gesture === 'listen') {
+        reach *= .35;
+        tilt = 3.3 * side;
+        easing = 'ease-in';
+      }
+    }
+    if (gesture === 'balance' && !replying) {
+      tilt = tilt * .45 + side * (i % 2 ? -2 : 2.6);
+      lift *= .45;
+    }
+    if (gesture === 'echo' && replying) {
+      reach = reach * .45 + beat[1] * direction * 2.5;
+      tilt = tilt * .5 + beat[3] * direction * .65;
+    }
     tilt = Math.max(-4, Math.min(4, tilt));
     poses.push(vertical ? [t, lift, reach, tilt, 1, easing] : [t, reach, lift, tilt, 1, easing]);
   }
   poses.push([1]);
   const glance = Math.max(.24, Math.min(.68, accent));
-  return { id, poses, accent, appear: delay, blink: glance + .09, end: .98,
-    looks: [[0, side], [glance, side], [glance + .12, scene.partner ? 0 : -side], [.88, side]] };
+  let looks = [[0, side], [glance, side], [glance + .12, scene.partner ? 0 : -side], [.88, side]];
+  if (!replying) {
+    if (gesture === 'dash') looks = [[0,-side], [.12,side], [glance,side], [.87,0]];
+    if (gesture === 'peek') looks = [[0,0], [.18,side], [.33,0], [.59,side], [.88,side]];
+    if (gesture === 'shield') looks = [[0,-side], [.15,side], [.74,side], [.88,0]];
+    if (gesture === 'listen' || gesture === 'echo') looks = [[0,0], [.22,side], [.78,side], [.91,0,1]];
+  }
+  return { id, poses, accent, appear: delay, blink: glance + .09, end: .98, looks };
 }
 
 // One reusable expression per cover. No additional links, text or layout work.

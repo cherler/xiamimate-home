@@ -3,7 +3,8 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { mitten } from './card-acting.mjs?v=execution-1';
+import { bodyFrames, mitten, showLook } from './card-acting.mjs?v=execution-1';
+import { neighborGap } from './staging.mjs?v=execution-1';
 import { keepPlane } from './flight.mjs?v=execution-1';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
@@ -315,6 +316,46 @@ function fly(move, clock, ms, run) {
 export function arrived(plan, move) {
   if (move.kind === 'patrol' || plan.returning || plan.kind === 'tiptoe') return true;
   return move.kind !== 'tiptoe' && withinReach(bounds(move.body, move.end), plan.target.rect);
+}
+
+// Both feet stay planted. A runner stops short when the other card ducks,
+// a hider peeks back after a pause, and a greeting gets a delayed hand wave.
+export function shortExchange({ lead, target, short, mood, ms }, view, lookFor) {
+  const gap = neighborGap(lead.rect, target.rect, 'column', view.gap) ?? 0;
+  const dir = target.rect.top > lead.rect.top ? 1 : -1;
+  const animations = [], extras = [];
+  const animate = (el, frames, id = '') => {
+    animations.push(el.animate(frames, { duration: ms, id }));
+  };
+  for (const actor of [lead, target]) {
+    const face = actor.card.querySelector('.card-face');
+    const replying = actor === target, side = replying ? -dir : dir;
+    const at = (replying ? .58 : .32) + (mood === 'shy' ? .06 : mood === 'bold' ? -.04 : 0);
+    const beats = short === 'dash'
+      ? [[-.12, 0, -4, -1, .96], [0, 0, replying ? -12 : 14, 2], [.12, 0, replying ? -8 : 8, -1]]
+      : short === 'peek'
+        ? [[-.15, -4, -4, -1.4], [0, replying ? -5 : 7, 6, 2.5], [.22, 2, 4, 1.5]]
+        : [[-.11, 0, 0, 0], [0, 0, 5, 1.1, .98], [.1, 0, -2, 0]];
+    const poses = [[0], ...beats.map(([dt,x,y,r,scale]) => [at+dt,x*side,y*side,r*side,scale]), [1]];
+    const room = Math.min(gap, actor.rect.left, view.width - actor.rect.right);
+    animate(face, bodyFrames(poses, actor.rect, room, true), 'short-' + short + '-' + actor.id);
+    const appear = replying ? .22 : 0;
+    showLook(face, { appear, accent: at, blink: at + (short === 'wave' ? .21 : .105), end: .98,
+      looks: [[0,0], [at-.16,side], [at+.07,side], [.83, short === 'peek' ? -side : 0]] }, true, animate);
+    if (short === 'wave') {
+      const hand = mitten(lookFor(face));
+      extras.push(hand);
+      animate(hand, [[-.16,0,25], [-.06,1,-17], [.01,1,16], [.09,1,-12], [.19,0,20]]
+        .map(([dt,scale,r]) => ({ offset: at+dt, transform: 'rotate(' + r + 'deg) scale(' + scale + ')', easing: ease })));
+    }
+  }
+  return {
+    clock: animations[0], involves: card => card === lead.card || card === target.card,
+    stop() {
+      for (const a of animations) a.cancel();
+      for (const el of extras) el.remove();
+    },
+  };
 }
 
 export function performTrip(plan, view, lookFor, done, consult) {

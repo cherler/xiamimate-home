@@ -80,3 +80,18 @@ test('every visible subset returns home and leaves a gutter on narrow and wide s
     }
   }
 });
+
+test('L10: a cue changes anticipation and focus while retaining the score and personality', () => {
+  const lead = 'newcomer', beats = [[16, 1, 0, 1, 1, 0, 1], [64, 2, -1, 2, 2, -1, 2]];
+  const act = (intent, gesture) => interpret({ lead, beats, intent, gesture }, lead, false, 1);
+  assert.notDeepEqual(act('试探超车').poses, act('提前挡风').poses);
+  assert.notDeepEqual(act('偷听回音').looks, act('压低蓄力').looks);
+  assert.deepEqual(act('试探超车', 'shield'), act('提前挡风'));
+  assert.deepEqual(act('平常'), act(undefined));
+  for (const gesture of ['dash', 'shield', 'peek', 'balance', 'listen', 'echo']) {
+    const track = act('平常', gesture);
+    assert.ok(track.poses.some(p => p[0] === .64));
+    assert.notDeepEqual(track, act());
+    assert.equal(track.id, lead);
+  }
+});

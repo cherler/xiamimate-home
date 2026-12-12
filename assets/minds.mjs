@@ -50,7 +50,10 @@ export function createMinds() {
     if (!idea || (guest ? idea.from !== plan.lead.id :
       (idea.to !== plan.target.id || (!plan.reply && idea.kind !== plan.kind)))) return;
     if (reached) delete self[slot];
-    else idea.ready = now + 9000;
+    else {
+      idea.ready = now + 9000;
+      if (plan.short) idea.adapted = true;
+    }
   }
   function suggest(scenes, now = 0) {
     for (const s of scenes) {
