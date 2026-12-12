@@ -85,7 +85,16 @@ function path(body, end, kind, view, dir, mood, target, follower) {
     const arc = Math.min(body.height * .32, 86) * flip;
     const travel = kind === 'swap' || kind === 'chase';
     step(.08, 0, -3 * flip, 5, -1.5 * flip, undefined, wait);
-    if (travel) {
+    if (kind === 'swap' && view.mobile) {
+      // Pass shoulder to shoulder, then grow back to a legible tap size.
+      const lane = (follower ? 1 : -1) * view.width * .255;
+      const side = Math.min(.45, .39 * view.width / width);
+      step(.22, .06, lane * .78, 0, -4 * flip, side);
+      step(.36, .30, lane, -4, 3 * flip, side);
+      step(.58, .70, lane, 2, -3 * flip, side);
+      step(.74, .94, lane * .68, -2, 2 * flip, side);
+      step(.88, 1, 0, -4, .6 * flip, end.scale * .97, quick);
+    } else if (travel) {
       const chase = kind === 'chase';
       const lane = chase ? (origin.y + start.y < view.height / 2 ? 1 : -1) : -flip;
       const far = lane * Math.min(285, view.height * .34);
@@ -133,7 +142,11 @@ export function route(plan, view, scene, random = Math.random) {
     let kind = plan.kind;
     let end;
     if (kind === 'greet' && plan.returning) end = home;
-    else if (pair) {
+    else if (pair && view.mobile) {
+      const slot = other.card?.offsetHeight || other.rect.height;
+      end = fit(body, view, { x: goal.x - origin.x, y: goal.y - origin.y,
+        scale: Math.min(.94, (slot - 10) / body.height), tilt: (i ? 1 : -1) * (1 + random()) });
+    } else if (pair) {
       end = fit(body, view, { x: goal.x - origin.x + (random() - .5) * 16,
         y: goal.y - origin.y - 5 + random() * 10, scale: .94, tilt: direction * (1.6 + random() * 1.6) });
     } else if (kind !== 'tiptoe' && (!view.mobile || kind === 'greet')) {

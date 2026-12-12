@@ -134,6 +134,25 @@ test('a phone tiptoe stays near the original target. A direct hit never repels a
   assert.ok(sidestep(body,view,room,{x:478,y:180}).x > 0);
 });
 
+test('two visible phone neighbors can pass without taking a card from off screen', () => {
+  const phone = { width: 390, height: 844, mobile: true };
+  const group = createPlaymates(fixed);
+  const first = seat('guard', 16, 103, 358, 250);
+  const second = seat('games', 16, 369, 358, 250);
+  const third = seat('chaoshengli', 16, 635, 358, 250);
+  group.suggest([{ lead: 'games', play: { kind:'swap', to:'guard', mood:'playful' } }]);
+  const plan = group.choose([first, second], phone, 0);
+  assert.equal(plan.kind, 'swap');
+  assert.equal(group.choose([second, third], phone, 0).kind, 'visit');
+  const [a,b] = route(plan, phone, room, fixed);
+  assert.ok(a.end.y < -249 && b.end.y > 249 && a.end.scale >= .90);
+  for (let i = 0; i < a.frames.length; ++i) {
+    const l = bounds(a.body, a.frames[i]), r = bounds(b.body, b.frames[i]);
+    assert.ok(l.left >= 0 && r.right <= phone.width);
+    assert.ok(l.right < r.left || l.top > r.bottom || l.bottom < r.top);
+  }
+});
+
 test('no free space means no landing on a protected control', () => {
   const blocked = { ...room,hard:[seat('',0,0,view.width,view.height).rect] };
   assert.equal(landing(measure(games),lab.rect,view,blocked,fixed),undefined);

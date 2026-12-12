@@ -31,7 +31,16 @@ const visitors = {
 function possible(kind, lead, target, view) {
   if (lead === target) return false;
   const a = lead.rect, b = target.rect;
-  if (view.mobile) return kind === 'visit' && Math.abs(a.top - b.top) < a.height + 55;
+  if (view.mobile) {
+    const dx = Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
+    const dy = Math.abs(a.top + a.height / 2 - b.top - b.height / 2);
+    if (kind === 'visit') return dy < a.height + 55;
+    // Two fully visible neighbors can trade places in a single column.
+    // Do not pull the next card up from below the fold while someone reads.
+    return kind === 'swap' && dx < view.width * .14 && Math.min(a.width, b.width) > view.width * .72
+      && b.top >= 0 && b.bottom <= view.height && Math.abs(a.height - b.height) < 40
+      && dy >= Math.max(a.height, b.height) * .84 && dy < (a.height + b.height) / 2 + 52;
+  }
   if (kind === 'explore') return target.node && Math.abs(a.top - b.top) > 80;
   if (kind === 'hide') return b.top > 165;
   if (!paired(kind)) return true;
@@ -138,7 +147,7 @@ export function createPlaymates(random = Math.random) {
           const mood = justCaught ? 'shy' : invited ? wish.mood : nature;
           const pace = { bold: .94, playful: .98, curious: 1.03, shy: 1.08 }[mood];
           best = { lead, target, kind, mood, source: invited ? 'minimax' : 'local',
-            ms: view.mobile ? 1820 : Math.round(duration[kind] * pace) };
+            ms: view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
         }
       }
     }
