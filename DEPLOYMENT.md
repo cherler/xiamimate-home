@@ -23,7 +23,9 @@
 
 首页继续由 Pages 发布。北京 ECS 的 `xiamimate-home-cards.service` 使用现有 MiniMax 凭据和 `/opt/xiamimate-llm/node`，监听 `127.0.0.1:7863`。Nginx 仅将 API 域名下的 `/api/home/cards/` 转给该服务。在该 ECS 的仓库副本中运行 `python3 ops/ecs/install-director.py` 可安装或更新服务，并校验 Nginx 配置。
 
-密钥由 systemd 从服务器上的 `/etc/chaoshengli-npc/model.env` 读取。可在 `/etc/xiamimate-home-cards.env` 设置 `CARD_DAILY_LIMIT` 或单独的 `MINIMAX_API_KEY`，重启该服务后生效。额度及已校验的计划保存在 `/var/lib/xiamimate-home-cards/director-state.json`，部署会保留该文件。[查看模型配置状态与当日公共余量](https://api.xiamimate.com/api/home/cards/status)。
+密钥由 systemd 从服务器上的 `/etc/chaoshengli-npc/model.env` 读取。可在 `/etc/xiamimate-home-cards.env` 设置 `CARD_DAILY_LIMIT` 或单独的 `MINIMAX_API_KEY`，重启该服务后生效。额度及已校验的计划保存在 `/var/lib/xiamimate-home-cards/director-state.json`，部署会保留该文件。[查看模型配置状态与当日调用次数](https://api.xiamimate.com/api/home/cards/status)。
+
+线上首页单独设置 `CARD_DAILY_LIMIT=unlimited`，取消公共日次数和单地址五分钟次数限制，保留同队形合并、同地址单路生成、全站两路并发和故障退避。无需给访客发放口令。上游按实际用量计费。不限次数时 `unlimited` 为真，`dailyLimit` 和 `remaining` 均为 null，`usedToday` 仍按北京时间累计实际调用，含格式修复。可将该值改为非负整数恢复限额，0 表示仅使用缓存，未设置时默认 48。
 
 同一队形的并发请求会合并。新计划可共享六小时，已演过的队形可以根据角色记忆生成变体。上游暂不可用或额度用尽时，可复用七天内该队形的真实计划。没有合适计划时，浏览器按本地偏好安排课间活动，并等待下一次编排请求。
 

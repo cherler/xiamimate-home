@@ -32,14 +32,15 @@ async function readBody(req) {
 }
 
 export function createDirector({ file, key, limit = 48, generate = compose, now = Date.now }) {
-  if (!Number.isSafeInteger(limit) || limit < 0) throw new Error('Invalid daily limit');
+  const unlimited = limit === 'unlimited';
+  if (!unlimited && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('Invalid daily limit');
   let store = { date: '', used: 0, plans: [] };
   try {
     store = JSON.parse(readFileSync(file, 'utf8'));
     if (!Number.isSafeInteger(store.used) || store.used < 0 || !Array.isArray(store.plans)) throw new Error('Invalid director state');
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
   const pending = new Map();
-  const visitors = new Map();
+  const visitors = new Map(), active = new Set();
   let backoffUntil = 0;
   function save() {
     writeFileSync(file + '.tmp', JSON.stringify(store), { mode: 0o600 });
@@ -48,7 +49,7 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
   const usedToday = () => store.date === dayInBeijing(now()) ? store.used : 0;
   function reserve() {
     const date = dayInBeijing(now()), used = store.date === date ? store.used : 0;
-    if (used >= limit) throw new Fault(429, 'daily_limit', 300);
+    if (!unlimited && used >= limit) throw new Fault(429, 'daily_limit', 300);
     store.date = date;
     store.used = used + 1;
     save();
@@ -74,13 +75,19 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
     }
     if (!key) return cachedOr(new Fault(503, 'not_configured', 120));
     if (latest && at - latest.created < 60000) return deliver(latest, 'reused');
-    if (usedToday() >= limit) return cachedOr(new Fault(429, 'daily_limit', 300));
+    if (!unlimited && usedToday() >= limit) return cachedOr(new Fault(429, 'daily_limit', 300));
     if (at < backoffUntil || pending.size >= 2) return cachedOr(new Fault(429, 'busy', 25));
-    for (const [ip, visitor] of visitors) if (visitor.until <= at) visitors.delete(ip);
-    const visitor = visitors.get(address) || { until: at + 300000, used: 0 };
-    if (visitor.used >= 8) return cachedOr(new Fault(429, 'local_limit', Math.ceil((visitor.until - at) / 1000)));
-    visitor.used++;
-    visitors.set(address, visitor);
+    if (unlimited) {
+      // Same-stage requests have already coalesced. Leave room for other visitors.
+      if (active.has(address)) return cachedOr(new Fault(429, 'busy', 2));
+      active.add(address);
+    } else {
+      for (const [ip, visitor] of visitors) if (visitor.until <= at) visitors.delete(ip);
+      const visitor = visitors.get(address) || { until: at + 300000, used: 0 };
+      if (visitor.used >= 8) return cachedOr(new Fault(429, 'local_limit', Math.ceil((visitor.until - at) / 1000)));
+      visitor.used++;
+      visitors.set(address, visitor);
+    }
 
     const work = (async () => {
       const recent = stage.recent.flatMap(row => {
@@ -114,7 +121,7 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
       const code = /^upstream_(?:http_\d{3}|empty|format|incomplete|score_[a-z]+)$/.test(error.message) ? error.message : 'provider_unavailable';
       console.warn('Card director:', code);
       return cachedOr(new Fault(503, 'director_unavailable', 30));
-    } finally { pending.delete(stageKey); }
+    } finally { pending.delete(stageKey); active.delete(address); }
   }
 
   return createServer({ requestTimeout: 10000, headersTimeout: 8000 }, async (req, res) => {
@@ -128,7 +135,9 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
       if (origin && !origins.has(origin)) throw new Fault(403, 'origin');
       if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
       if (req.url === prefix + 'status' && req.method === 'GET') {
-        send(200, { model, configured: !!key, dailyLimit: limit, remaining: Math.max(0, limit - usedToday()) }); return;
+        const used = usedToday();
+        send(200, { model, configured: !!key, unlimited, usedToday: used,
+          dailyLimit: unlimited ? null : limit, remaining: unlimited ? null : Math.max(0, limit - used) }); return;
       }
       if (req.url !== prefix + 'plan' || !['OPTIONS', 'POST'].includes(req.method)) throw new Fault(405, 'method');
       if (!origin) throw new Fault(403, 'origin');
@@ -147,5 +156,6 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   createDirector({ file: join(process.env.STATE_DIRECTORY || '.', 'director-state.json'),
-    key: process.env.MINIMAX_API_KEY, limit: Number(process.env.CARD_DAILY_LIMIT ?? 48) }).listen(7863, '127.0.0.1');
+    key: process.env.MINIMAX_API_KEY, limit: process.env.CARD_DAILY_LIMIT === 'unlimited'
+      ? 'unlimited' : Number(process.env.CARD_DAILY_LIMIT ?? 48) }).listen(7863, '127.0.0.1');
 }

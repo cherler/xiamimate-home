@@ -142,3 +142,42 @@ test('a cold score may be repaired once and each actual provider call consumes b
   assert.deepEqual(repairs, [undefined, 'score_neighbor']);
   assert.equal((await (await fetch(base + 'status')).json()).remaining, 0);
 });
+
+test('unlimited homepage keeps usage accounting across 49 generations, a restart and a new day', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'xiami-home-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  let at = Date.UTC(2026, 11, 12, 5), calls = 0;
+  const options = { file: join(dir, 'state.json'), key: 'test', now: () => at,
+    limit: 'unlimited', generate: async () => {
+      calls++;
+      return sample.map(s => ({ ...s, intent: '倾听' }));
+    } };
+  const open = async () => {
+    const server = createDirector(options).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => { server.closeAllConnections(); server.close(); });
+    return 'http://127.0.0.1:' + server.address().port + '/api/home/cards/';
+  };
+  let url = await open();
+  let recent = [];
+  for (let i = 0; i < 49; i++) {
+    if (i === 48) url = await open();
+    const reply = await fetch(url + 'plan', { method: 'POST',
+      headers: { Origin: 'https://xiamimate.com', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...stage, recent }) });
+    const data = await reply.json();
+    assert.equal(data.delivery, 'generated');
+    recent = [{ lead: 'guard', plan: data.id }];
+    at += 61000;
+  }
+  const status = async () => (await fetch(url + 'status')).json();
+  const summary = await status();
+  assert.equal(calls, 49);
+  assert.equal(summary.unlimited, true);
+  assert.equal(summary.dailyLimit, null);
+  assert.equal(summary.remaining, null);
+  assert.equal(summary.usedToday, 49);
+  at += 86400000;
+  assert.equal((await status()).usedToday, 0);
+  assert.throws(() => createDirector({ ...options, limit: -1 }));
+});
