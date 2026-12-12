@@ -1,4 +1,4 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, grab as pickUp } from './roam.mjs?v=world-1';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, bounds, withinReach, grab as pickUp } from './roam.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
 export { restoreAll, reserved } from './roam.mjs?v=world-1';
@@ -265,6 +265,11 @@ function fly(move, clock, ms, run) {
   };
 }
 
+export function arrived(plan, move) {
+  if (move.kind === 'patrol' || plan.returning || plan.kind === 'tiptoe') return true;
+  return move.kind !== 'tiptoe' && withinReach(bounds(move.body, move.end), plan.target.rect);
+}
+
 export function performTrip(plan, view, lookFor, done) {
   const moves = route(plan, view);
   const animations = [], extras = [];
@@ -365,7 +370,7 @@ export function performTrip(plan, view, lookFor, done) {
       else if (kind !== 'patrol') place(body, end);
     }
     stop();
-    done(true);
+    done(true, arrived(plan, moves[0]));
   };
   return { stop, approach, hold, catchStep, contains: el => moves.some(m => m.body.el.contains(el)) };
 }

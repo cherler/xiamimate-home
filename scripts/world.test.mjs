@@ -22,3 +22,53 @@ test('L5: a dropped object addresses the neighbor at its real position, includin
   assert.ok(gaze(cup.rect, stall.rect).x < 0);
   assert.ok(gaze(games.rect, actor('atlas',720,520).rect).y > 0);
 });
+
+import { createPlaymates } from '../assets/playmates.mjs';
+const stage = { ...screen, top: 98, bottom: 920, mobile: false };
+const cup = { ...actor('coffee', 1320, 28, 100, 34), node: {} };
+
+test('L6: a pending invitation survives a missing partner and a new score, then expires', () => {
+  const world = createPlaymates(() => .1);
+  const wish = { lead: 'games', play: { kind: 'visit', to: 'chaoshengli', mood: 'curious' } };
+  world.suggest([wish], 100);
+  assert.equal(world.choose([games, guard], stage, 120).source, 'local');
+  world.suggest([{ lead: 'games', play: { ...wish.play, to: 'guard' } }], 4500);
+  const plan = world.choose(group, stage, 9100);
+  assert.equal(plan.target, stall);
+  assert.equal(plan.source, 'minimax');
+  assert.equal(world.choose(group, stage, 90000).source, 'local');
+});
+
+test('L6: being caught changes the next choice, a coffee restores energy and courage', () => {
+  const world = createPlaymates(() => .2);
+  const trip = { lead: games, target: stall, kind: 'visit' };
+  world.remember(trip, false, 100);
+  assert.equal(world.mind('games', 200).mood, 'shy');
+  assert.notEqual(world.choose(group, stage, 200).lead, games);
+  assert.equal(world.invite(group, stage, 200, [cup]).target, games);
+  world.receive(cup, games, 350);
+  assert.equal(world.mind('games', 360).mood, 'playful');
+  assert.equal(world.mind('games', 360).energy, 4);
+  assert.equal(world.history(['games'], 360).recent.length, 1);
+  assert.equal(world.mind('games', 70000).mood, null);
+});
+
+test('L6: a blocked route does not satisfy the wish or claim success', () => {
+  const world = createPlaymates(() => .1);
+  world.suggest([{ lead: 'games', play: { kind: 'visit', to: 'chaoshengli', mood: 'bold' } }]);
+  const plan = world.choose(group, stage, 800);
+  world.deferred(plan, 1100);
+  assert.deepEqual(world.history(['games'], 1200), { recent: [], energy: [4] });
+  assert.equal(world.choose(group, stage, 1200).source, 'local');
+  assert.equal(world.choose(group, stage, 14000).source, 'minimax');
+});
+
+import { arrived } from '../assets/playground.mjs';
+import { measure } from '../assets/roam.mjs';
+test('L6: a tiny step or a vacant seat far away cannot count as delivering a drink', () => {
+  const trip = { kind: 'greet', lead: cup, target: guard };
+  const move = { kind: 'greet', body: measure(cup), end: { x: -1040, y: 230, tilt: 0, scale: 1 } };
+  assert.equal(arrived(trip, move), true);
+  assert.equal(arrived(trip, { ...move, kind: 'tiptoe' }), false);
+  assert.equal(arrived(trip, { ...move, end: { ...move.end, x: -200 } }), false);
+});

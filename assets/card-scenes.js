@@ -188,6 +188,7 @@ function startDirector() {
     if (!lead || !available() || current || trip) return;
     const target = nearest(lead, actorsOnScreen(), viewport());
     if (!target) return;
+    playmates.receive(lead, target, performance.now());
     const feeling = lead.id === 'coffee' ? 'thanks' : 'curious';
     reaction = respond({ lead, target, feeling }, lookFor);
     gallery.dataset.encounter = feeling;
@@ -224,8 +225,11 @@ function startDirector() {
     gallery.dataset.recess = plan.kind;
     gallery.dataset.recessSource = plan.source;
     if (plan.kind === 'greet') gallery.dataset.visitor = plan.lead.id;
-    trip = yard.performTrip(plan, view, lookFor, played => {
-      if (!opening && !plan.returning) playmates.remember(plan, played, performance.now());
+    trip = yard.performTrip(plan, view, lookFor, (played, reached) => {
+      if (!opening && !plan.returning) {
+        if (played && !reached) playmates.deferred(plan, performance.now());
+        else playmates.remember(plan, played, performance.now());
+      }
       trip = null;
       delete gallery.dataset.recess;
       delete gallery.dataset.recessSource;
@@ -279,7 +283,7 @@ function startDirector() {
       const scenes = readScore(data, stage.cast, cardIds);
       if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
-      playmates.suggest(scenes);
+      playmates.suggest(scenes, performance.now());
       queue.unshift(...scenes.map(scene => ({ scene, ...stage, id: data.id, model: data.model, delivery: data.delivery })));
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);

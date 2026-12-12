@@ -105,6 +105,9 @@ function near(a, b, gap = 4) {
   return a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
 }
 
+// Beyond a short reach an actor has found space, not its intended partner.
+export const withinReach = (a, b) => near(a, b, 42);
+
 // Measure once at a decision point. Use the ink of a line rather than a
 // paragraph's whole box so a guest can sit in the open part of an illustration.
 export function scenery(moving) {
@@ -156,7 +159,8 @@ export function landing(body, destination, view, scene, random = Math.random) {
     if (!clear && card && scale > .72) return;
     const dist = Math.hypot(p.x + origin.x - there.x, p.y + origin.y - there.y);
     const walked = Math.hypot(p.x - start.x, p.y - start.y);
-    const score = bias + (clear ? 60 : 0) + random() * 95 - dist - Math.max(0, 130 - walked) * 3;
+    const score = bias + (withinReach(rect, destination) ? 2200 : 0)
+      + (clear ? 60 : 0) + random() * 95 - dist - Math.max(0, 130 - walked) * 3;
     candidates.push({ p, score });
   };
   // A card that left its group can grow again at any free spot, even if
