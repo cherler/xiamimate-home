@@ -38,7 +38,6 @@
   white-space: nowrap;
   border: 0;
 }
-.mp-mist{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.28}
 .application-gallery {
   position: relative;
   z-index: 1;
@@ -162,7 +161,6 @@
 
 .card--guard {
   --cover-rgb: 21 62 50;
-  --tint: 39,107,78;
   --button-ink: #244f3e;
   --image-position: 32% 50%;
 }
@@ -173,7 +171,6 @@
 }
 .card--games {
   --cover-rgb: 48 39 70;
-  --tint: 121,100,166;
   --button-fill: #eee8fc;
   --button-ink: #4d3e69;
   --image-position: right center;
@@ -185,7 +182,6 @@
 }
 .card--harbor {
   --cover-rgb: 38 62 53;
-  --tint: 147,97,46;
   --button-fill: #fae7b9;
   --button-ink: #374935;
   --image-position: 52% 59%;
@@ -197,25 +193,21 @@
 }
 .card--crossborder {
   --cover-rgb: 57 32 19;
-  --tint: 147,97,46;
   --button-fill: #fae7c9;
   --image-position: 69% 55%;
 }
 .card--putian {
   --cover-rgb: 16 48 45;
-  --tint: 22,84,72;
   --button-fill: #d9efe6;
   --image-position: 72% 50%;
 }
 .card--astrolabe {
   --cover-rgb: 16 36 39;
-  --tint: 57,122,110;
   --button-fill: #f0e7c6;
   --image-position: 26% 52%;
 }
 .card--atlas {
   --cover-rgb: 30 30 52;
-  --tint: 100,96,181;
   --button-fill: #ebe5ff;
   --image-position: right center;
 }
@@ -223,7 +215,6 @@
 .card--atlas .card-art img { width: 84%; margin-left: auto; object-fit: contain; }
 .card--cslab {
   --cover-rgb: 53 29 30;
-  --tint: 180,78,64;
   --button-fill: #f8dfd6;
   --image-position: left center;
 }
@@ -234,7 +225,6 @@
 }
 .card--model-lab {
   --cover-rgb: 18 38 67;
-  --tint: 53,100,172;
   --button-fill: #dceaff;
   --image-position: 68% 50%;
 }

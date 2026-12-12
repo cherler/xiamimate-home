@@ -1,8 +1,8 @@
 # 虾米伙伴 · 静态作品入口
 
-虾米伙伴的游戏区展示《宝宝守护计划》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。保留青绿品牌、轻量词云和统一页眉页脚。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+虾米伙伴的游戏区展示《宝宝守护计划》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
-这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、品牌图标、赞赏图片和词云词表均在本目录内。
+这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、封面、品牌图标和赞赏图片均在本目录内。
 
 ## 预览
 
@@ -49,12 +49,12 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `index.html` 包含完整首页和九个应用入口，禁用 JavaScript 后仍可阅读和导航。
 - `about/index.html`：整体介绍、联系与反馈、源码使用许可；应用功能介绍集中在首页卡片。
 - `assets/site.css`：共享页眉页脚与关于页样式，支持窄屏和键盘焦点。
-- `assets/home.css`、`assets/home.js`：首页布局、卡片层次和按用途筛选；兼顾手机与键盘操作。
+- `assets/home.css` 和 `assets/home.js` 控制首页布局、卡片悬浮与触摸反馈，以及按用途筛选。
+- `assets/card-previews.css` 绘制各卡片标签上的功能示意。图示与短句在对应的 HTML 卡片中配对。
 - `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
-- `assets/site.js`：原词云的本地实现，以及导航菜单关闭行为。
+- `assets/site.js` 处理点击菜单外部或按 Escape 关闭应用导航。
 - `assets/support.css`、`assets/support.js`：首页与关于页的咖啡赞赏弹窗，CSS 控制弹窗开关与微信／支付宝切换，脚本补充 Escape 关闭、焦点约束与返回。
 - `assets/support/`：站点所有者提供的原图与用于网页的无损 WebP 码面图。`wechat-code.webp` 保留原图 x=300、y=150 起的 740×740 区域；`alipay-code.webp` 保留 x=260、y=725 起的 660×660 区域。码面与留白像素不变，两张页面资源合计约 147 KiB；原图仅留作核对，不在页面加载。
-- `assets/vocab.js`：词云所用的本地展示词，不包含生成脚本或私有目录信息。
 - `assets/brand-mark.svg`：虾米伙伴矢量标志，以深绿色轮廓和青绿色尾部表现简洁的虾形；`brand-mark.png` 是透明背景的 512px 导出图。
 - `assets/favicon.svg`、`assets/favicon-32.png`、`assets/apple-touch-icon.png`：浏览器与手机收藏图标，使用浅色底保证深色标签页中的辨识度。首页和关于页的图标引用使用版本号，更新时同步替换。
 - `assets/fonts/`：本地 Geist 字体及随字体分发的原始 `OFL.txt`。
@@ -68,7 +68,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 首页和关于页没有业务 API、远程共享页眉页脚、统计脚本或第三方 CDN 资源。内容安全策略将连接请求限制为 `connect-src 'none'`。打开外部应用或仓库链接时，才会前往对应网站。
 
-词云仅是展示效果：窄屏不绘制漂浮文字，系统要求减少动态效果时静态呈现，标签页隐藏时暂停。网站不需要 Cookie 或本地存储。
+鼠标移入卡片或用键盘聚焦链接时，标签会演示一个项目动作，例如回听方言或遍历二叉树。触屏默认显示动作说明，一次点按即可进入应用。系统选择减少动态效果时，封面和图示保持静止。网站不需要 Cookie 或本地存储。
 
 仅发布本静态目录；无需复制原项目源码、环境变量、后端、运营台或下载包。本仓库没有额外声明项目许可证；随字体保留的许可文件仅适用于相应字体。
 

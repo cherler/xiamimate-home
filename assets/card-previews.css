@@ -1,0 +1,224 @@
+/* Each category label has a miniature of one action available in that project. */
+.app-card { --preview: 0; }
+.app-card:has(a:focus-visible), .app-card.is-pressed, .app-card:active { --preview: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .app-card:hover { --preview: 1; }
+}
+
+.card-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-inline-size: 100%;
+}
+.feature-label { display: grid; min-inline-size: 0; }
+.feature-label > span { grid-area: 1 / 1; }
+.feature-category { opacity: calc(1 - var(--preview)); }
+.feature-action { opacity: var(--preview); }
+
+.feature-glyph {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 18px;
+  color: var(--button-fill, #ddf1c4);
+  pointer-events: none;
+}
+.feature-glyph i, .feature-glyph::before, .feature-glyph::after {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+/* A wave approaching a tower. */
+.glyph-tower::before {
+  content: "";
+  right: 2px;
+  bottom: 3px;
+  width: 12px;
+  height: 13px;
+  background: currentColor;
+  clip-path: polygon(0 0, 25% 0, 25% 22%, 42% 22%, 42% 0, 60% 0, 60% 22%, 78% 22%, 78% 0, 100% 0, 100% 40%, 84% 48%, 92% 100%, 8% 100%, 16% 48%, 0 40%);
+}
+.glyph-tower i {
+  left: 1px;
+  top: 10px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  transform: translateX(calc(var(--preview) * 7px)) rotate(45deg);
+}
+.glyph-tower i:nth-child(2) { left: 6px; opacity: .75; }
+.glyph-tower i:nth-child(3) { left: 11px; opacity: .55; }
+
+/* The bend and the moving car use the same endpoints. */
+.glyph-drift::before {
+  content: "";
+  inset: 3px 3px 2px;
+  border: 1px solid currentColor;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  opacity: .65;
+}
+.glyph-drift i {
+  width: 7px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 2px;
+  offset-path: path("M 3 16 V 12 Q 3 3 12 3 H 24 Q 33 3 33 12 V 16");
+  offset-distance: calc(6% + var(--preview) * 83%);
+}
+
+.glyph-bowl::before {
+  content: "";
+  inset: 10px 5px 0;
+  border-radius: 1px 1px 14px 14px;
+  background: currentColor;
+}
+.glyph-bowl i {
+  top: 5px;
+  left: 10px;
+  width: 3px;
+  height: 5px;
+  border-left: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: calc(.55 + var(--preview) * .45);
+  transform: translateY(calc(var(--preview) * -4px)) rotate(16deg);
+}
+.glyph-bowl i:nth-child(2) { left: 17px; --delay: 70ms; }
+.glyph-bowl i:nth-child(3) { left: 24px; --delay: 140ms; }
+
+/* One sale, split into costs and the remaining margin. */
+.glyph-profit i { left: 1px; height: 4px; border-radius: 1px; background: currentColor; }
+.glyph-profit i:first-child { top: 3px; width: 32px; opacity: .58; }
+.glyph-profit i:nth-child(2) {
+  top: 11px;
+  width: 20px;
+  transform-origin: left;
+  transform: scaleX(calc(.65 + var(--preview) * .35));
+}
+.glyph-profit i:last-child {
+  top: 11px;
+  left: 16px;
+  width: 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  transform: translateX(calc(var(--preview) * 7px));
+}
+
+.glyph-voice { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.glyph-voice i {
+  position: static;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(calc(.34 + var(--preview) * .4));
+}
+.glyph-voice i:nth-child(even) { transform: scaleY(calc(.77 - var(--preview) * .46)); }
+.glyph-voice i:nth-child(4) { transform: scaleY(calc(.44 + var(--preview) * .56)); }
+.glyph-voice i:nth-child(3n) { --delay: 85ms; }
+.glyph-voice i:nth-child(3n + 1) { --delay: 35ms; }
+
+.glyph-orbit::before {
+  content: "";
+  inset: 3px 4px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: .5;
+}
+.glyph-orbit::after, .glyph-orbit i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.glyph-orbit::after { content: ""; left: 16px; top: 7px; }
+.glyph-orbit i {
+  offset-path: ellipse(14px 6px at 18px 9px);
+  offset-distance: calc(6% + var(--preview) * 38%);
+}
+.glyph-orbit i:last-child { offset-distance: calc(56% + var(--preview) * 38%); }
+
+.glyph-deck i {
+  top: 2px;
+  left: 12px;
+  width: 12px;
+  height: 15px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: rgb(var(--cover-rgb));
+  transform-origin: 50% 90%;
+}
+.glyph-deck i:first-child { transform: translateX(calc(-3px - var(--preview) * 3px)) rotate(calc(-10deg - var(--preview) * 16deg)); }
+.glyph-deck i:nth-child(2) { transform: translateX(calc(3px + var(--preview) * 3px)) rotate(calc(10deg + var(--preview) * 16deg)); }
+.glyph-deck i:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.glyph-tree::before, .glyph-tree::after {
+  content: "";
+  top: 4px;
+  left: 18px;
+  width: 14px;
+  border-top: 1px solid currentColor;
+  transform-origin: left;
+  opacity: .67;
+}
+.glyph-tree::before { transform: rotate(139deg); }
+.glyph-tree::after { transform: rotate(41deg); }
+.glyph-tree i {
+  z-index: 1;
+  top: 1px;
+  left: 15px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor calc(var(--preview) * 100%), rgb(var(--cover-rgb)));
+}
+.glyph-tree i:nth-child(2) { top: 11px; left: 4px; --delay: 150ms; }
+.glyph-tree i:last-child { top: 11px; left: 26px; --delay: 300ms; }
+
+/* Each solid observation has an outlined forecast alongside it. */
+.glyph-forecast i {
+  bottom: 2px;
+  left: 2px;
+  width: 4px;
+  height: 7px;
+  background: currentColor;
+}
+.glyph-forecast i:nth-child(2) { left: 13px; height: 14px; --delay: 75ms; }
+.glyph-forecast i:last-child { left: 24px; height: 10px; --delay: 150ms; }
+.glyph-forecast i::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 5px;
+  width: 3px;
+  height: 80%;
+  border: 1px solid currentColor;
+  box-sizing: border-box;
+  transform-origin: bottom;
+  transform: scaleY(calc(.46 + var(--preview) * .54));
+}
+.glyph-forecast i:last-child::after { height: 135%; }
+
+@media (hover: none) {
+  .feature-label { --preview: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feature-label > span { transition: opacity 140ms ease-out; }
+  .feature-glyph i, .glyph-forecast i::after {
+    transition-property: transform, opacity, background-color, offset-distance;
+    transition-duration: 460ms;
+    transition-timing-function: ease-in-out;
+    transition-delay: calc(var(--preview) * var(--delay, 0ms));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-glyph { --preview: 0; }
+}

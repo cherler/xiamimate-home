@@ -83,6 +83,5 @@
       const count = cards.filter(card => !card.hidden).length;
       status.textContent = `当前显示 ${count} 个应用。`;
     }
-    window.dispatchEvent(new Event('resize'));
   });
 })();
