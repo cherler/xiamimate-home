@@ -40,8 +40,21 @@ const paperDirection = [
   '再为纸飞机邻座中的每位发起者在其对应幕里各写一个独立的 "story" 对象。现场只会选一条，和 partner、play 无关。按性格分配不同的回应和结局。不要在 line 中预告飞机剧情。',
   'story 只有以下字段。to 从 lead 的纸飞机邻座中选。reply 选 accept 点头、relent 先摇头又改主意、decline 明确拒绝。end 选 keep 留下、return 还给发起人、pass 传给第三人。',
   'decline 时 end 必须是 keep。可加 join 让发起者的另一邻座举手接替，无人接替由发起者收回。pass 时必须写 join，选 to 的另一邻座。其他情况不要写 join。三人不能重复。',
-  '三人在场时安排一人拒绝由旁人接替，一人接力传给第三人，另一人改主意。两人时无 join 和 pass，让两个提议有不同结局。反馈里 paper 的 owner 是最终拿到飞机的人，中断时没有 owner。',
+  '优先满足本次纸飞机要求。接替或转交时从可行的三人配合中按该 lead 选择完整 story 对象。反馈里 paper 的 owner 是最终拿到飞机的人，中断时没有 owner。',
 ].join('\n');
+
+function paperChoices(ids) {
+  const seats = Object.fromEntries(ids.map((id, i) => [id, ids.filter((_, j) => Math.abs(j - i) === 1)]));
+  if (ids.length === 2) return { 纸飞机邻座: seats,
+    纸飞机要求: '两人各写一条 story。一人发起时对方先拒绝后改口，再回传。另一人发起时让对方自己决定是否收下。不能写 join 或 pass。' };
+  const [a, b, c] = ids;
+  const turns = [a, c].map((end, i) => ({ lead: end,
+    story: { to: b, reply: 'accept', end: 'pass', join: i ? a : c } }));
+  for (const to of [a, c]) turns.push({ lead: b,
+    story: { to, reply: 'decline', end: 'keep', join: to === a ? c : a } });
+  return { 纸飞机邻座: seats, 可行的三人配合: turns,
+    纸飞机要求: '三个 lead 各写一条 story。选一条拒绝接替、一条接力转交，保留这两条的 join。余下的 lead 让对方先犹豫再改口（reply 为 relent，end 自选 keep 或 return，不写 join）。由你决定谁接替、往哪边传、谁会回传。' };
+}
 
 export function messagesFor(stage, repair = '') {
   const execution = stage.recess?.execution;
@@ -65,8 +78,7 @@ export function messagesFor(stage, repair = '') {
         可选玩法: Object.fromEntries(stage.cast.map((id, i) => [id,
           execution.options[i].map(([kind, to]) => ({ kind, to }))])),
         在场访客: execution.visitors, 执行反馈: execution.outcomes,
-        ...(paper && { 纸飞机邻座: Object.fromEntries(paper.map((id, i) =>
-          [id, paper.filter((_, j) => Math.abs(j - i) === 1)])) }),
+        ...(paper && paperChoices(paper)),
       }),
       ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
     }) },

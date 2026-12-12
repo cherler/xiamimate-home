@@ -284,6 +284,15 @@ test('L11: receipts distinguish refusal, a changed ending and an interrupted thr
   assert.match(system.content, /story/);
   assert.doesNotMatch(messagesFor(readStage(withExecution(execution)))[0].content, /"story"/);
   assert.deepEqual(JSON.parse(data.content).纸飞机邻座, { guard: ['games'], games: ['guard'] });
+  assert.equal(JSON.parse(data.content).可行的三人配合, undefined);
+  const paper = ['chaoshengli', 'guard', 'games'];
+  const triple = JSON.parse(messagesFor({ ...stageWithPaper, cast: paper,
+    recess: { ...stageWithPaper.recess, energy: [4,4,4], execution: { ...execution, options: [[],[],[]], paper } } })[1].content);
+  assert.equal(triple.可行的三人配合.length, 4);
+  for (const { lead, story } of triple.可行的三人配合) {
+    assert.deepEqual(new Set([lead, story.to, story.join]), new Set(paper));
+    assert.equal(story.reply === 'decline' ? lead : story.to, 'guard');
+  }
   assert.deepEqual(JSON.parse(data.content).执行反馈, [event]);
   assert.ok(read({ result: 'interrupted', owner: undefined }));
   assert.ok(read({ result: 'adapted', owner: 'games' }));
