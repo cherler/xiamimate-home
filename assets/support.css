@@ -1,7 +1,33 @@
 /* The panel is available before JavaScript; QR crops are encoded losslessly. */
-.support-entry{display:inline-flex;align-items:center;gap:7px;flex:none;padding:8px 11px;border:1px solid #d8e4dc;border-radius:7px;background:#f4f8f4;color:#235445;font-size:12.5px;font-weight:600;text-decoration:none}
-.support-entry:hover{background:#eaf3ec;border-color:#aac9b4}
+.support-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--cyan-ink);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-decoration: none;
+  scroll-margin-block-start: 16px;
+}
+.support-entry:hover{background:var(--surface-tile);border-color:currentColor}
 .support-entry svg{width:17px;height:17px;flex:none}
+.support-short-label{display:none}
+@media(max-width:480px){
+  .support-entry{min-height:36px;gap:4px;padding:0 7px}
+  .support-full-label{display:none}
+  .support-short-label{display:inline}
+}
+@media(max-width:359px){
+  .support-entry{width:36px;padding:0}
+  .support-short-label{display:none}
+}
 html.support-is-open,html:has(#support:target){overflow:hidden}
 .support-overlay{display:none;position:fixed;inset:0;z-index:1000;grid-template-columns:minmax(0,1fr);place-items:center;padding:14px}
 .support-overlay:target,.support-overlay.is-open{display:grid}
@@ -34,8 +60,6 @@ html.support-is-open,html:has(#support:target){overflow:hidden}
 @media(max-height:600px){.support-dialog{padding-top:22px;padding-bottom:20px}.support-code{width:210px}.support-intro{margin:12px 0}.support-panel{padding-top:10px}.support-scan{margin:5px 0 0}.support-note{margin-top:12px;padding-top:10px}}
 
 @media(prefers-color-scheme:dark){
-  .support-entry{background:var(--surface-tile);border-color:var(--border-card);color:var(--cyan-ink)}
-  .support-entry:hover{background:#304b3c;border-color:#6a9b81}
   .support-backdrop{background:rgba(4,12,8,.76)}
   .support-dialog{background:var(--surface-card);color:var(--text);border-color:var(--border-card);box-shadow:0 24px 80px rgba(0,0,0,.5)}
   .support-close{color:var(--text-3c)}

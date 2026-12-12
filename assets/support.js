@@ -19,7 +19,7 @@
     overlay.classList.remove('is-open');
     if (location.hash === '#support') {
       // Fragment navigation also clears CSS :target after an early, script-free open.
-      location.replace('#site-footer');
+      location.replace(closeLink.hash);
     }
     document.documentElement.classList.remove('support-is-open');
     if (shell) shell.inert = false;
