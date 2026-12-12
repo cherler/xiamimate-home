@@ -203,3 +203,15 @@ test('L11: saved openings require matching seats. Never substitute a missing nei
   assert.equal(openingReplay('row', ['glow-board','glow-dash','games']), null);
   assert.equal(openingReplay('column'), null);
 });
+
+test('L11: three actual starter choices while waiting, a live invitation wins at the footfall', async () => {
+  const { openingReplay } = await import('../assets/stories.mjs');
+  const stories = world().stories;
+  const waiting = openingReplay('row', firstRow.map(a => a.id));
+  assert.deepEqual(new Set(waiting.scenes.map(s => s.lead)), new Set(firstRow.map(a => a.id)));
+  const step = stories.pick(waiting.scenes, actors, view, 5);
+  assert.deepEqual(stories.pick([proposal(decline)], actors, view, 2350, null, step), decline);
+  assert.deepEqual(stories.pick(waiting.scenes, actors, view, 2350, null, step), step);
+  const withoutLead = actors.filter(a => a.id !== step.lead);
+  assert.notEqual(stories.pick(waiting.scenes, withoutLead, view, 2350, null, step)?.lead, step.lead);
+});

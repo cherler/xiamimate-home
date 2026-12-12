@@ -35,7 +35,7 @@
 
 有两到三位可见邻座时，`recess.execution.paper` 提供按实际座次排列的编号。服务按场地、座次、队形与本批角色使用独立的 `paper/` 缓存。每幕可另提一份 `story`，由 `lead` 邀请 `to`，`reply` 决定回应，`end` 决定去向，`join` 指定接替者或第三棒。每批最多选一条。个别提议无效时保留其他表演。
 
-查看演出中的 `.application-gallery`，`data-story-source` 分别以 `minimax`、`replay`、`local` 标识本次服务应答、随站保存的开场回放和本地活动。只有开场落脚时原请求还在等待，才匹配 `assets/stories.mjs` 中相同队形和座次的历史记录。`data-replay` 可查原计划编号。更新回放时仅摘取已校验应答中的计划编号、队形、邻座、发起人和提议。未匹配的新卡仍能正常获取编排。
+查看演出中的 `.application-gallery`，`data-story-source` 分别以 `minimax`、`replay`、`local` 标识本次服务应答、随站保存的开场回放和本地活动。开场在等待原请求时，可以先按 `assets/stories.mjs` 中相同队形和座次的历史提议挑出第一位行走者。此时 `data-recess-source` 为 `replay`。落脚时重新检查座次和应答，已经到达的本次编排优先。`data-replay` 可查原计划编号。更新回放时仅摘取已校验应答中的计划编号、队形、邻座、发起人和提议。未匹配的新卡仍能正常获取编排。
 
 监听同一元素上的 `card-outcome` 事件可检查结局。纸飞机记录的 `kind` 为 `paper`，`done` 表示与提议相符，`adapted` 表示临时收下，`owner` 是最后的持有者。`interrupted` 没有持有者。未选中的提议不计为演出。首次待送的接力结果可在四条反馈中保留一席。
 

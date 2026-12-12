@@ -1,7 +1,7 @@
 import { character } from './characters.mjs?v=world-1';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=paper-1';
+import { createStories } from './stories.mjs?v=paper-2';
 import { createRelationships } from './relationships.mjs?v=paper-1';
 import { createCrossroads } from './crossroads.mjs?v=story-1';
 

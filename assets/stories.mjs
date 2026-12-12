@@ -1,9 +1,12 @@
 import { character } from './characters.mjs?v=world-1';
 import { readStory } from './card-score.mjs?v=paper-1';
 
-// Only the paper fields from verified MiniMax-M3.1-Flash scores. Try these
-// once at the first footfall when the live request is still in flight.
+// Only the paper fields from verified MiniMax-M3.1-Flash scores. A waiting
+// opener can use a starter from here. The live score gets first say on landing.
 const saved = [
+  { id: '6280b2628e64', axis: 'row', seats: ['guard', 'games', 'chaoshengli'], scenes: [
+    { lead: 'chaoshengli', story: { to: 'games', reply: 'decline', end: 'keep' } },
+  ] },
   { id: '664b9cad17a0', axis: 'row', seats: ['guard', 'games', 'chaoshengli'], scenes: [
     { lead: 'guard', story: { to: 'games', reply: 'relent', end: 'return' } },
     { lead: 'games', story: { to: 'guard', reply: 'decline', end: 'keep', join: 'chaoshengli' } },
@@ -75,7 +78,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
 
   // The director proposes alternatives, not a queue of successive planes.
   // A noticed child gets first say. The same invitation yields to a new one.
-  function pick(scenes, actors, view, now, last) {
+  function pick(scenes, actors, view, now, last, step) {
     let best = null, high = -Infinity;
     for (const { lead, story, replayId } of scenes) {
       if (!story) continue;
@@ -88,6 +91,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
       const friend = character(lead).friend === story.to;
       const ready = !story.join || (story.reply === 'decline' ? cue.volunteer
         : visible(actors, view).some(a => a.id === story.join && energy(a.id, now) >= 2 && close(cue.to, a, now)));
+      if (ready && replayId && step?.replayId === replayId && step.lead === lead) return script;
       const score = random() * 4 + (recentlySeen(lead, now) ? 8 : 0) + (friend ? .4 : 0)
         + opinion(lead, story.to, now) * .3 - (again ? 6 : 0) - (ready ? 0 : 5);
       if (score > high) { high = score; best = script; }

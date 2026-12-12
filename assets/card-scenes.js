@@ -1,7 +1,8 @@
 import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { openingReplay } from './stories.mjs?v=paper-1';
-import { createPlaymates } from './playmates.mjs?v=paper-1';
+import { openingReplay } from './stories.mjs?v=paper-2';
+import { createPlaymates } from './playmates.mjs?v=paper-2';
+import { character } from './characters.mjs?v=world-1';
 import { invitePlane, toss } from './flight.mjs?v=paper-1';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=execution-1';
@@ -256,10 +257,10 @@ function startDirector() {
     };
   }
 
-  function takePaper(batch) {
+  function takePaper(batch, step) {
     const now = performance.now();
     if (!batch || batch.used || now < nextPaper) return null;
-    const script = playmates.stories.pick(batch.scenes, actorsOnScreen(), viewport(), now, lastPaper);
+    const script = playmates.stories.pick(batch.scenes, actorsOnScreen(), viewport(), now, lastPaper, step);
     if (script) {
       batch.used = true;
       lastPaper = script;
@@ -376,10 +377,7 @@ function startDirector() {
       nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
       if (opening && played && reached && available()) {
         let script = opening.script || takePaper(batchFor(opening.cast));
-        if (!script && request?.stageKey === opening.axis + '/' + opening.cast.join(',')) {
-          const seats = playmates.stories.seats(opening.cast, opening.axis, actorsOnScreen(), viewport(), performance.now());
-          script = takePaper(openingReplay(opening.axis, seats));
-        }
+        if (!script) script = takePaper(waitingReplay(opening.axis, opening.cast), opening.step);
         if (script) offerPaper(script);
         else {
           const leg = playmates.stories.open(plan, actorsOnScreen(), view, performance.now());
@@ -468,6 +466,12 @@ function startDirector() {
     return queue.items.find(e => e.cast.join(',') === cast.join(','))?.paper;
   }
 
+  function waitingReplay(axis, cast) {
+    if (request?.stageKey !== axis + '/' + cast.join(',')) return null;
+    const seats = playmates.stories.seats(cast, axis, actorsOnScreen(), viewport(), performance.now());
+    return openingReplay(axis, seats);
+  }
+
   function opener(actors, gap, quiet) {
     if (!actors.length) return false;
     const vertical = getComputedStyle(gallery).gridTemplateColumns.split(' ').length === 1;
@@ -483,19 +487,24 @@ function startDirector() {
     if (quiet < openingDelay) { wake(openingDelay - quiet); return true; }
     firstLook = false;
     const script = yard && takePaper(batchFor(cast));
-    const starter = script?.lead || anchor.id;
+    // The step commits only to a walker. Don't reserve the plane, start a
+    // cooldown or send a receipt for a preview superseded by a live proposal.
+    const replay = yard && !script && waitingReplay(axis, cast);
+    const step = replay && playmates.stories.pick(replay.scenes, actorsOnScreen(), viewport(), performance.now());
+    const starter = script?.lead || step?.lead || anchor.id;
     const cue = queue.items.find(e => e.axis === axis && e.scene.lead === starter &&
       (!e.scene.partner || cast.includes(e.scene.partner)));
     // The first joke belongs to one child. Its neighbor notices a beat later.
     const actor = actorsOnScreen().find(a => a.id === starter && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
     if (yard && actor) {
       const neighbors = group.filter(a => a.id !== actor.id && !a.card.matches(':hover'));
-      const target = neighbors.find(a => a.id === (script?.to || cue?.scene.partner))
+      const target = neighbors.find(a => a.id === (script?.to || step?.to || cue?.scene.partner))
         || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
       for (const id of cast) introduced.add(id);
       return recess(performance.now(), { opening: {
-        kind: 'tiptoe', lead: actor, target, cast, axis, script, ms: (script ? 1830 : 2860) + Math.round(Math.random() * 450),
-        mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local',
+        kind: 'tiptoe', lead: actor, target, cast, axis, script, step,
+        ms: (script ? 1830 : step ? 2440 : 2860) + Math.round(Math.random() * 450),
+        mood: cue?.scene.play?.mood || character(starter).nature, source: cue ? 'minimax' : step ? 'replay' : 'local',
       } });
     }
     const { tracks, duration } = openingScore(cast, vertical, cue?.scene);
