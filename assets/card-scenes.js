@@ -40,7 +40,7 @@ function startDirector() {
   let nextPaper = 0, lastPaper = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=memory-1').then(module => {
+  import('./playground.mjs?v=gallery-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -589,7 +589,7 @@ function startDirector() {
     nextScene = 0;
     reset();
   });
-  document.querySelector('.gallery-filters')?.addEventListener('click', () => {
+  gallery.addEventListener('gallerychange', () => {
     lineUp();
     queue.clear(); nextScene = 0;
     debut = true;

@@ -30,3 +30,12 @@
   .sw-item:hover{background:var(--surface-tile)}
   .skip-link{background:var(--surface-card)}
 }
+
+/* Let the full menu scroll inside the viewport on short screens. */
+.sw-menu {
+  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sw-item:focus-visible { outline-offset: -3px; }

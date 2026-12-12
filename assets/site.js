@@ -1,6 +1,6 @@
 document.addEventListener("click", (event) => {
     for (const menu of document.querySelectorAll(".module-menu[open]")) {
-        if (!menu.contains(event.target))
+        if (!menu.contains(event.target) || event.target.closest('a[href]'))
             menu.open = false;
     }
 });

@@ -19,6 +19,13 @@
 - 静态文件直接发布，无需 Node 服务。`node scripts/generate-migrations.mjs` 仅用于更新旧路径说明页。
 - 修改后检查：`node scripts/check-migrations.mjs`，并核对主页、关于页、全部应用入口和手机布局。
 
+## 更新作品入口
+
+1. 在 `index.html` 按浏览顺序放置作品卡片。每项有唯一且稳定的 `data-key` 和一个 `data-category`。仅为首页九个精选作品添加 `data-featured`。筛选数量由卡片生成。
+2. 执行 `node scripts/sync-menu.mjs`，同步首页和关于页的菜单。运行 `node scripts/sync-menu.mjs --check`、`node --test scripts/*.test.mjs director/tests.mjs` 和 `node scripts/check-migrations.mjs`。
+3. 名称、次序、成员或角色设定变化时，先同步编排服务的 `index.html` 和 `assets/characters.mjs`，重启并检查状态。服务按相同清单校验前端请求。
+4. 验证 `/`、`/#works`、`/#works/games` 以及关于页菜单。检查小屏、浏览器后退、断网时的动作和站内游戏路径。游戏构建仅在访客打开对应路径后加载。
+
 ## 首页卡片的 MiniMax 中转
 
 首页继续由 Pages 发布。北京 ECS 的 `xiamimate-home-cards.service` 使用现有 MiniMax 凭据和 `/opt/xiamimate-llm/node`，监听 `127.0.0.1:7863`。Nginx 仅将 API 域名下的 `/api/home/cards/` 转给该服务。在该 ECS 的仓库副本中运行 `python3 ops/ecs/install-director.py` 可安装或更新服务，并校验 Nginx 配置。

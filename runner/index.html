@@ -1,0 +1,1830 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1269cb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23065199'/%3E%3Cpath fill='%23ffda35' d='M15 4h10l-8 10h8L8 29l5-11H6z'/%3E%3C/svg%3E"
+    />
+    <meta name="author" content="cherler（虾米伙伴）" />
+    <meta name="description" content="和阿米、小满一起跑过厦门，沿环岛路追风，在沙坡尾飞板，踏着鼓浪屿的琴键去看海。六条路线，十八个地标。" />
+    <title>一路疾行 · 厦门</title>
+    <style>
+      :root{--huangcuo:url("./assets/huangcuo-554f4a74ed4d.webp")}
+:root{--village:url("./assets/village-037a49682189.webp")}
+:root{--portrait:url("./assets/portrait-742172b98774.webp")}
+:root{--bay:url("./assets/bay-b3bff1bcec53.webp")}
+:root{--sprint:url("./assets/sprint-469747911b9c.webp")}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --ink: #082c54;
+  --sun: #ffda41;
+  --frost: #063871de;
+  --edge: clamp(13px, 2.5vmin, 32px);
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --unit: min(1vw, 1.77dvh);
+  color: white;
+  background: #2091ef;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body,
+html,
+main,
+#home,
+#track,
+#sky,
+.cover,
+canvas {
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: none;
+}
+[hidden] {
+  display: none !important;
+}
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 800;
+  touch-action: manipulation;
+  transition:
+    filter 0.13s,
+    translate 0.13s,
+    scale 0.13s;
+}
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+button:active {
+  translate: 0 2px;
+  scale: 0.973;
+}
+button:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  button:hover:enabled {
+    filter: brightness(1.08);
+    translate: 0 -2px;
+  }
+}
+svg {
+  height: 1em;
+  width: 1em;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.3;
+  fill: none;
+  stroke: currentColor;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.cover {
+  background: #1c7cea var(--sprint) 84% 15% / cover no-repeat;
+}
+.cover:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(31deg, #002d65b0, transparent 37%);
+}
+.tools,
+.best {
+  position: absolute;
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 1.4vmin, 17px);
+}
+.tools {
+  right: var(--right);
+}
+.best,
+.circle {
+  height: clamp(40px, 6vmin, 55px);
+  font-size: clamp(14px, 2.09vmin, 22px);
+  background: #063869bf;
+  box-shadow:
+    0 3px 0 #092a5144,
+    inset 0 0 0 1.5px #edffff88;
+  backdrop-filter: blur(7px);
+}
+.best {
+  left: var(--left);
+  gap: 0.47em;
+  border-radius: 32px;
+  font-weight: 700;
+  padding: 0 1em 0 0.78em;
+}
+.best svg {
+  font-size: 1.34em;
+  color: var(--sun);
+}
+.best strong {
+  font:
+    italic 900 1.4em/1 Arial,
+    sans-serif;
+}
+.circle {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font:
+    900 clamp(21px, 3.1vmin, 31px)/1 Arial,
+    sans-serif;
+}
+#lobby {
+  position: absolute;
+  width: calc(32 * var(--unit));
+  left: max(6.6vw, var(--left));
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6.45 * var(--unit));
+  padding-top: calc(3.3 * var(--unit));
+}
+.logo {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font-size: calc(7.52 * var(--unit));
+  transform: rotate(-5deg);
+  position: relative;
+  isolation: isolate;
+}
+h1 {
+  font:
+    1000 1em/0.98 'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  transform: skewX(-12deg);
+  color: #fff;
+  margin: 0;
+  -webkit-text-stroke: 0.115em #072e62;
+  paint-order: stroke fill;
+  filter: drop-shadow(0.018em 0.065em #062752) drop-shadow(0.023em 0.024em #00dcef)
+    drop-shadow(0.01em 0.047em #062752);
+}
+h1 span {
+  display: inline-block;
+}
+h1 span:last-child {
+  color: #ffdf38;
+}
+h1:before,
+h1:after {
+  content: '';
+  position: absolute;
+  top: 0.25em;
+  left: -0.48em;
+  height: 0.47em;
+  width: 0.512em;
+  background: linear-gradient(
+    180deg,
+    #fff 0 15%,
+    transparent 16% 35%,
+    #ffdc25 36% 59%,
+    transparent 60% 80%,
+    #fff 81%
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%, 34% 70%, 0 47%, 41% 45%);
+}
+h1:after {
+  left: auto;
+  right: -0.5em;
+  transform: rotate(180deg);
+}
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  font-size: 0.236em;
+  letter-spacing: 0.085em;
+  margin-top: 0.55em;
+  background: #093567;
+  padding: 0.23em 1.47em 0.3em 1.2em;
+  clip-path: polygon(10% 0, 100% 0, 91% 100%, 0 100%);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.place i {
+  width: 0.24em;
+  height: 0.24em;
+  background: var(--sun);
+  border-radius: 50%;
+}
+.place svg {
+  color: var(--sun);
+  font-size: 1.03em;
+}
+.selection {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  width: 95%;
+  font-size: calc(1.82 * var(--unit));
+  gap: 0.905em;
+  transform: skewX(-6deg);
+}
+.players {
+  display: flex;
+  gap: 0.58em;
+}
+.choose {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 0.64em;
+  background: var(--frost);
+  height: 3.165em;
+  border: 0.108em solid #ffffffce;
+  border-radius: 0.59em;
+  box-shadow: 0 0.157em #002957bc;
+  overflow: hidden;
+  transition:
+    scale 0.2s,
+    background 0.2s;
+}
+.choose b {
+  font-size: 1em;
+  transform: skewX(6deg);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.choose .face {
+  height: 100%;
+  width: 43%;
+  background: var(--sprint) 63.5% 7%/508% auto no-repeat;
+  box-shadow: inset -6px 0 12px -7px #132945;
+}
+.choose[data-runner='xiaoman'] .face {
+  background-position: 96.6% 19%;
+}
+.choose i {
+  position: absolute;
+  bottom: 0;
+  right: -1px;
+  width: 1.37em;
+  height: 1.35em;
+  display: none;
+  align-items: end;
+  justify-content: flex-end;
+  color: var(--ink);
+  background: var(--sun);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  padding: 0 0.016em 0.013em 0;
+}
+.choose i svg {
+  font-size: 0.836em;
+}
+.choose[aria-pressed='true'] {
+  border-color: var(--sun);
+  background: #003865;
+  color: #ffe053;
+  box-shadow:
+    0 0.165em #092c5d,
+    0 0 0 0.049em var(--sun);
+}
+.choose[aria-pressed='true'] i {
+  display: flex;
+}
+.start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: linear-gradient(173deg, #fff889 0, #ffdd30 41%, #ffc717);
+  box-shadow:
+    inset 0 0.13em 0 #fff9ad,
+    0 0.161em #ec8503,
+    0 0.3em #08264b,
+    0 0.53em 0.55em #042c5d45;
+  border: 0.09em solid #092d55;
+  position: relative;
+  height: 2.36em;
+  border-radius: 0.483em;
+  font-size: 1.39em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  font-weight: 1000;
+}
+.start span {
+  transform: skewX(-3deg);
+  -webkit-text-stroke: 0.032em;
+}
+.start svg {
+  position: absolute;
+  right: 8%;
+  width: 0.932em;
+  height: 0.872em;
+}
+.start:before {
+  content: '';
+  position: absolute;
+  left: 5%;
+  width: 14%;
+  height: 72%;
+  background: repeating-linear-gradient(110deg, transparent 0 12%, #fff7a59c 13% 26%);
+  mask-image: linear-gradient(90deg, #000, transparent);
+}
+.modes {
+  display: flex;
+  align-self: center;
+  margin-top: 0.51em;
+  padding: 0.22em;
+  font-size: max(13px, 0.715em);
+  background: #062f5cd9;
+  border-radius: 1.8em;
+  box-shadow: 0 1px 3px #00204161;
+}
+.modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18em;
+  padding: 0 0.9em;
+  height: 2.045em;
+  min-width: 5.27em;
+  border-radius: 1.65em;
+}
+.modes [aria-pressed='true'] {
+  background: white;
+  color: var(--ink);
+}
+.modes svg {
+  color: #ff9a00;
+}
+/* Play view */
+#sky {
+  background: #53c2ff no-repeat;
+}
+#sky > div {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1);
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+canvas {
+  touch-action: none;
+  display: block;
+}
+#hud,
+#coach,
+#count,
+#power,
+#notice {
+  pointer-events: none;
+}
+#hud {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  right: var(--right);
+  display: flex;
+  align-items: flex-start;
+  color: white;
+  font-weight: 800;
+  font-size: clamp(15px, 2.3vmin, 26px);
+  text-shadow: 0 2px 2px #12346480;
+  font-variant-numeric: tabular-nums;
+}
+.stats {
+  flex: 1;
+  font-size: 1.08em;
+  white-space: nowrap;
+}
+#meters {
+  font:
+    italic 1000 2.04em/0.95 Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.gold,
+.district,
+#score {
+  background: #063264bd;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  width: max-content;
+  padding: 0.32em 0.72em;
+  line-height: 1.4;
+}
+.gold {
+  margin-top: 0.46em;
+  padding: 0.188em 0.666em 0.18em 0.33em;
+  font:
+    italic 900 0.971em Arial,
+    sans-serif;
+}
+.gold i {
+  width: 1.094em;
+  height: 1.094em;
+  background: #ffbd0d;
+  border: 0.126em solid #fff789;
+  box-shadow:
+    inset 0 0 0 1.8px #fb8700,
+    0 1px #de760b;
+  border-radius: 50%;
+}
+.gold i:after {
+  content: '';
+  display: block;
+  width: 26%;
+  height: 64%;
+  margin: 18% auto;
+  transform: skew(-17deg);
+  background: #fff18c;
+}
+#pause {
+  pointer-events: auto;
+  margin-left: 0.66em;
+  margin-top: -1px;
+}
+#score {
+  min-height: clamp(38px, 5.9vmin, 52px);
+  padding: 0.28em 0.91em;
+}
+.district {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  line-height: 1.52;
+  border-radius: 0.68em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.district.arriving {
+  background: #063264ed;
+  box-shadow: 0 0 0 2px var(--sun);
+  color: #fff4b1;
+}
+.district svg {
+  color: var(--sun);
+}
+.district i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #fff5;
+}
+#progress {
+  display: block;
+  height: 100%;
+  background: #ffdb44;
+  width: 100%;
+  transform-origin: left;
+}
+#count,
+#notice,
+#coach,
+#power {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#count {
+  top: 43%;
+  font:
+    italic 1000 clamp(65px, 13vmin, 118px)/1 Arial,
+    sans-serif;
+  -webkit-text-stroke: 0.096em #082952;
+  paint-order: stroke fill;
+  color: var(--sun);
+  text-shadow: 0 0.084em #05356a;
+}
+#coach,
+#notice,
+#power {
+  padding: 0.53em 0.939em;
+  background: #082c54dc;
+  border-radius: 3em;
+  font-size: clamp(14px, 2.13vmin, 22px);
+  box-shadow: 0 2px 0 #032d4f38;
+}
+#coach {
+  top: auto;
+  bottom: var(--bottom);
+  translate: -50%;
+  font-size: clamp(13px, 1.84vmin, 20px);
+}
+#notice {
+  top: 23%;
+  color: #fff59e;
+}
+#power {
+  left: var(--left);
+  translate: 0;
+  bottom: var(--bottom);
+  color: #a4fffb;
+}
+#coach:empty,
+#notice:empty,
+#count:empty,
+#power:empty {
+  display: none;
+}
+#shield {
+  position: absolute;
+  bottom: var(--bottom);
+  right: var(--right);
+  background: #063365cb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.1em;
+  line-height: 1;
+  width: 5.34em;
+  aspect-ratio: 1;
+  border: 0.15em solid white;
+  box-shadow:
+    0 3px 0 #082952aa,
+    inset 0 0 0 0.24em #17ced0a8;
+  border-radius: 50%;
+  font-size: clamp(12px, 1.9vmin, 20px);
+}
+#shield svg {
+  color: #75fff4;
+  font-size: 2.45em;
+}
+#shield:disabled {
+  opacity: 0.55;
+}
+#shield.live {
+  box-shadow:
+    0 0 28px #47ffff,
+    inset 0 0 0 0.24em #17ced0;
+  opacity: 1;
+}
+dialog {
+  background: #f8fdff;
+  color: #082c54;
+  padding: clamp(19px, 4vmin, 32px);
+  border: 0;
+  border-radius: 26px;
+  box-shadow:
+    0 0.46em #093e79,
+    0 0.63em 2em #072d6999;
+  width: min(90vw, 405px);
+  max-height: 92dvh;
+  text-align: center;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  font-size: clamp(14px, 2.05vmin, 17px);
+}
+dialog::backdrop {
+  background: #021c43a1;
+  backdrop-filter: blur(5px);
+}
+dialog button:focus-visible {
+  outline-color: #029894;
+}
+dialog h2 {
+  font-size: 1.8em;
+  letter-spacing: 0.04em;
+  transform: skewX(-7deg);
+  margin: 0 0 0.5em;
+  font-weight: 1000;
+}
+dialog p {
+  line-height: 1.6;
+  margin: 0.76em 0;
+  color: #375974;
+}
+#help {
+  text-align: left;
+}
+.rights {
+  font-size: 0.87em;
+  line-height: 1.45;
+  margin: 0.75em 0 0.3em;
+}
+.rights summary {
+  cursor: pointer;
+  color: #075d88;
+  font-weight: 750;
+  padding: 0.42em 0;
+}
+.rights a {
+  color: #056595;
+  overflow-wrap: anywhere;
+}
+.rights p {
+  margin: 0.45em 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.844em 0.7em;
+  align-items: center;
+  padding: 0.86em 0;
+  border-block: 1px solid #cedeeb;
+}
+dt {
+  color: #0263b2;
+  font-weight: 800;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+kbd {
+  display: inline-block;
+  border-radius: 0.4em;
+  background: #d8eff9;
+  box-shadow: 0 0.128em #a4c7da;
+  padding: 0.02em 0.3em;
+  min-width: 1.96em;
+  text-align: center;
+  font: 700 0.93em/1.52 system-ui;
+}
+.helpnote {
+  font-size: 0.9em;
+}
+dialog .start {
+  width: 98%;
+  margin: 1.16em auto 0.53em;
+  height: 2.7em;
+  transform: skew(-6deg);
+}
+#secondary {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 0.7em;
+  margin-top: 1em;
+  font-size: 0.93em;
+}
+#secondary button {
+  padding: 0.55em 0.3em;
+  color: #176196;
+}
+#distance {
+  font-size: 2.8em;
+  font-weight: 1000;
+  line-height: 1.24;
+  transform: skew(-7deg);
+  letter-spacing: -0.02em;
+}
+#mark {
+  color: #047f83;
+}
+#personal {
+  padding-top: 0.66em;
+  border-top: 1px solid #cbdce6;
+  color: #54748d;
+  font-size: 0.91em;
+}
+@media (max-aspect-ratio: 6/5) {
+  .choose .face {
+    background-image: var(--portrait);
+    background-size: 305% auto;
+    background-position: 25.5% 41%;
+  }
+  .choose[data-runner='xiaoman'] .face {
+    background-position: 94% 47.5%;
+  }
+  .cover {
+    background-image: var(--portrait);
+    background-size: max(100%, 55dvh) auto;
+    background-position: 50% 38%;
+  }
+  .cover:after {
+    background: linear-gradient(0deg, #062245c7 0, transparent 41%);
+  }
+  #lobby {
+    inset: max(10.65dvh, calc(var(--top) + 52px)) 0 max(var(--bottom), 4dvh);
+    width: 100%;
+    padding: 0;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .logo {
+    font-size: min(17.65vw, 8.74dvh);
+  }
+  .place {
+    font-size: 0.248em;
+  }
+  .selection {
+    width: min(82vw, 44dvh);
+    font-size: min(4.79vw, 2.606dvh);
+  }
+  .modes {
+    font-size: max(13px, 0.758em);
+  }
+  .tools {
+    gap: 8px;
+  }
+}
+@media (max-width: 550px) {
+  .circle,
+  .best {
+    height: 40px;
+  }
+  #hud {
+    font-size: 13px;
+  }
+  #score {
+    margin-top: 3.04em;
+    position: absolute;
+    right: 0;
+    min-height: 0;
+    font-size: 1.05em;
+  }
+  #coach {
+    bottom: calc(var(--bottom) + 5px);
+  }
+  #hud #pause {
+    margin-left: auto;
+  }
+  #meters {
+    font-size: 1.975em;
+  }
+  #shield {
+    font-size: 11px;
+  }
+}
+@media (max-height: 650px) and (max-aspect-ratio: 6/5) {
+  #lobby {
+    top: max(calc(var(--top) + 47px), 10dvh);
+    bottom: var(--bottom);
+  }
+  .selection {
+    width: min(87vw, 51dvh);
+    font-size: min(4.84vw, 2.8dvh);
+    gap: 0.713em;
+  }
+  .logo {
+    font-size: min(16.8vw, 8.23dvh);
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
+  #lobby {
+    left: max(var(--left), 6.7vw);
+    gap: calc(var(--unit) * 4.62);
+    padding-top: calc(var(--unit) * 5.1);
+  }
+  .selection {
+    font-size: max(12px, calc(1.89 * var(--unit)));
+    gap: 0.72em;
+    width: 100%;
+  }
+  .modes {
+    font-size: 12px;
+    margin-top: 0.42em;
+  }
+  .modes button {
+    height: 1.97em;
+  }
+  #shield {
+    font-size: 11px;
+  }
+  #score,
+  .district {
+    font-size: 0.96em;
+  }
+  dialog {
+    width: min(93vw, 580px);
+    font-size: 14px;
+    padding: 16px 24px;
+    border-radius: 18px;
+  }
+  dialog h2 {
+    font-size: 1.43em;
+    margin: 0;
+  }
+  dl {
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 0.6em;
+    margin: 0.55em 0;
+  }
+  #help p {
+    margin: 0.3em 0;
+  }
+  dialog .start {
+    height: 2.15em;
+    margin: 0.6em auto 0.5em;
+    font-size: 1.33em;
+    max-width: 320px;
+  }
+  #distance {
+    font-size: 1.83em;
+    display: inline-block;
+    margin-right: 1em;
+  }
+  #summary p {
+    margin: 0.42em 0;
+  }
+  #secondary {
+    margin-top: 0.54em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.modes {
+  transform: skewX(6deg);
+  gap: 3px;
+}
+@media (max-height: 650px) and (max-aspect-ratio: 6/5) {
+  #lobby {
+    top: max(calc(var(--top) + 60px), 12dvh);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .cover {
+    background-size: max(100%, 56.4dvh) auto;
+  }
+}
+
+.place {
+  padding-inline: 1.45em 1.67em;
+  min-height: 42px;
+  font-size: 0.215em;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.place b,
+.best small {
+  font-size: 0.78em;
+  color: #ffeb75;
+  border-left: 1px solid #ffffff6e;
+  padding-left: 0.65em;
+  margin-left: 0.3em;
+  letter-spacing: 0.03em;
+}
+.best small {
+  font-size: 0.89em;
+}
+#stampNotice {
+  position: absolute;
+  pointer-events: none;
+  right: var(--right);
+  bottom: calc(var(--bottom) + clamp(72px, 10.5vmin, 120px));
+  padding: 0.65em 1em;
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  background: #014965eb;
+  color: #fff8bd;
+  font-weight: 900;
+  border: 2px solid #ffdb44;
+  border-radius: 24px;
+  font-size: clamp(13px, 2vmin, 18px);
+}
+#stampNotice svg {
+  color: #70ffe7;
+}
+#moveNotice {
+  position: absolute;
+  top: calc(var(--top) + clamp(78px, 11vmin, 120px));
+  left: var(--left);
+  border-left: 0.24em solid #71ffe2;
+  color: #c1fff8;
+  background: #042e5cda;
+  padding: 0.28em 0.7em 0.3em 0.51em;
+  font-size: clamp(13px, 1.9vmin, 20px);
+  font-weight: 900;
+  font-style: italic;
+  transform: skew(-5deg);
+  border-radius: 4px 12px 12px 4px;
+  pointer-events: none;
+}
+#moveSummary {
+  color: #135079;
+  font-size: 0.84em;
+  line-height: 1.5;
+  margin-top: 0.35em;
+}
+#runStamps {
+  margin-top: 0.62em;
+  font-size: 0.9em;
+  color: #057a74;
+  font-weight: bold;
+}
+#atlas {
+  background: #f3fbff;
+  color: #092e59;
+  max-width: 96vw;
+  width: min(984px, 96vw);
+  padding: 0;
+  max-height: 94dvh;
+  overflow: auto;
+  border: 4px solid #e6faff;
+  border-radius: 26px;
+  font-size: clamp(14px, 1.45vw, 17px);
+}
+#atlas header {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.71em 1.37em;
+  background: linear-gradient(115deg, #074489, #086db7 62%, #078fbc);
+  color: #d6f6ff;
+}
+#atlas header button {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+  min-height: 39px;
+  font-size: 1.08em;
+  font-weight: 900;
+  border-bottom: 3px solid transparent;
+}
+#atlas header svg {
+  font-size: 1.24em;
+}
+#atlas header [aria-pressed='true'] {
+  color: #ffeb65;
+  border-color: #ffe268;
+}
+#atlas header small {
+  font: italic 800 0.8em Arial;
+}
+#atlas #closeAtlas {
+  margin-left: auto;
+  justify-content: center;
+  font-size: 1.7em;
+  border: 2px solid #a1d6f5;
+  border-radius: 50%;
+  height: 1.38em;
+  width: 1.38em;
+  background: #0a4878a8;
+  line-height: 1;
+  min-height: 0;
+}
+#travel {
+  display: grid;
+  grid-template-columns: 1.51fr 1fr;
+  text-align: left;
+}
+.mapSide,
+#details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 1.25em;
+}
+.mapSide {
+  background: #dcf1f8;
+}
+.atlas-title,
+.routeTitle,
+.startTitle,
+.collectTip {
+  display: flex;
+  gap: 0.53em;
+  align-items: center;
+  font-weight: 800;
+}
+.atlas-title {
+  margin-bottom: 0.83em;
+  white-space: nowrap;
+}
+.atlas-title strong,
+.routeTitle strong {
+  font-size: 1.54em;
+  font-style: italic;
+  font-weight: 1000;
+  letter-spacing: 0.035em;
+}
+#mapStatus {
+  border-radius: 2em;
+  background: #c3e1f3;
+  color: #175e86;
+  padding: 0.4em 0.77em;
+  font-size: 0.82em;
+}
+#mapStatus.lit {
+  color: #854106;
+  background: #ffdd38;
+}
+.atlas-title b,
+.routeTitle b,
+.startTitle small {
+  margin-left: auto;
+  font-size: 0.84em;
+  color: #156f95;
+}
+#cityMap {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 560/370;
+  border-radius: 18px;
+  box-shadow:
+    0 2px 0 #99cddd,
+    0 0 0 3px white;
+  container-type: inline-size;
+}
+.chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  stroke: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+#cityMap button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  transform: translate(-50%, -44%);
+  font-size: clamp(11px, 2.83cqw, 16px);
+  filter: drop-shadow(0 2px 1px #11386565);
+  min-height: 44px;
+  white-space: nowrap;
+}
+#cityMap button i {
+  background: #ecfdff;
+  box-shadow: 0 0 0 2.5px #084675;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  width: 3.25em;
+  height: 3.25em;
+  display: grid;
+  place-items: center;
+}
+#cityMap button span {
+  line-height: 1.44;
+  background: #f9ffff;
+  padding: 0.16em 0.57em;
+  border: 2px solid #084675;
+  border-radius: 0.66em;
+  margin-top: -0.17em;
+  position: relative;
+  font-weight: 900;
+}
+#cityMap button[data-found='1'] i:after,
+#cityMap button[data-found='2'] i:after {
+  content: attr(data-found) '/3';
+  color: white;
+  font: italic 800 0.84em Arial;
+  background: #067765;
+  border: 2px solid #fff;
+  border-radius: 1.1em;
+  position: absolute;
+  right: 0;
+  top: -5%;
+  padding: 0.1em 0.34em;
+}
+#cityMap button.lit i:after {
+  content: '✓';
+  position: absolute;
+  right: 8%;
+  top: -3%;
+  background: #058879;
+  color: white;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3em;
+  font-weight: 900;
+}
+#cityMap button[aria-pressed='true'] {
+  z-index: 3;
+}
+#cityMap button[aria-pressed='true'] i {
+  background: #fbe552;
+  box-shadow:
+    0 0 0 3px #073961,
+    0 0 0 0.55em #ffed6966;
+}
+#cityMap button[aria-pressed='true'] span {
+  background: #073961;
+  color: #ffef68;
+}
+.motif {
+  height: 88%;
+  width: 88%;
+  stroke: #17476b;
+  stroke-width: 1.8;
+  fill: none;
+}
+.collectTip {
+  margin: 1.05em auto 0;
+  color: #35647c;
+  font-size: 0.8em;
+  line-height: 1.3;
+}
+.collectTip span {
+  display: block;
+  width: 0.7em;
+  height: 0.7em;
+  background: #ffc832;
+  border: 1.5px solid #a47712;
+  border-radius: 50%;
+}
+#details {
+  background: #fff;
+}
+.routeTitle em {
+  font: italic 1000 1.31em/1.52 Arial;
+  min-width: 1.85em;
+  text-align: center;
+  transform: skewX(-8deg);
+  background: #0c548e;
+  color: #ffe659;
+  border-radius: 0.28em;
+}
+#routeHint {
+  font-size: 0.87em;
+  margin: 0.6em 0 1em;
+  min-height: 3.1em;
+  color: #335d78;
+}
+.startTitle {
+  font-size: 0.88em;
+  margin-bottom: 0.5em;
+}
+.startTitle small {
+  color: #637e94;
+  font-weight: 500;
+}
+#stops {
+  display: grid;
+  gap: 0.42em;
+}
+#stops button {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 3.06em;
+  background: #f1f8fb;
+  border: 2px solid transparent;
+  border-radius: 0.8em;
+  padding: 0.3em 0.71em;
+}
+#stops button i,
+#medals article i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d5e7f6;
+  font: italic 900 1em Arial;
+  color: #24537b;
+  width: 1.78em;
+  height: 1.78em;
+  flex-shrink: 0;
+}
+#stops button span {
+  margin-left: auto;
+  color: #426888;
+  font-size: 0.85em;
+}
+#stops button[aria-pressed='true'] {
+  border-color: #0482d0;
+  background: #dff6ff;
+}
+#stops button[aria-pressed='true'] i {
+  background: #097fcf;
+  color: #fff;
+}
+#stops .lit i,
+#stops .lit[aria-pressed='true'] i {
+  background: #03876e;
+  color: #fff;
+}
+#stops .lit span {
+  color: #00836c;
+}
+#atlasRun {
+  font-size: 1.22em;
+  margin-top: 1.02em;
+}
+#setRoute {
+  font-size: 0.82em;
+  padding: 0.7em 0 0.26em;
+  color: #1b638e;
+}
+#medals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.81em;
+  padding: 1.3em;
+  text-align: left;
+}
+#medals article {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 0.74em;
+  background: white;
+  padding: 1em 0.85em;
+  border: 1.5px solid #d2e4ed;
+  box-shadow: 0 3px 0 #c0dbea;
+  border-radius: 1em;
+  min-height: 6.83em;
+}
+#medals article i {
+  height: 3.2em;
+  width: 3.2em;
+  border: 2px dashed #94b1cd;
+  color: #7399ae;
+  filter: grayscale(0.65);
+}
+#medals article i > svg:not(.motif) {
+  font-size: 1.69em;
+}
+#medals article b {
+  position: absolute;
+  right: 0.89em;
+  top: 0.7em;
+  color: #577c98;
+  font: italic 800 0.73em Arial;
+}
+#medals article.won {
+  background: #fff9e0;
+  border-color: #ffd759;
+  box-shadow: 0 3px 0 #f5c952;
+}
+#medals article.won i {
+  background: #ffe468;
+  color: #a66300;
+  border-color: #ffa620;
+  filter: none;
+}
+#medals article.won b {
+  color: #008776;
+  font-size: 1.1em;
+}
+#medals article > div {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0.55em;
+}
+#medals strong {
+  font-size: 1.04em;
+}
+#medals small {
+  display: block;
+  color: #457197;
+  font-size: 0.76em;
+  margin: 0.39em 0;
+}
+#medals progress {
+  appearance: none;
+  display: block;
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+  border: none;
+  border-radius: 5px;
+  background: #d8e9f9;
+}
+#medals progress::-webkit-progress-bar {
+  background: #d8e9f9;
+}
+#medals progress::-webkit-progress-value {
+  background: #019d98;
+  border-radius: 5px;
+}
+@media (max-width: 800px) {
+  #medals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #atlas {
+    font-size: 14px;
+  }
+  .mapSide,
+  #details {
+    padding: 1em;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #atlas {
+    width: min(94vw, 456px);
+    border-width: 3px;
+    max-height: 95dvh;
+    border-radius: 19px;
+  }
+  #atlas header {
+    padding: 0.57em 0.87em;
+    gap: 1.15em;
+  }
+  #travel {
+    display: block;
+  }
+  .mapSide {
+    padding: 0.6em 1em 0.68em;
+  }
+  .atlas-title {
+    margin-bottom: 0.55em;
+  }
+  .atlas-title strong,
+  .routeTitle strong {
+    font-size: 1.29em;
+  }
+  .collectTip {
+    margin-top: 0.74em;
+  }
+  #details {
+    padding: 0.83em 1em;
+  }
+  #routeHint {
+    margin: 0.34em 0 0.68em;
+    min-height: 0;
+  }
+  #stops {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #stops button {
+    flex-direction: column;
+    gap: 0.18em;
+    font-size: 0.93em;
+    padding: 0.51em 0.04em;
+  }
+  #stops button span {
+    margin: 0;
+  }
+  #stops button i {
+    height: 1.46em;
+    width: 1.46em;
+  }
+  #atlasRun {
+    margin-top: 0.88em;
+  }
+  #medals {
+    grid-template-columns: 1fr;
+    gap: 0.67em;
+    padding: 0.8em;
+  }
+  #medals article {
+    padding: 0.7em 0.95em;
+    min-height: 5.3em;
+  }
+  #medals article > div {
+    margin-top: 0;
+  }
+  .place {
+    font-size: 0.224em;
+    min-height: 35px;
+  }
+}
+@media (max-width: 390px) {
+  .best {
+    font-size: 12px;
+    padding: 0 0.65em;
+    gap: 0.3em;
+  }
+  .best small {
+    padding-left: 0.39em;
+  }
+  .place {
+    font-size: 0.21em;
+  }
+  #atlas header {
+    gap: 0.8em;
+  }
+}
+@media (max-width: 360px) {
+  #atlas {
+    font-size: 12px;
+  }
+  #cityMap button {
+    font-size: 10px;
+  }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  #atlas {
+    font-size: 12px;
+  }
+  #atlas header {
+    padding: 0.25em 0.92em;
+  }
+  .mapSide,
+  #details {
+    padding: 0.71em 0.93em;
+  }
+  #stops button {
+    min-height: 2.6em;
+  }
+  #routeHint {
+    min-height: 0;
+    margin: 0.4em 0;
+  }
+  .place {
+    font-size: 0.195em;
+    min-height: 26px;
+  }
+}
+
+#cityMap.complete {
+  box-shadow:
+    0 0 0 3px #ffdc4a,
+    0 0 19px #fffda3;
+}
+#cityMap.complete button:not([aria-pressed='true']) i {
+  background: #fff1a6;
+  box-shadow:
+    0 0 0 2.5px #0c6281,
+    0 0 0 0.42em #fff59c9c;
+}
+#cityMap.complete + .collectTip {
+  color: #08746f;
+}
+#cityMap.complete + .collectTip span {
+  background: #0ab59e;
+  border-color: #058570;
+}
+#mapBtn {
+  letter-spacing: 0.025em;
+}
+#atlas button:focus-visible {
+  outline-offset: 2px;
+}
+@media (max-height: 415px) and (orientation: landscape) {
+  #details {
+    padding-block: 0.36em;
+  }
+  #setRoute {
+    padding: 0.5em 0;
+  }
+  #atlasRun {
+    margin-top: 0.68em;
+  }
+  .mapSide {
+    padding: 0.48em 0.9em;
+  }
+  #cityMap {
+    max-height: calc(94dvh - 128px);
+    width: 100%;
+  }
+  .collectTip {
+    margin-top: 0.65em;
+  }
+}
+
+    </style>
+  <style>#app::after{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;user-select:none;image-rendering:pixelated;will-change:opacity;opacity:.008;background-size:512px 512px;background-image:url(data:image/png;base64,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)}</style><meta name="xm-origin" content="eyJmb3JtYXQiOjEsIm93bmVyIjoiY2hlcmxlcu-8iOiZvuexs-S8meS8tCAvIFhJQU1JIE1BVEXvvIkiLCJwcm9qZWN0IjoieGlhbWltYXRlLXJ1bm5lciIsImtleSI6IjVmYWU4NWZkYWIyY2ZlODE4YWM2NDMxODcyMmU0ODFmN2U4Mjg4NDFmYWQxMmE0MDIyMDZkNGI3ZGU1NDNmNjMiLCJ2ZXJzaW9uIjoiMC40LjIiLCJwYWdlIjoiNTU0NWI1OTU2MGJiMjM2YjVlMDViNmVmY2NmYmFhMmI4ZWRhMTEyZmJmOTZhYjFiNDg5MDc1YWYyNTZjN2MzMyIsImZpbGVzIjp7ImFzc2V0cy9za3lsaW5lLVhaQzdIUExCLm1wMyI6ImI2ZTJjYzJhNTI0NWQ3ZmE3NTkwOTFlNThmNWIxM2FjYTBkODNjZTliNWFmY2Q4OTZkZjUzZTM1NGY1YjgwOTAiLCJhcHAtU1JDTFJERkEuanMiOiJiMmUxMzAxY2IzNTFkZWI4M2YzMzJjZmE1OTVjYzRkYTZiMWZjODUzODM2ZGViNjRiOTllZmE2NTU1ODM2MTZlIiwiY2h1bmtzL3ZpZXctVFMyQktMV1QuanMiOiJmNGEwMTM3MjE3YTEyNGVlZTc0ZDdkYWFmMmMyMWQ2YjRiZmU3MGNjNzM5ZTNhYWQ3NGM4Y2VhMDlmZWEzYjAxIiwiY2h1bmtzL2NodW5rLUxEQkNCTExQLmpzIjoiNmUwOTk3NDlhMGM1N2NmNGY1MDE4Y2I3NDZmNmU2NDdjZWU5YTc0ZDg2NjEyZmY2ZjU4N2NlZmYxNjkyM2EyZCIsImFzc2V0cy9zcHJpbnQtNDY5NzQ3OTExYjljLndlYnAiOiI0Njk3NDc5MTFiOWNmNDUwYzg1ZTcwN2E2YzExYjRmMTA4YjUzN2E2ZjEwY2Q2NWRlOTQzMmQ4ZTVkOTZhZDljIiwiYXNzZXRzL2JheS1iM2JmZjFiY2VjNTMud2VicCI6ImIzYmZmMWJjZWM1M2Y2NDg5NWYwZmE0ZjkyOGZmYjljN2RkNzMzNGU5ZDEwMDc1NDMxZTNlN2Y3OGI4NThiNTQiLCJhc3NldHMvcG9ydHJhaXQtNzQyMTcyYjk4Nzc0LndlYnAiOiI3NDIxNzJiOTg3NzQyNzJlMjVkZjc3YmFmYmE0OGQyOTE5NDNkMmU0YWQ4ODA4ZGZkNzExMTBmZGE0MWZjM2YxIiwiYXNzZXRzL3ZpbGxhZ2UtMDM3YTQ5NjgyMTg5LndlYnAiOiIwMzdhNDk2ODIxODk1MGNlN2U1ZTE3NjdhODY5Y2UyMTExZDM4ZWRiMWZjYTdmNWEwM2JmNTE0ODVkMzI5MDRjIiwiYXNzZXRzL2h1YW5nY3VvLTU1NGY0YTc0ZWQ0ZC53ZWJwIjoiNTU0ZjRhNzRlZDRkYjk2NjE2NDU5MDdmOTU2NWRiYzNhMjU2MDI3NjdhNzU1OWFmNDkzNjJhYjBjYTU2NTc5MSIsIk5PVElDRSI6IjlmMDRkNDE0OTQ1YzJjMzA2MDViYTJhYTdmZmQ4MTQ5MzczZWEzNWI3ODdkNjdjOTBkZWI1MmY0MjZmZjZlMzkiLCJQTEFZLnR4dCI6IjUzMDUzY2FlYjlkZTYzYjhlODc1YWIzNTI3YzI5ZjVkZDE0MjcwMWMxZWE1YTVhNjAyZjQ5NTRlODU0YzBmNTgiLCJMSUNFTlNFIjoiMTEzOTMxNGIyMDgxZWEwZDk5NWNjMjdkYWY5NDU3YzU2MDg3YzJhN2I3NjcxNWVhY2U3NDBhNjM1ZDVhYjcxOSIsIlRISVJELVBBUlRZLnR4dCI6IjQ0NTk0ZWU2OGZlMzlkY2VhNjBiYTZjY2UyY2RlNzg2Y2YxMjI1Y2JjZjczYWIzMjJiZjZkMDllNGIxYWU3NTMifX0.ECYth79_SQBg_rch7_nxBZwMhvJyu8iucdLuyFlM1_Ms3U3M-6aQZD-vyT2kMJjI9U6ZZ6BzNss_3HK8Sq44Cw"></head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      style="position: absolute; width: 0; height: 0"
+    >
+      <symbol id="mapIcon" viewBox="0 0 24 24">
+        <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zm7-3v17m6-14v17" />
+      </symbol>
+      <symbol id="trophy" viewBox="0 0 24 24">
+        <path d="M7 4h10v4c0 6-2 8-5 8S7 14 7 8zM7 6H3c0 5 1 7 5 7m9-7h4c0 5-1 7-5 7M12 16v5m-4 0h8" />
+      </symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path d="M11 4 5 9H2v6h3l6 5zM15 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14" />
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+      <symbol id="exit" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4" /></symbol>
+      <symbol id="loc" viewBox="0 0 24 24">
+        <path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 1 1 15 0c0 5-7.5 13-7.5 13z" />
+        <circle cx="12" cy="9" r="2.4" />
+      </symbol>
+      <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.5" /></symbol>
+      <symbol id="checkIcon" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6" stroke-width="3.4" /></symbol>
+      <symbol id="forward" viewBox="0 0 30 24">
+        <path d="M2 3h7l7 9-7 9H2l7-9zm12 0h7l7 9-7 9h-7l7-9z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="ride" viewBox="0 0 24 24">
+        <path
+          d="M4.3 13.9 14 4.2c4-4 9.7 1.3 5.7 5.7l-9.6 9.8c-4.1 4-9.9-1.5-5.8-5.8zM5 13.5l5.9 5.7m2-14.1 5.9 5.7M2 10l5-5m7 17 5-5"
+        />
+      </symbol>
+      <symbol id="bolt" viewBox="0 0 24 24">
+        <path stroke="none" fill="currentColor" d="M13 1h8l-8 9h6L4 24l5-11H3z" />
+      </symbol>
+    </svg>
+    <main id="app" data-scene="home">
+      <section id="track" aria-label="环岛路跑道" hidden>
+        <div id="sky" data-bay="./assets/bay-b3bff1bcec53.webp" data-village="./assets/village-037a49682189.webp" data-huangcuo="./assets/huangcuo-554f4a74ed4d.webp"></div>
+        <canvas id="game" aria-label="三道跑酷，左右换道，上跳下滚，双击启动护板"></canvas>
+        <div id="hud">
+          <div class="stats">
+            <div><b id="meters">0</b> 米</div>
+            <div class="gold"><i></i><span id="coins">0</span></div>
+          </div>
+          <div class="district">
+            <svg><use href="#loc" /></svg><span id="area">双塔海岸</span><i><u id="progress"></u></i>
+          </div>
+          <div id="score">0 分</div>
+          <button class="circle" id="pause" aria-label="暂停">
+            <svg><use href="#pauseIcon" /></svg>
+          </button>
+        </div>
+        <div id="count" aria-live="polite"></div>
+        <div id="notice"></div>
+        <div id="moveNotice" hidden></div>
+        <div id="power"></div>
+        <div id="stampNotice" role="status" hidden>
+          <svg><use href="#checkIcon" /></svg><span></span>
+        </div>
+        <div id="coach"></div>
+        <button id="shield" aria-label="启用护板">
+          <svg><use href="#ride" /></svg><span>护板 ×1</span>
+        </button>
+      </section>
+      <section id="home" aria-label="选择跑者">
+        <div class="cover"></div>
+        <button class="best" id="medalsBtn" aria-label="成就与纪录">
+          <svg><use href="#trophy" /></svg>最远 <strong id="best">0</strong> 米 <small>成就</small>
+        </button>
+        <div id="lobby">
+          <div class="logo">
+            <h1><span>一路</span><span>疾行</span></h1>
+            <button class="place" id="mapBtn" aria-label="打开厦门城市地图">
+              <svg><use href="#mapIcon" /></svg>厦门<i></i><span id="currentRoute">环岛路</span><b>地图 ›</b>
+            </button>
+          </div>
+          <div class="selection">
+            <div class="players" role="group" aria-label="选择跑者">
+              <button class="choose" data-runner="ami" aria-label="阿米，男孩" aria-pressed="true">
+                <span class="face"></span><b>阿米</b
+                ><i
+                  ><svg><use href="#checkIcon" /></svg
+                ></i>
+              </button>
+              <button class="choose" data-runner="xiaoman" aria-label="小满，女孩" aria-pressed="false">
+                <span class="face"></span><b>小满</b
+                ><i
+                  ><svg><use href="#checkIcon" /></svg
+                ></i>
+              </button>
+            </div>
+            <button class="start" id="start">
+              <span>开始疾行</span><svg><use href="#forward" /></svg>
+            </button>
+            <div class="modes" role="group" aria-label="游戏速度">
+              <button data-mode="standard" aria-pressed="true">
+                <svg><use href="#bolt" /></svg>疾速
+              </button>
+              <button data-mode="practice" aria-pressed="false">练习</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="tools" id="tools">
+        <button class="circle" id="soundBtn" aria-label="关闭声音">
+          <svg><use href="#sound" /></svg>
+        </button>
+        <button class="circle" id="helpBtn" aria-label="玩法说明">?</button>
+        <button class="circle" id="fullBtn" aria-label="全屏">
+          <svg><use href="#full" /></svg>
+        </button>
+      </div>
+      <dialog id="atlas" aria-label="厦门地图与成就">
+        <header>
+          <button data-tab="map">
+            <svg><use href="#mapIcon" /></svg>城市地图
+          </button>
+          <button data-tab="medals">
+            <svg><use href="#trophy" /></svg>成就 <small id="badgeCount"></small>
+          </button>
+          <button id="closeAtlas" aria-label="关闭地图">×</button>
+        </header>
+        <section id="travel">
+          <div class="mapSide">
+            <div class="atlas-title">
+              <strong>厦门</strong><span id="mapStatus"></span><b id="totalStamps"></b>
+            </div>
+            <div id="cityMap" aria-label="厦门六条路线示意图"></div>
+            <div class="collectTip"><span></span><b id="mapTip"></b></div>
+          </div>
+          <div id="details">
+            <div class="routeTitle">
+              <em id="routeNo"></em><strong id="routeName"></strong><b id="routeCount"></b>
+            </div>
+            <p id="routeHint"></p>
+            <div class="startTitle">选择起跑段 <small>跑过地标自动打卡</small></div>
+            <div id="stops">
+              <button data-point="0"></button><button data-point="1"></button><button data-point="2"></button>
+            </div>
+            <button id="atlasRun" class="start">
+              <span>出发</span><svg><use href="#forward" /></svg>
+            </button>
+            <button id="setRoute">选好路线，返回选人</button>
+          </div>
+        </section>
+        <section id="medals" hidden></section>
+      </dialog>
+      <dialog id="dialog" aria-labelledby="dTitle">
+        <h2 id="dTitle"></h2>
+        <p id="webglTip" hidden>请使用支持 WebGL 2 的浏览器，开启硬件加速并重新打开游戏。</p>
+        <div id="help" hidden>
+          <dl>
+            <dt>左右滑动</dt>
+            <dd>换道 <kbd>←</kbd> <kbd>→</kbd></dd>
+            <dt>向上滑动</dt>
+            <dd>跳过矮栏 <kbd>↑</kbd></dd>
+            <dt>向下滑动</dt>
+            <dd>翻滚过横幅 <kbd>↓</kbd></dd>
+            <dt>双击跑道</dt>
+            <dd>护板抵挡一次 <kbd>空格</kbd></dd>
+          </dl>
+          <p>沿金币跑最稳，跳跃或翻滚拿双倍星星。橙色箭头预告车和行人的去向，提前换道避让。</p>
+          <p class="helpnote">
+            点首页地图选择路线和起跑段。跑过地标自动打卡，集齐 18 枚印章点亮厦门。按 P 或 Esc
+            暂停，练习档单独计分。
+          </p>
+          <details class="rights">
+            <summary>个人游玩免费 · 商业授权</summary>
+            <p>© 2026 cherler（虾米伙伴）</p>
+            <p>个人非商业游玩完全免费。商业发行、广告变现或付费运营，请先取得作者书面授权。</p>
+            <p><a href="mailto:cherler2011@gmail.com">cherler2011@gmail.com</a></p>
+            <p>
+              本作代码沿用
+              <a
+                href="https://polyformproject.org/licenses/noncommercial/1.0.0"
+                target="_blank"
+                rel="noopener noreferrer"
+                >PolyForm Noncommercial 1.0.0</a
+              >。第三方内容按各自许可使用。
+            </p>
+          </details>
+        </div>
+        <div id="summary" hidden>
+          <p id="summaryName"></p>
+          <div id="distance"></div>
+          <strong id="mark"></strong>
+          <p id="reason"></p>
+          <div id="personal"></div>
+          <div id="runStamps"></div>
+          <div id="moveSummary"></div>
+        </div>
+        <button id="primary" class="start">
+          <span>继续疾行</span><svg><use href="#forward" /></svg>
+        </button>
+        <div id="secondary">
+          <button id="back">返回选人</button><button id="finishMap">城市地图</button
+          ><button id="again">重新开始</button><button id="pauseSound">关闭声音</button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="./app-SRCLRDFA.js"></script>
+  <template id="notices">Required Notice: Copyright (c) 2026 cherler (虾米伙伴 / XIAMI MATE)
+Required Notice: 微光游戏 — https://github.com/cherler/xiamimate-game-agent-lab
+
+一路疾行 · 厦门 / xiamimate-runner
+第一方代码沿用 PolyForm Noncommercial License 1.0.0。参见 LICENSE。
+个人非商业游玩免费。商业发行、广告变现或收费运营请先联系作者取得书面授权，详见 PLAY.txt。
+第三方依赖和素材沿用各自条款，详见 THIRD-PARTY.txt。
+
+
+一路疾行 · 厦门   /   xiamimate-runner
+© 2026 cherler（虾米伙伴 / XIAMI MATE）
+
+个人非商业游玩完全免费。涉及本作的收费上架、广告变现、付费运营或商业授权合作，请事先联系作者并取得书面授权。
+联系邮箱为 cherler2011@gmail.com。
+
+第一方代码按随附的 PolyForm Noncommercial License 1.0.0 使用，须保留 NOTICE 中的 Required Notice。该许可范围内已经获准的用途不受本说明限制。许可原文见 https://polyformproject.org/licenses/noncommercial/1.0.0 。
+
+个人游玩许可覆盖在游戏内使用作品中的角色、插画、场景及音效。对作者有权许可的独立素材，其他项目中的商业使用或另行商业分发需先取得书面授权。第三方引擎和音乐等按各自许可使用，参见 THIRD-PARTY.txt。本说明不改变第三方许可或法律允许的使用。
+
+构建包含来源签名和统一的画面标记，用于核对发行来源。标记与玩家身份和设备无关。
+
+
+# Polyform Noncommercial License 1.0.0
+
+&lt;https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+
+Three.js
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Music: Sky Blue Street, MintoDog, CC0 1.0 — https://opengameart.org/node/170985
+https://creativecommons.org/publicdomain/zero/1.0/
+</template></body>
+</html>

@@ -1,0 +1,11 @@
+一路疾行 · 厦门   /   xiamimate-runner
+© 2026 cherler（虾米伙伴 / XIAMI MATE）
+
+个人非商业游玩完全免费。涉及本作的收费上架、广告变现、付费运营或商业授权合作，请事先联系作者并取得书面授权。
+联系邮箱为 cherler2011@gmail.com。
+
+第一方代码按随附的 PolyForm Noncommercial License 1.0.0 使用，须保留 NOTICE 中的 Required Notice。该许可范围内已经获准的用途不受本说明限制。许可原文见 https://polyformproject.org/licenses/noncommercial/1.0.0 。
+
+个人游玩许可覆盖在游戏内使用作品中的角色、插画、场景及音效。对作者有权许可的独立素材，其他项目中的商业使用或另行商业分发需先取得书面授权。第三方引擎和音乐等按各自许可使用，参见 THIRD-PARTY.txt。本说明不改变第三方许可或法律允许的使用。
+
+构建包含来源签名和统一的画面标记，用于核对发行来源。标记与玩家身份和设备无关。

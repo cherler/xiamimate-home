@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-虾米伙伴的游戏区展示《宝宝守护计划》、《星弈旅团》、微光游戏和《潮生里》。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+首页展示九个精选作品。[全部作品](https://xiamimate.com/#works)收录《一路疾行》《星弈旅团》《宝宝守护计划》《潮生里》和微光游戏。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、封面、品牌图标和赞赏图片均在本目录内。
 
@@ -24,18 +24,19 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 
 | 应用 | 在线体验 | 公开仓库 |
 | --- | --- | --- |
+| 一路疾行 | [厦门跑酷](https://xiamimate.com/runner/) | [游玩说明](runner/PLAY.txt) |
 | 宝宝守护计划 | [八章免费在线玩](https://xiamimate.com/guard/) · [玩家问卷](https://xiamimate.com/guard/#survey) | 游戏内容许可见 [说明](guard/game-license.txt) |
 | 星弈旅团 | [免费试玩](https://xiamimate.com/chess/) · [角色演武](https://xiamimate.com/chess/#roles) | 独立源工程私有，个人游玩免费，商业化须取得[书面授权](chess/LICENSING.md) |
 | 潮生里 | [免费进入鹭湾](https://xiamimate.com/chaoshengli/) | [个人免费，商业使用须事先取得书面授权](chaoshengli/game-license.txt) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
-| 跨境经营 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
+| 虾米跨境 | [GitHub Pages](https://cherler.github.io/xiamimate-crossborder/) | [源码](https://github.com/cherler/xiamimate-crossborder) |
 | 莆声 | [莆田话与普通话翻译台](https://cherler.github.io/putian-voice/) | [源码](https://github.com/cherler/putian-voice) |
 | 投资星仪 | [3D 协作展厅](https://cherler.github.io/xiamimate-stock-lab/construct/) | [同仓维护源码](https://github.com/cherler/xiamimate-stock-lab/tree/main/apps/agent-construct) |
-| 虾米看AI | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
+| AI 诸神 | [GitHub Pages](https://cherler.github.io/xiamimate-ai-atlas/) | [源码](https://github.com/cherler/xiamimate-ai-atlas) |
 | 虾米CS课堂 | [GitHub Pages](https://cherler.github.io/xiamimate-cs-lab/) | [源码](https://github.com/cherler/xiamimate-cs-lab) |
 | 虾米模型工坊 | [GitHub Pages](https://cherler.github.io/xiamimate-model-lab/) | [源码](https://github.com/cherler/xiamimate-model-lab) |
 
-首页支持按游戏、实用工具、研究与建模、交互学习筛选。禁用 JavaScript 时九个应用仍可直接打开。「实用工具」收录跨境经营和莆声。莆声可进行方言互译，也可在本机保存与回听常用句，云端翻译需自备服务密钥。
+游戏、实用工具、研究与建模、交互学习四类筛选覆盖全部作品。禁用 JavaScript 时也可切换精选与全部，直接打开作品。「实用工具」收录虾米跨境和莆声。莆声可进行方言互译，也可在本机保存与回听常用句，云端翻译需自备服务密钥。
 
 股票入口明确标注“演示数据”，不表示提供实时行情。模型工坊介绍为九类业务案例与 AI Agent 工作流说明。微光游戏提供十款浏览器小游戏，无需登录；单人进度与纪录保存在当前浏览器，部分玩法支持好友房。
 
@@ -63,7 +64,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `assets/patrol.mjs` 根据标志和卡片的位置规划虾龙的巡游路线，沿脊线传递转弯动作。`assets/jade-dragon.mjs` 用 Canvas 绘制虾须、龙角、身躯和扇尾。运行 `node --test scripts/patrol.test.mjs` 检查起落坐标和骨节长度。
 - `assets/characters.mjs` 统一定义性格与行为偏好。`director/` 从已部署的首页读取角色，提供 MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
 - `assets/card-previews.css` 绘制各卡片标签上的功能示意。图示与短句在对应的 HTML 卡片中配对。
-- `assets/covers/` 保存应用封面。跨境经营、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
+- `assets/covers/` 保存应用封面。虾米跨境、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
 - `assets/site.js` 处理点击菜单外部或按 Escape 关闭应用导航。
 - `assets/support.css`、`assets/support.js`：首页与关于页的咖啡赞赏弹窗，CSS 控制弹窗开关与微信／支付宝切换，脚本补充 Escape 关闭、焦点约束与返回。
 - `assets/support/`：站点所有者提供的原图与用于网页的无损 WebP 码面图。`wechat-code.webp` 保留原图 x=300、y=150 起的 740×740 区域；`alipay-code.webp` 保留 x=260、y=725 起的 660×660 区域。码面与留白像素不变，两张页面资源合计约 147 KiB；原图仅留作核对，不在页面加载。

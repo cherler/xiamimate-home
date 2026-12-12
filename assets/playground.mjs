@@ -49,7 +49,9 @@ export function visiblePlaces(view, asGuests = false) {
       const point = center(rect);
       if (!node.contains(document.elementFromPoint(point.x, point.y))) continue;
       const below = !!node.closest('.site-footer');
-      list.push({ id, node, rect, below, filter: node.dataset.filter });
+      // Both scope controls can visit every child currently on stage.
+      const filter = node.dataset.filter;
+      list.push({ id, node, rect, below, filter: filter === 'featured' ? 'all' : filter });
       if (asGuests && (id === 'filters' || !below)) continue;
       break;
     }

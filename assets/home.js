@@ -68,27 +68,59 @@
   window.addEventListener('blur', resetInteraction);
   window.addEventListener('pagehide', resetInteraction);
 
-  for (const tab of filters.querySelectorAll('button[data-filter]')) {
+  const tabs = [...filters.querySelectorAll('button[data-filter]')];
+  const views = new Map();
+  for (const tab of tabs) {
     const key = tab.dataset.filter;
-    const count = key === 'all' ? cards.length : cards.filter(card => card.dataset.category === key).length;
-    tab.querySelector('span').textContent = count;
-    tab.hidden = count === 0;
+    const members = new Set(cards.filter(card => key === 'all' ||
+      (key === 'featured' ? card.hasAttribute('data-featured') : card.dataset.category === key)));
+    const label = tab.textContent.trim();
+    tab.querySelector('span').textContent = members.size;
+    tab.setAttribute('aria-label', label + '，' + members.size + ' 个作品');
+    tab.hidden = !members.size;
+    if (members.size) views.set(key, { tab, members, label });
   }
+  const initial = views.has('featured') ? 'featured' : 'all';
+  let active;
+  function select(key) {
+    if (key === active || !views.has(key)) return;
+    const { tab, members, label } = views.get(key);
+    resetInteraction();
+    for (const item of tabs) item.setAttribute('aria-pressed', String(tab === item));
+    for (const card of cards) card.hidden = !members.has(card);
+    gallery.dataset.filter = key;
+    if (active) {
+      gallery.dispatchEvent(new Event('gallerychange'));
+      if (status) status.textContent = label + '，共 ' + members.size + ' 个作品。';
+    }
+    active = key;
+  }
+
+  function restore() {
+    const hash = location.hash;
+    if (hash === '#works') select('all');
+    else if (hash.startsWith('#works/')) {
+      const key = hash.slice('#works/'.length);
+      select(views.has(key) ? key : 'all');
+    } else if (hash && cards.some(card => card.id === hash.slice(1))) {
+      select('all');
+    } else if (!active || !hash || hash === '#applications') select(initial);
+  }
+  restore();
   filters.hidden = false;
   document.querySelector('.gallery-heading').classList.add('visually-hidden');
-  filters.addEventListener('click', (event) => {
+  window.addEventListener('hashchange', restore);
+  window.addEventListener('popstate', restore);
+  filters.addEventListener('click', event => {
     const button = event.target.closest('button[data-filter]');
-    if (!button) return;
-    resetInteraction();
-    const selected = button.dataset.filter;
-    for (const tab of filters.querySelectorAll('button')) {
-      tab.setAttribute('aria-pressed', String(tab === button));
-    }
-    for (const card of cards) card.hidden = selected !== 'all' && card.dataset.category !== selected;
-    gallery.dataset.filter = selected;
-    if (status) {
-      const count = cards.filter(card => !card.hidden).length;
-      status.textContent = `当前显示 ${count} 个应用。`;
+    if (!button || button.dataset.filter === active) return;
+    const key = button.dataset.filter;
+    select(key);
+    const hash = key === 'all' ? '#works' : key === initial ? '' : '#works/' + key;
+    if (location.protocol === 'file:') {
+      location.hash = hash;
+    } else {
+      history.pushState(null, '', location.pathname + location.search + hash);
     }
   });
 })();

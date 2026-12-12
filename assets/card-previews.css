@@ -52,6 +52,36 @@
 .glyph-tower i:nth-child(2) { left: 6px; opacity: .75; }
 .glyph-tower i:nth-child(3) { left: 11px; opacity: .55; }
 
+/* Lift the board off the ramp at Shapowei. */
+.glyph-board::before {
+  content: "";
+  inset: auto 0 1px 0;
+  height: 6px;
+  background: currentColor;
+  opacity: .62;
+  clip-path: polygon(0 80%, 43% 80%, 73% 0, 73% 100%, 0 100%);
+}
+.glyph-board i {
+  left: 2px;
+  bottom: 6px;
+  width: 17px;
+  height: 3px;
+  border-radius: 0 0 5px 5px;
+  background: currentColor;
+  transform: translate(calc(15px * var(--preview)), calc(-6px * var(--preview))) rotate(calc(-24deg * var(--preview)));
+}
+.glyph-board i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 8px 0 currentColor;
+}
+
 /* The bend and the moving car use the same endpoints. */
 .glyph-drift::before {
   content: "";
