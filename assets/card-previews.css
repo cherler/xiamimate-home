@@ -225,7 +225,7 @@
   .feature-glyph { --preview: 0; }
 }
 
-/* Brief, wordless reactions on the game covers. The rest of the card stays readable. */
+/* Brief, wordless reactions stay in the open corner of each cover. */
 .card-glance {
   position: absolute;
   top: 25px;
@@ -252,11 +252,32 @@
   box-shadow: 0 0 0 2px, 30px 0 #fffdf4, 30px 0 0 2px;
 }
 .glance-pupils { position: absolute; inset: 0; }
-@media (hover: hover) and (pointer: fine) {
+.glance-mark { opacity: 0; }
+@keyframes notice {
+  0% { scale: .86 .16; translate: var(--from, 0 3px); }
+  38% { scale: 1.05 1.09; translate: var(--reach, 0 -4px); }
+  66% { scale: 1; translate: var(--check, 0 0); }
+  81% { scale: 1 .18; }
+  100% { scale: 1; translate: 0 0; }
+}
+.card--guard { --notice: 320ms; --reach: 0 -8px; --check: 0 2px; }
+.card--games { --notice: 390ms; --from: 12px 6px; --reach: -10px -2px; --check: 3px 0; }
+.card--harbor { --notice: 650ms; --reach: 6px -4px; --check: -4px 0; }
+.card--crossborder { --reach: 6px 4px; --check: -6px -3px; }
+.card--putian { --notice: 600ms; --reach: -10px 6px; --check: -9px 5px; }
+.card--astrolabe { --notice: 680ms; --from: 8px 5px; --reach: 0 -7px; --check: -9px 0; }
+.card--atlas { --from: 0 10px; --reach: 0 -7px; --check: 0 -3px; }
+.card--cslab { --notice: 550ms; --from: -8px 6px; --reach: -8px 0; --timing: steps(2); }
+.card--model-lab { --notice: 610ms; --reach: -12px 0; --check: -3px 0; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .gallery-section:has(.scene-control[aria-pressed="true"]) .app-card:hover .card-glance {
+    opacity: 1 !important;
+    animation: notice var(--notice, 490ms) var(--timing, ease-out);
+  }
   /* Follow a visitor locally, using the existing bounded cover pan. */
   .app-card:hover .glance-pupils {
-    translate: clamp(-5px, calc((var(--pan-x, 0px) - 2.6px) * 5), 5px)
-      clamp(-4px, calc((var(--pan-y, 0px) + 2px) * 3), 4px) !important;
+    translate: clamp(-4px, calc((var(--pan-x, 0px) - 2.6px) * 5), 4px)
+      clamp(-3.5px, calc((var(--pan-y, 0px) + 2px) * 3), 3.5px) !important;
   }
 }
 .glance-pupils::before, .glance-pupils::after {
@@ -333,6 +354,79 @@
   rotate: -35deg;
 }
 .card--harbor .glance-mark::after { left: 17px; bottom: 4px; rotate: 45deg; }
+
+/* Half-rim spectacles, listening arcs, a passing satellite and a collector's sparkle. */
+.card--crossborder .card-glance { rotate: 7deg; }
+.card--crossborder .card-glance::after {
+  inset: 9px -3px -3px;
+  border-radius: 3px 3px 14px 14px;
+  border: 2px solid #ffd798;
+  background: linear-gradient(100deg, #b4541b20 65%, #fff8 66% 73%, #b4541b20 75%);
+}
+.card--putian .card-glance { rotate: -10deg; }
+.card--putian .card-glance::after, .card--putian .glance-mark {
+  left: -16px;
+  top: 4px;
+  width: 20px;
+  height: 18px;
+  border: 2px solid transparent;
+  border-left-color: #a7ffe7;
+  border-radius: 50%;
+}
+.card--putian .glance-mark { left: -23px; height: 28px; top: -1px; }
+.card--astrolabe .card-glance::after {
+  inset: 2px -9px;
+  border: 1.6px solid #ffe49d;
+  border-top-color: transparent;
+  border-radius: 50%;
+  rotate: -18deg;
+}
+.card--astrolabe .glance-mark {
+  background: #fff1a7;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  left: -8px;
+  top: 22px;
+}
+.card--atlas .glance-pupils::before, .card--atlas .glance-pupils::after {
+  background: #4b2e7e;
+  clip-path: polygon(50% 0, 65% 33%, 100% 42%, 74% 65%, 83% 100%, 50% 77%, 17% 100%, 26% 65%, 0 42%, 35% 33%);
+}
+.card--atlas .glance-mark {
+  inset: -7px -15px auto auto;
+  width: 15px;
+  height: 18px;
+  background: #ffdf80;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+}
+.card--cslab .card-glance::before { border-radius: 4px; }
+.card--cslab .glance-pupils::before, .card--cslab .glance-pupils::after { border-radius: 1px; }
+.card--cslab .card-glance::after {
+  top: 10px;
+  left: 24px;
+  width: 8px;
+  height: 4px;
+  background: currentColor;
+}
+.card--model-lab .card-glance::after {
+  top: -3px;
+  right: -2px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #85ddff;
+  background: linear-gradient(140deg, transparent 60%, #73dbff77 61% 74%, transparent 75%);
+  border-radius: 50%;
+}
+.card--model-lab .glance-mark {
+  top: 24px;
+  right: -5px;
+  background: #85ddff;
+  width: 4px;
+  height: 12px;
+  rotate: -40deg;
+  border-radius: 2px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .card-glance { display: none; }

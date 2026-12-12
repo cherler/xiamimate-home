@@ -80,9 +80,81 @@ export function openingScore(ids, vertical, cue = warmCue) {
   return { tracks, duration };
 }
 
-// Eyes live entirely inside the cover. No additional links, text or layout work.
-export function showLook(face, track, vertical, animate) {
-  const { appear, end, blink, accent, looks } = track;
+// Preserve the model's partners and beats. Each performer interprets the same
+// impulse differently. A listener starts after the initiator, even on equal beats.
+export function interpret(scene, id, vertical, direction) {
+  const replying = id !== scene.lead;
+  const delay = replying ? (id === 'putian-voice' ? .19 : .105) : 0;
+  const start = replying ? 4 : 1;
+  const side = replying ? -direction : direction;
+  const energy = b => Math.abs(b[start]) + Math.abs(b[start + 1]) + Math.abs(b[start + 2]);
+  const peak = scene.beats.reduce((a, b) => energy(a) >= energy(b) ? a : b);
+  const poses = [[0, 0, 0, 0]];
+  if (delay) poses.push([delay, 0, 0, 0]);
+  let accent;
+  for (const [i, beat] of scene.beats.entries()) {
+    const t = delay + beat[0] / 100 * (1 - delay);
+    if (beat === peak) accent = t;
+    const prev = poses.at(-1);
+    const mid = (t + prev[0]) / 2;
+    let reach = beat[start] * direction * 4.5;
+    let lift = beat[start + 1] * 2.8;
+    let tilt = beat[start + 2] * direction * 1.2;
+    let easing = soft;
+    if (energy(beat)) switch (id) {
+      case 'guard': // plant, don't sway
+        tilt *= .3;
+        if (beat === peak) lift -= 6;
+        easing = snap;
+        break;
+      case 'games':
+        if (beat === peak) poses.push([mid, -3 * side, 5, -side, .93, windup]);
+        reach *= 1.28;
+        easing = snap;
+        break;
+      case 'chaoshengli':
+        reach *= .85;
+        tilt = tilt * .4 + (i % 2 ? 1.7 : -1.7) * side;
+        break;
+      case 'crossborder': // two sides of a scale
+        tilt = tilt * .35 + (i % 2 ? -3 : 3) * side;
+        reach *= .45;
+        break;
+      case 'putian-voice':
+        tilt += (replying ? beat[3] * direction : 1.6 * side);
+        break;
+      case 'astrolabe':
+        lift -= 7 * Math.sin(t * Math.PI);
+        tilt *= .4;
+        easing = 'ease-in-out';
+        break;
+      case 'atlas':
+        lift -= 4;
+        tilt = tilt * .5 + 2.2 * side;
+        break;
+      case 'cslab': // hold each step until the next instruction
+        poses.push([mid, ...prev.slice(1, 4), 1, snap]);
+        tilt = 0;
+        break;
+      case 'model-lab': // estimate, check, correct
+        if (beat === peak) poses.push(vertical ? [mid, lift, reach * 1.35, tilt + side] :
+          [mid, reach * 1.35, lift, tilt + side]);
+        reach *= .72;
+        break;
+    }
+    tilt = Math.max(-4, Math.min(4, tilt));
+    poses.push(vertical ? [t, lift, reach, tilt, 1, easing] : [t, reach, lift, tilt, 1, easing]);
+  }
+  poses.push([1]);
+  const glance = Math.max(.24, Math.min(.68, accent));
+  return { id, poses, accent, appear: delay, blink: glance + .09, end: .98,
+    looks: [[0, side], [glance, side], [glance + .12, scene.partner ? 0 : -side], [.88, side]] };
+}
+
+// One reusable expression per cover. No additional links, text or layout work.
+export function lookFor(face) {
+  const existing = face.querySelector('.card-glance');
+  if (existing) return existing;
   const eyes = document.createElement('span');
   eyes.className = 'card-glance';
   eyes.setAttribute('aria-hidden', 'true');
@@ -92,6 +164,14 @@ export function showLook(face, track, vertical, animate) {
   mark.className = 'glance-mark';
   eyes.append(pupils, mark);
   face.append(eyes);
+  return eyes;
+}
+
+export function showLook(face, track, vertical, animate) {
+  const { appear, end, blink, looks } = track;
+  const accent = Math.max(.05, Math.min(.81, track.accent));
+  const eyes = lookFor(face);
+  const [pupils, mark] = eyes.children;
   animate(eyes, [
     { offset: 0, opacity: 0 }, { offset: appear, opacity: 0, transform: 'translateY(5px) scale(.75,.08)' },
     { offset: appear + .046, opacity: 1, transform: 'scale(1,1.12)' },
@@ -109,5 +189,4 @@ export function showLook(face, track, vertical, animate) {
     { offset: accent + .09, opacity: 1, scale: '1' }, { offset: accent + .18, opacity: 0, scale: '1' },
     { offset: 1, opacity: 0 },
   ]);
-  return eyes;
 }

@@ -1,9 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bodyFrames, openingScore } from '../assets/card-acting.mjs';
+import { bodyFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
+import { cardIds } from '../assets/card-score.mjs';
 
 const trio = ['guard', 'games', 'chaoshengli'];
 const cue = (partner, ms, force) => ({ partner, ms, beats: [[20, force, 1, force], [78, 0, 0, 0]] });
+
+test('the same impulse has nine distinct interpretations, with a delayed reply', () => {
+  const beats = [[20, 1, 0, 1, 1, 0, 1], [59, 2, -1, 2, 2, -1, 2], [86, 1, 0, 0, 1, 0, 0]];
+  const moves = new Set();
+  for (const id of cardIds) {
+    const lead = interpret({ lead: id, beats }, id, false, 1);
+    const answer = interpret({ lead: 'neighbor', partner: id, beats }, id, false, 1);
+    assert.ok(answer.appear > lead.appear && answer.accent > lead.accent);
+    moves.add(JSON.stringify(lead.poses));
+  }
+  assert.equal(moves.size, cardIds.length);
+});
+
+test('valid edge beats keep body and expression keyframes finite and ordered', () => {
+  function check(frames) {
+    let last = 0;
+    for (const frame of frames) {
+      assert.ok(frame.offset >= last && frame.offset <= 1);
+      assert.doesNotMatch(JSON.stringify(frame), /NaN|undefined|Infinity/);
+      last = frame.offset;
+    }
+  }
+  const face = { querySelector: () => ({ children: [{}, {}] }) };
+  for (const id of cardIds) for (const peak of [1, 99]) for (const vertical of [false, true]) {
+    const beats = [1, 99].map(t => t === peak ? [t, -3, 3, 3, 3, -3, -3] : [t, 0, 0, 0, 0, 0, 0]);
+    for (const lead of [id, 'neighbor']) {
+      const track = interpret({ lead, beats }, id, vertical, -1);
+      check(bodyFrames(track.poses, { width: 288, height: 280 }, 16, vertical));
+      showLook(face, track, vertical, (_, frames) => check(frames));
+    }
+  }
+});
 
 test('opening is short, readable in order and responsive to MiniMax direction and tempo', () => {
   const { tracks: [racer, soup, guard], duration } = openingScore(trio, false);
