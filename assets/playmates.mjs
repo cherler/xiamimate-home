@@ -16,6 +16,17 @@ const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 35
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
 const paired = kind => kind === 'swap' || kind === 'chase';
 
+// A landmark has a motive even when nobody has visited it yet.
+const visitors = {
+  logo:    { mood: 'playful', ms: 3050, friends: ['games', 'guard'] },
+  coffee:  { mood: 'shy', ms: 3360, friends: ['chaoshengli', 'putian-voice'] },
+  filters: { mood: 'bold', ms: 2750, friends: [] },
+  blog:    { mood: 'curious', ms: 3240, friends: ['putian-voice', 'atlas'] },
+  github:  { mood: 'bold', ms: 3010, friends: ['cslab', 'model-lab'] },
+  about:   { mood: 'shy', ms: 3460, friends: ['guard', 'chaoshengli'] },
+  footer:  { mood: 'curious', ms: 3550, friends: ['atlas', 'astrolabe'] },
+};
+
 // The server can suggest a playmate, but only this tab knows where they sit.
 function possible(kind, lead, target, view) {
   if (lead === target) return false;
@@ -33,7 +44,8 @@ function possible(kind, lead, target, view) {
 
 export function createPlaymates(random = Math.random) {
   const wishes = new Map(), tired = new Map(), lastGame = new Map(), recent = [];
-  let completed = 0;
+  const invitations = new Map(), visits = new Map();
+  let completed = 0, rounds = 0;
   function energy(id, now) {
     const rest = tired.get(id);
     return rest ? Math.min(4, rest.left + Math.floor((now - rest.at) / 12000)) : 4;
@@ -41,16 +53,55 @@ export function createPlaymates(random = Math.random) {
   function remember(plan, played, now) {
     const { kind, lead, target } = plan;
     const rest = (id, cost) => tired.set(id, { at: now, left: Math.max(0, energy(id, now) - cost) });
-    rest(lead.id, played ? effort[kind] : 4);
-    if (paired(kind)) rest(target.id, played ? effort[kind] - 1 : 2);
-    if (played) lastGame.set(kind, ++completed);
+    if (kind === 'greet') {
+      visits.set(lead.id, ++rounds);
+      if (plan.source === 'minimax') invitations.delete(target.id);
+    } else {
+      rest(lead.id, played ? effort[kind] : 4);
+      if (paired(kind)) rest(target.id, played ? effort[kind] - 1 : 2);
+      if (played) lastGame.set(kind, ++completed);
+      if (plan.source === 'minimax') wishes.delete(lead.id);
+    }
     recent.push({ lead: lead.id, kind, to: target.id, result: played ? 'done' : 'caught' });
     if (recent.length > 3) recent.shift();
-    if (plan.source === 'minimax') wishes.delete(lead.id);
+  }
+
+  function invite(actors, view, now, places) {
+    const last = recent.at(-1);
+    let best = null, high = -Infinity;
+    for (const lead of places) {
+      const role = visitors[lead.id];
+      if (!role) continue;
+      for (const target of actors) {
+        if (target.rect.top < 0 || target.rect.top + 155 > view.height) continue;
+        if (lead.filter && lead.filter !== 'all' && target.card.dataset.category !== lead.filter) continue;
+        const distance = Math.abs(lead.rect.top - target.rect.top);
+        if (view.mobile && distance > 400) continue;
+        const proposal = invitations.get(target.id);
+        const invited = proposal?.from === lead.id;
+        const reply = last?.kind === 'explore' && last.to === lead.id && last.lead === target.id && last.result === 'done';
+        let score = random() * 4 + (invited ? 5 : 0) + (reply ? 9 : 0);
+        if (role.friends.includes(target.id)) score += 1.6;
+        if (lead.id === 'coffee') score += 4 - energy(target.id, now);
+        if (lead.id === 'filters' && lead.filter === 'all') score -= 2;
+        if (!rounds && (lead.id === 'logo' || lead.id === 'coffee')) score += 1.8;
+        if (view.mobile) score -= distance / 125;
+        const absence = rounds - (visits.get(lead.id) ?? 0);
+        score += Math.min(10, absence * 1.7);
+        if (rounds && absence === 0) score -= 10;
+        if (recent.some(e => e.kind === 'greet' && e.to === target.id)) score -= 2;
+        if (score <= high) continue;
+        high = score;
+        best = { kind: 'greet', lead, target, mood: invited ? proposal.mood : role.mood,
+          ms: view.mobile ? 2240 : role.ms, source: invited ? 'minimax' : 'local' };
+      }
+    }
+    return best;
   }
 
   function choose(actors, view, now, places = []) {
     const last = recent.at(-1);
+    const first = !completed && recent.every(e => e.kind === 'greet');
     let best = null, high = -Infinity;
     for (const lead of actors) {
       if (lead.rect.top < 0 || lead.rect.bottom > view.height || !likes[lead.id]) continue;
@@ -79,9 +130,9 @@ export function createPlaymates(random = Math.random) {
           }
           // Make the first outing unmistakable. Give the first pair who want
           // to trade seats a chance before returning to slower solo scenes.
-          if (!last && lead.id === 'games') score += 4;
-          if (!last && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
-          if (last?.result === 'done' && completed === 1 && last.kind !== 'swap' && kind === 'swap') score += 10;
+          if (first && lead.id === 'games') score += 4;
+          if (first && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
+          if (completed === 1 && !lastGame.has('swap') && kind === 'swap') score += 10;
           if (score <= high) continue;
           high = score;
           const mood = justCaught ? 'shy' : invited ? wish.mood : nature;
@@ -95,9 +146,12 @@ export function createPlaymates(random = Math.random) {
   }
 
   return {
-    choose, remember,
+    choose, invite, remember,
     suggest(scenes) {
-      for (const { lead, play } of scenes) if (play) wishes.set(lead, play);
+      for (const { lead, play, guest } of scenes) {
+        if (play) wishes.set(lead, play);
+        if (guest) invitations.set(lead, guest);
+      }
     },
     history(cast, now) {
       return { recent: recent.slice(), energy: cast.map(id => energy(id, now)) };

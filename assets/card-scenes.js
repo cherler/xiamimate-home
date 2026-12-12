@@ -1,5 +1,5 @@
-import { readScore } from './card-score.mjs?v=yard-1';
-import { createPlaymates } from './playmates.mjs?v=yard-1';
+import { readScore } from './card-score.mjs?v=walk-1';
+import { createPlaymates } from './playmates.mjs?v=walk-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
@@ -24,8 +24,9 @@ function startDirector() {
   let firstLook = true, current = null, prefetchTimer = 0;
   const playmates = createPlaymates();
   let yard, trip, due = lastInput + 4100, lastMove = lastInput, pointer = null, outings = 0;
+  let visitors = 0, flinchAfter = Infinity;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=yard-1').then(module => {
+  import('./playground.mjs?v=walk-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -34,7 +35,7 @@ function startDirector() {
     control.dataset.director = state;
     const labels = { waiting: '等待 MiniMax 编排', composing: 'MiniMax 正在编排', generated: 'MiniMax 新编排',
       shared: 'MiniMax 本轮编排', cached: 'MiniMax 缓存编排', reused: 'MiniMax 已有编排', unavailable: '编排暂不可用，稍后重试' };
-    control.title = enabled ? '暂停卡片小动作 · ' + labels[state] + (model ? ' · ' + model : '') : '开启卡片小动作';
+    control.title = enabled ? '暂停并归位 · Esc 归位 · ' + labels[state] + (model ? ' · ' + model : '') : '开启卡片小动作';
   }
 
   function available() {
@@ -85,6 +86,7 @@ function startDirector() {
       trip = null;
       delete gallery.dataset.recess;
       delete gallery.dataset.recessSource;
+      delete gallery.dataset.visitor;
       due = performance.now() + 4200;
     }
     current = null;
@@ -139,7 +141,7 @@ function startDirector() {
       clearStage();
       const lead = tracks[0].actor.id;
       lastTurn.set(lead, ++turn);
-      if (turn === 1) due = performance.now() + 620;
+      if (turn === 1) due = performance.now() + 900;
       if (entry) {
         queue = queue.filter(item => item !== entry);
         recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
@@ -167,26 +169,46 @@ function startDirector() {
     timer = setTimeout(tick, Math.max(1, Math.min(delay, wait)));
   }
 
-  function recess(now) {
+  function viewport() {
     const bounds = gallery.getBoundingClientRect();
-    const view = { width: document.documentElement.clientWidth, height: innerHeight,
+    return { width: document.documentElement.clientWidth, height: innerHeight,
       top: bounds.top, bottom: bounds.bottom,
       mobile: !hover.matches || innerWidth <= 760 };
-    const actors = actorsOnScreen();
-    const plan = playmates.choose(actors, view, now, yard.visiblePlaces(view));
+  }
+
+  function recess(now, opening = null) {
+    const view = viewport(), actors = actorsOnScreen();
+    let plan = opening;
+    const places = yard.visiblePlaces(view, true);
+    const out = places.filter(p => p.node.classList.contains('roamer'));
+    const visit = !visitors || (outings >= visitors * 2 && Math.random() < .74);
+    if (!plan && visit) {
+      const returning = out.length >= (view.mobile ? 1 : 2) || (out.length && Math.random() < .3);
+      plan = playmates.invite(actors, view, now, returning ? out : places.filter(p => !out.includes(p)));
+      if (plan) plan.returning = !!returning;
+    }
+    plan ??= playmates.choose(actors, view, now, yard.visiblePlaces(view));
     due = now + 9000;
     if (!plan) return false;
     gallery.dataset.recess = plan.kind;
     gallery.dataset.recessSource = plan.source;
+    if (plan.kind === 'greet') gallery.dataset.visitor = plan.lead.id;
     trip = yard.performTrip(plan, view, lookFor, played => {
-      playmates.remember(plan, played, performance.now());
+      if (!opening && !plan.returning) playmates.remember(plan, played, performance.now());
       trip = null;
       delete gallery.dataset.recess;
       delete gallery.dataset.recessSource;
-      if (played) outings++;
-      due = performance.now() + (played ? (outings === 1 ? 6000 : 10800) : 4200);
-      nextScene = performance.now() + 950;
-      if (available()) wake(950);
+      delete gallery.dataset.visitor;
+      if (opening) {
+        lastTurn.set(plan.lead.id, ++turn);
+        prepareNextRow([...introduced]);
+      } else if (plan.kind === 'greet') visitors++;
+      else if (played) outings++;
+      const pause = opening ? 980 : !outings ? 2350 : 7200 + Math.random() * 5000;
+      due = performance.now() + pause;
+      flinchAfter = performance.now() + 850;
+      nextScene = performance.now() + (pause < 3000 ? pause + 1200 : 3350);
+      if (available()) wake(pause < 3000 ? pause : 3350);
     });
     return true;
   }
@@ -213,7 +235,7 @@ function startDirector() {
     try {
       const memory = recent.filter(s => stage.cast.includes(s.lead) || stage.cast.includes(s.partner))
         .slice(-5).map(({ plan, lead }) => ({ plan, lead }));
-      const recess = playmates.history(stage.cast, performance.now());
+      const recess = { ...playmates.history(stage.cast, performance.now()), guests: true };
       const res = await fetch(endpoint, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory, recess }), signal: ticket.signal });
       if (request !== ticket) return;
@@ -261,6 +283,16 @@ function startDirector() {
     firstLook = false;
     const cue = queue.find(e => e.axis === axis && e.scene.lead === 'games' &&
       (!e.scene.partner || cast.includes(e.scene.partner)));
+    // The first joke belongs to one child. Its neighbor notices a beat later.
+    const actor = actorsOnScreen().find(a => a.id === anchor.id && a.rect.top >= 0 && a.rect.bottom <= innerHeight);
+    if (yard && actor) {
+      const neighbors = group.filter(a => a.id !== actor.id && !a.card.matches(':hover'));
+      const target = neighbors.find(a => a.id === cue?.scene.partner)
+        || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
+      for (const id of cast) introduced.add(id);
+      return recess(performance.now(), { kind: 'tiptoe', lead: actor, target, ms: 2860 + Math.round(Math.random() * 450),
+        mood: cue?.scene.play?.mood || 'playful', source: cue ? 'minimax' : 'local' });
+    }
     const { tracks, duration } = openingScore(cast, vertical, cue?.scene);
     for (const track of tracks) track.actor = group.find(a => a.id === track.id);
     play(tracks, duration, 1600, cue, gap, vertical, true);
@@ -312,27 +344,38 @@ function startDirector() {
     activity();
   }
 
+  function lineUp() {
+    yard?.restoreAll();
+    for (const a of document.getAnimations()) if (a.id === 'near-miss') a.cancel();
+    visitors = outings = 0;
+  }
+
   control.addEventListener('click', () => {
     enabled = !enabled;
     control.setAttribute('aria-pressed', String(enabled));
+    lineUp();
     status('waiting');
     nextScene = 0;
     reset();
   });
   document.querySelector('.gallery-filters')?.addEventListener('click', () => {
+    lineUp();
     queue = []; nextScene = 0;
     introduced.clear();
     cooldowns.clear();
     reset();
   });
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; reset(!inView); }).observe(gallery);
-  motion.addEventListener('change', () => reset());
+  motion.addEventListener('change', () => { lineUp(); reset(); });
   menu?.addEventListener('toggle', () => reset(menu.open));
   document.addEventListener('visibilitychange', () => reset(document.hidden));
   document.addEventListener('focusin', () => { if (!held) activity(); });
-  document.addEventListener('keydown', activity);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu?.open && !gallery.closest('[inert]')) lineUp();
+    activity();
+  });
   document.addEventListener('scroll', activity, { capture: true, passive: true });
-  window.addEventListener('resize', () => reset(false));
+  window.addEventListener('resize', () => { lineUp(); reset(false); });
   // Crossing whitespace should not silence the whole row. Only the card being
   // targeted stands still, so its buttons stay put while the others react.
   for (const card of cards) card.addEventListener('pointerenter', event => {
@@ -350,12 +393,16 @@ function startDirector() {
     pointer = { x: e.clientX, y: e.clientY };
     lastMove = performance.now();
     trip?.approach(e);
+    if (!trip && !current && yard && available() && lastMove > flinchAfter) {
+      flinchAfter = lastMove + 2200;
+      yard.flinch(e, viewport());
+    }
   }, { passive: true });
   document.addEventListener('pointerleave', () => { if (!held && trip) activity(); });
   window.addEventListener('pointerdown', e => {
     if (!e.isPrimary) return;
     held = true;
-    if (trip && e.target.closest?.('.is-away .card-face')) trip.hold();
+    if (trip?.contains(e.target)) trip.hold();
     else reset(false);
   }, { passive: true });
   const release = e => {

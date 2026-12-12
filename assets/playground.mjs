@@ -1,118 +1,19 @@
-// Excursions use real card faces. The articles remain the seats in the CSS grid.
-// All coordinates below are viewport pixels, recalculated after every interruption.
-const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep } from './roam.mjs?v=walk-1';
+export { restoreAll } from './roam.mjs?v=walk-1';
+
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-const nudge = (p, x, y) => ({ x: p.x + x, y: p.y + y });
-const out = 'cubic-bezier(.18,.72,.32,1)';
-const jump = 'cubic-bezier(.36,0,.2,1)';
-const dash = 'cubic-bezier(.52,0,.8,.45)';
+const ease = 'cubic-bezier(.33,0,.18,1)';
+const quick = 'cubic-bezier(.13,.75,.22,1)';
+const wait = 'cubic-bezier(.6,0,.84,.45)';
+const mix = (a, b, k) => a + (b - a) * k;
+const home = { x: 0, y: 0, scale: 1, tilt: 0 };
 
-export function frame(rect, view, offset, point, scale, tilt, easing = jump) {
-  const home = center(rect);
-  if (offset === 0 || offset === 1) return { offset, x: 0, y: 0, scale: 1, tilt: 0, easing };
-  const rad = Math.abs(tilt) * Math.PI / 180;
-  const halfW = (rect.width + rect.height * rad) * scale / 2 + 5;
-  const halfH = (rect.height + rect.width * rad) * scale / 2 + 5;
-  const x = clamp(point.x, halfW, view.width - halfW);
-  const y = clamp(point.y, halfH, view.height - halfH);
-  return { offset, x: x - home.x, y: y - home.y, scale, tilt, easing };
-}
-
-function visit(from, to, view, mobile) {
-  const a = center(from), b = center(to);
-  const d = Math.sign(b.x - a.x) || 1;
-  const key = (...args) => frame(from, view, ...args);
-  // A thumb should never need to follow a departing button down the page.
-  if (mobile) {
-    const step = Math.sign(b.y - a.y) || 1;
-    return [key(0), key(.12, nudge(a, -4, -5 * step), .98, -2, dash),
-      key(.36, nudge(a, 11, 32 * step), .85, 3.4, out),
-      key(.49, nudge(a, 8, 23 * step), .88, 0), key(.63, nudge(a, 11, 28 * step), .87, 2),
-      key(.9, nudge(a, -2, -3 * step), .99, -1), key(1)];
-  }
-  const s = clamp(142 / from.width, .27, .4);
-  // Approach over the artwork and the nearest horizontal aisle, not the action row.
-  const lane = b.y > a.y + 60 || from.top < 160 ? from.bottom + 10 : from.top - 10;
-  const perch = nudge(b, to.width * .28, -to.height * .12);
-  const half = mix(a, perch, .5);
-  return [
-    key(0), key(.08, nudge(a, -6 * d, 6), .965, -2.5 * d, dash),
-    key(.20, nudge(a, d * 32, -36), s + .07, 8 * d, out),
-    key(.32, { x: half.x, y: lane }, s, -6 * d),
-    key(.46, nudge(perch, 0, -18), s, 5 * d, out),
-    key(.51, perch, s, -3 * d), key(.6, nudge(perch, -10, 0), s + .025, -10),
-    key(.68, perch, s, 2, dash), key(.8, { x: half.x, y: lane }, s, -9 * d),
-    key(.91, nudge(a, 0, -17), .82, 3 * d, out), key(.965, nudge(a, 0, 4), .973, 0), key(1),
-  ];
-}
-
-// Two different lanes keep both cards readable as they cross. At the far
-// end they actually occupy one another's seats for a beat, links included.
-function exchange(from, to, view) {
-  const a = center(from), b = center(to);
-  const d = Math.sign(b.x - a.x);
-  const arc = Math.min(from.height, to.height) * .31 * d;
-  const key = (time, progress = 0, lift = 0, scale = 1, tilt = 0) => frame(from, view, time,
-    nudge(mix(a, b, progress), 0, -lift * arc), scale, tilt * d);
-  return [
-    key(0), key(.055, 0, 0, .98, 2), key(.115, -.02, .2, .82, -3),
-    key(.205, .2, 1, .38, 6), key(.275, .5, 1.15, .36, 0),
-    key(.35, .8, 1, .38, -6), key(.44, 1, 0, .97, 1),
-    key(.485, 1, 0, 1, 0), key(.645, 1, 0, 1, 0),
-    key(.705, 1, -.1, .88, 2), key(.78, .8, -1, .38, -6),
-    key(.845, .5, -1.12, .36, 2), key(.915, .2, -1, .38, 4), key(1),
-  ];
-}
-
-// A circuit of four corners. The pursuer leaves late and cuts the last corner.
-function chase(a, b, view, follows) {
-  const p = center(a), q = center(b), r = follows ? b : a;
-  const d = Math.sign(q.x - p.x);
-  const top = Math.max(74, (view.top ?? 90) + 62);
-  const bottom = Math.min(view.height - 62, (view.bottom ?? view.height) - 52);
-  const lane = bottom - p.y > p.y - top ? bottom : top;
-  const u = { x: p.x + a.width * .19, y: lane };
-  const v = { x: q.x + b.width * .19, y: lane };
-  const s = clamp(127 / a.width, .27, .39);
-  const key = (...args) => frame(r, view, ...args);
-  const path = follows ? [q, p, u, v, q] : [p, u, v, q, p];
-  const times = follows ? [.17, .335, .545, .745, .9] : [.105, .266, .46, .66, .849];
-  const frames = [key(0), key(times[0] - .058, nudge(path[0], -6 * d, 6), .955, 2 * d, dash)];
-  path.forEach((point, i) => {
-    const sign = (i % 2 ? 1 : -1) * d;
-    frames.push(key(times[i], point, s, 8 * sign, out));
-    if (i === path.length - 1) return;
-    const mid = mix(point, path[i + 1], .52);
-    frames.push(key((times[i] + times[i + 1]) / 2, nudge(mid, 0, -23), s + .018, -5 * sign, dash));
-  });
-  frames.push(key(.961, nudge(path[0], 0, 4), .945, -1.5 * d), key(1));
-  return frames;
-}
-
-function peek(from, to, view) {
-  const a = center(from), b = center(to);
-  const key = (...args) => frame(from, view, ...args);
-  const s = clamp(148 / from.width, .29, .4);
-  const lip = { x: b.x + to.width * .2, y: to.top };
-  const behind = nudge(lip, 0, from.height * s * .75);
-  const approach = mix(a, lip, .6);
-  return [key(0), key(.12, nudge(a, 0, -13), .78, 4, out),
-    key(.24, nudge(approach, 0, -45), s, -8), key(.34, behind, s, 3),
-    key(.43, behind, s, 0), key(.51, nudge(lip, 0, -9), s, 6),
-    key(.6, nudge(lip, -24, -12), s, -8, dash), key(.67, behind, s, 0),
-    key(.77, nudge(lip, 0, -52), s, -6), key(.89, approach, s, 8), key(1)];
-}
-
-// Only measure visible destinations at departure. No scrolling or synthetic
-// clicks: every button stays in its original place throughout the greeting.
-export function visiblePlaces(view) {
-  if (view.mobile) return [];
-  const filters = document.querySelector('.gallery-filters')?.getBoundingClientRect();
-  const control = document.querySelector('.scene-control')?.getBoundingClientRect();
+// A footer and header link can share a role but have independent hit areas.
+export function visiblePlaces(view, asGuests = false) {
+  if (view.mobile && !asGuests) return [];
   const spots = {
     logo: '.topbar .brand-mark-link', coffee: '#support-entry', footer: '.sf-brand .brand-mark',
-    filters: '.gallery-filter[aria-pressed="true"]',
+    filters: asGuests ? '.gallery-filter' : '.gallery-filter[aria-pressed="true"]',
     blog: ':is(.top-actions,.sf-links) a[href="https://jayhai.cn/"]',
     github: ':is(.top-actions,.sf-links) a[href="https://github.com/cherler"]',
     about: ':is(.top-actions,.sf-links) a[href="./about/"]',
@@ -122,226 +23,275 @@ export function visiblePlaces(view) {
     for (const node of document.querySelectorAll(selector)) {
       const rect = node.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1 || rect.top < 0 || rect.bottom > view.height
-        || node.matches(':hover, :focus-visible')) continue;
+        || node.matches(':hover, :focus-visible, :active')) continue;
       const point = center(rect);
       if (!node.contains(document.elementFromPoint(point.x, point.y))) continue;
       const below = !!node.closest('.site-footer');
-      // The empty stretch of toolbar makes a good perch by the upper links.
-      const shelf = !below && control && filters && point.x > filters.right
-        && control.left - filters.right > 230 ? control.left : null;
-      list.push({ id, node, rect, below, shelf });
+      list.push({ id, node, rect, below, filter: node.dataset.filter });
+      if (asGuests && (id === 'filters' || !below)) continue;
       break;
     }
   }
   return list;
 }
 
-function explore(from, place, view) {
-  const a = center(from), b = center(place.rect);
-  const d = Math.sign(b.x - a.x) || 1, step = place.below ? 1 : -1;
-  const s = clamp(136 / from.width, .27, .39);
-  const edge = place.below ? place.rect.top : place.shelf ? place.rect.bottom : Math.max(view.top, place.rect.bottom);
-  const x = place.shelf ? Math.min(b.x, place.shelf - from.width * s / 2 - 38)
-    : place.id === 'footer' ? b.x + 250 : b.x;
-  const perch = { x, y: edge - step * (from.height * s / 2 + (place.shelf ? 31 : 14)) };
-  const mid = mix(a, perch, .54);
-  const key = (...args) => frame(from, view, ...args);
-  return [key(0), key(.09, nudge(a, -d * 7, -step * 8), .94, -3 * d, dash),
-    key(.21, nudge(a, 0, step * 34), s + .06, 7 * d, out),
-    key(.32, nudge(mid, d * 54, 10), s, 8 * d),
-    key(.44, nudge(perch, -d * 12, -step * 26), s, -9 * d),
-    key(.5, perch, s, 4 * d), key(.57, nudge(perch, 0, -step * 12), s, -3 * d),
-    key(.65, perch, s, 0, dash), key(.77, nudge(mid, -d * 58, -15), s, -7 * d),
-    key(.9, nudge(a, 0, -17), .82, 5 * d, out), key(.97, nudge(a, 0, 4), .98, -1), key(1)];
+function between(a, b, t) {
+  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), scale: mix(a.scale, b.scale, t), tilt: mix(a.tilt, b.tilt, t) };
 }
 
-// Let a shy visitor hesitate on the doorstep. A playful one springs high
-// and turns in the air, while a curious one lingers to take a closer look.
-function stride(frames, from, view, mood) {
-  if (view.mobile || !mood) return frames;
-  const home = center(from);
-  return frames.map(f => {
-    if (f.offset === 0 || f.offset === 1) return f;
-    const airborne = f.scale < .65;
-    const outward = f.offset < .45;
-    const dir = Math.sign(f.x) || 1;
-    if (mood === 'shy' && f.offset < .34) {
-      return { ...f, offset: f.offset + f.offset * (.34 - f.offset) * 2, easing: dash };
+// A walk has a destination, a moment of indecision, then a last small step.
+// No clock resets the transform at the end of a scene.
+function path(body, end, kind, view, dir, mood, target, follower) {
+  const { start, actor, width, origin } = body;
+  const frames = [];
+  function step(offset, progress, dx = 0, dy = 0, angle = 0, size, easing = ease) {
+    const p = between(start, end, progress);
+    p.x += dx;
+    p.y += dy;
+    p.tilt += angle;
+    if (size) p.scale = size;
+    frames.push({ offset, easing, ...(!offset ? start : fit(body, view, p)) });
+  }
+  step(0, 0);
+  const flip = dir || 1;
+  const hop = view.mobile ? .55 : 1;
+  if (kind === 'tiptoe') {
+    // Look before moving. One foot stays raised during the double take.
+    step(.13, 0);
+    step(.19, .04, -4 * flip, 4, -1.5 * flip, undefined, wait);
+    step(.29, .31, 1, -13 * hop, 2 * flip, undefined, quick);
+    step(.35, .48, 0, -7 * hop, -1 * flip);
+    step(.42, .69, 5 * flip, -16 * hop, -3.2 * flip, undefined, quick);
+    step(.49, .78, 5 * flip, -12 * hop, 1.8 * flip);
+    step(mood === 'shy' ? .76 : mood === 'bold' ? .61 : .71, .78, 5 * flip, -12 * hop, 1.8 * flip, undefined, wait);
+    step(.79, .9, 2 * flip, -8 * hop, -.7 * flip);
+    step(.90, 1, 0, 3, .4 * flip, undefined, quick);
+  } else if (kind === 'greet') {
+    const style = actor.id;
+    const rise = style === 'coffee' ? 32 : style === 'filters' ? 19 : 9;
+    const curl = (style === 'logo' || style === 'footer') ? 67 : style === 'blog' ? -53 : 0;
+    const delay = mood === 'shy' ? .10 : mood === 'bold' ? -.035 : 0;
+    const sideways = style === 'github' ? (end.x - start.x) * .24 : 0;
+    const stride = mood === 'playful' ? 1.35 : 1;
+    step(.09, 0, 0, 3, -6 * flip, .92, wait);
+    step(.24 + delay, .33, curl * hop + sideways, -rise * hop, 8 * flip, undefined, quick);
+    step(.36 + delay, .52, curl * hop, 0, -3 * flip, undefined, wait);
+    step(.48 + delay, .76, -curl * hop, -rise * stride * hop, 6 * flip);
+    step(.61 + delay, .97, 0, 3, 4 * flip, undefined, quick);
+    step(.72 + delay, 1, 0, -3, -5 * flip);
+    step(.9, 1, 0, -3, -5 * flip);
+  } else {
+    const s = Math.min(.58, Math.max(.32, 155 / width));
+    const arc = Math.min(body.height * .32, 86) * flip;
+    const travel = kind === 'swap' || kind === 'chase';
+    step(.08, 0, -3 * flip, 5, -1.5 * flip, undefined, wait);
+    if (travel) {
+      const chase = kind === 'chase';
+      const lane = chase ? (origin.y + start.y < view.height / 2 ? 1 : -1) : -flip;
+      const far = lane * Math.min(285, view.height * .34);
+      step(.22, .08, 0, chase && !follower ? far * .65 : -arc * .55, 3 * flip, s);
+      step(.39, .35, 0, chase && !follower ? far : -arc, -5 * flip, s);
+      step(.55, .64, 0, chase && !follower ? far - 10 : -arc, 3 * flip, s);
+      step(.69, .89, 0, chase && !follower ? far * .57 : -arc * .63, -3 * flip, s);
+      step(.84, 1, 0, -9, 1.4 * flip, end.scale * .94, quick);
+    } else {
+      const goal = center(target.rect);
+      const x = goal.x - origin.x - end.x;
+      const y = goal.y - origin.y - end.y;
+      step(.21, .09, 4 * flip, -28, 5 * flip, s + .1, quick);
+      step(.33, .40, 0, -26, -4 * flip, s);
+      if (kind === 'hide') {
+        const lip = y - target.rect.height / 2;
+        const side = x + target.rect.width * .19;
+        step(.46, 1, side, lip + 55, 2, s);
+        step(.53, 1, side, lip + 55, 0, s);
+        step(.60, 1, side, lip - 8, 6, s);
+        step(.69, 1, side - 15, lip - 9, -8, s);
+        step(.76, 1, side, lip - 48, -5, s);
+      } else {
+        const dy = kind === 'explore' ? y + (target.below ? -84 : 90) : -9;
+        step(.53, 1, kind === 'explore' ? x : -12 * flip, dy, 4 * flip, s);
+        step(.66, 1, kind === 'explore' ? x : -12 * flip, dy, -3 * flip, s);
+      }
+      step(.88, 1, 0, -6, 2 * flip, end.scale * .98, quick);
     }
-    if (mood === 'curious' && f.offset >= .45 && f.offset <= .65) {
-      return frame(from, view, f.offset, nudge(home, f.x - 7, f.y - 5), f.scale * 1.08, f.tilt - 6, out);
+  }
+  frames.push({ ...end, offset: 1, easing: ease });
+  return frames;
+}
+
+export function route(plan, view, scene, random = Math.random) {
+  const { lead, target } = plan;
+  const pair = ['swap', 'chase'].includes(plan.kind);
+  const bodies = (pair ? [lead, target] : [lead]).map(measure);
+  scene ??= scenery(bodies);
+  return bodies.map((body, i) => {
+    const { actor, origin, start } = body;
+    const other = i ? lead : target;
+    const goal = center(other.rect);
+    const direction = Math.sign(goal.x - origin.x - start.x) || (random() > .5 ? 1 : -1);
+    let kind = plan.kind;
+    let end;
+    if (kind === 'greet' && plan.returning) end = home;
+    else if (pair) {
+      end = fit(body, view, { x: goal.x - origin.x + (random() - .5) * 16,
+        y: goal.y - origin.y - 5 + random() * 10, scale: .94, tilt: direction * (1.6 + random() * 1.6) });
+    } else if (kind !== 'tiptoe' && (!view.mobile || kind === 'greet')) {
+      end = landing(body, other.rect, view, scene, random);
     }
-    if (mood === 'playful' && airborne && (outward || f.offset > .7)) {
-      return frame(from, view, f.offset, nudge(home, f.x, f.y - 26),
-        f.scale, f.tilt + (outward ? 9 : -9) * dir, out);
+    if (!end) {
+      kind = 'tiptoe';
+      end = lean(body, view, scene, direction, random);
     }
-    if (mood === 'bold' && outward) return { ...f, offset: f.offset * .85, easing: out };
-    return f;
+    const frames = path(body, end, kind, view, direction, plan.mood, other, !!i);
+    return { body, actor, end, frames, direction, kind };
   });
 }
 
-export function route(plan, view) {
-  const { lead, target } = plan;
-  if (plan.kind === 'swap') return [
-    { actor: lead, frames: exchange(lead.rect, target.rect, view) },
-    { actor: target, frames: exchange(target.rect, lead.rect, view) },
-  ];
-  if (plan.kind === 'chase') return [lead, target].map((actor, i) => ({
-    actor, frames: chase(lead.rect, target.rect, view, i === 1),
-  }));
-  const frames = plan.kind === 'explore' ? explore(lead.rect, target, view)
-    : plan.kind === 'hide' ? peek(lead.rect, target.rect, view)
-    : visit(lead.rect, target.rect, view, view.mobile);
-  return [{ actor: lead, frames: stride(frames, lead.rect, view, plan.mood) }];
+// A two-joint ink stroke with a cream shoe or mitten. These pieces are
+// decorative children of the moving control, never competing click targets.
+const glove = '<path d="M1 2Q15 1 13 13L11 20" fill="none" stroke-width="4"/><path d="M7 18Q3 15 2 19Q0 24 6 28Q14 32 19 25Q21 18 15 17L13 18Q10 15 7 18Z"/><path d="M7 18L7 21M13 18L12 21"/>';
+const shoe = '<path d="M7 1L9 10L6 18" fill="none" stroke-width="4"/><path d="M3 16Q8 14 11 17L15 21Q23 21 23 26Q23 29 17 29H3Q0 28 1 22Z"/><path d="M2 25H22"/>';
+function limbs(move, run, extras) {
+  const { body, kind, direction, frames } = move;
+  const toes = kind === 'tiptoe';
+  const tiny = !body.actor.card;
+  const mount = document.createElement('span');
+  mount.className = 'walking-limbs';
+  mount.setAttribute('aria-hidden', 'true');
+  body.el.append(mount);
+  extras.push(mount);
+  for (const leg of [true, false]) for (const side of [-1, 1]) {
+    const part = document.createElement('span');
+    part.className = (leg ? 'walking-leg' : 'walking-arm') + (side === 1 ? ' right' : ' left');
+    part.innerHTML = '<svg viewBox="0 0 26 32" fill="#fff8e8" stroke="#19252b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">' +
+      (leg ? shoe : glove) + '</svg>';
+    mount.append(part);
+    const steps = toes
+      ? [[0,0,0],[.13,0,0],[.19,1,-.4],[.29,1,1],[.35,1,0],[.42,1,-1],[.49,1,-.88],[.71,1,-.88],[.79,1,.65],[.9,.55,0],[.95,0,0],[1,0,0]]
+      : frames.map((f, i) => [f.offset, i && f.offset < .95 ? Math.min(1.85, 1/f.scale) : 0, i%2 ? .84 : -.9]);
+    run(part, steps.map(([offset, size, step]) => {
+      const angle = (leg ? -1 : 1) * step * 39 * side * direction;
+      const lift = leg && step * side * direction > 0 ? -5 : 0;
+      return { offset, transform: 'translateY(' + lift + 'px) rotate(' + angle + 'deg) scale(' + size * (tiny ? .52 : 1) + ')', easing: ease };
+    }));
+  }
 }
 
-const transform = f => 'translate3d(' + f.x + 'px,' + f.y + 'px,0) rotate(' + f.tilt + 'deg) scale(' + f.scale + ')';
+function expression(card, dir, walking, lookFor, run) {
+  const eyes = lookFor(card.querySelector('.card-face'));
+  const beats = walking ? [[0,0,0],[.05,1,-1],[.11,1,-1],[.14,1,1],[.46,1,1],[.5,1,0],[.65,1,0],[.71,1,1],[.89,1,1],[1,0,0]]
+    : [[0,0,0],[.34,0,0],[.4,1,-1],[.63,1,-1],[.66,1,0],[.78,1,0],[.82,1,-1],[.98,0,0],[1,0,0]];
+  run(eyes, beats.map(([offset,opacity]) => ({ offset, opacity, scale: offset === .65 || offset === .78 ? '1 .08' : '1 1' })));
+  run(eyes.firstElementChild, beats.map(([offset, , side]) => ({ offset,
+    translate: (side * dir * 5) + 'px ' + (side ? walking ? 0 : -3 : 2) + 'px' })));
+}
 
-// Keep the real links under the artwork, including when two actors trade places.
 export function performTrip(plan, view, lookFor, done) {
   const moves = route(plan, view);
-  const animations = [], extras = [], travelers = [];
-  let state = 'away';
-  function run(el, frames, options = {}) {
-    const animation = el.animate(frames, { duration: plan.ms, fill: 'both', ...options });
-    animations.push(animation);
-    return animation;
-  }
-
+  const animations = [], extras = [];
+  let stopped = false, paused = false, clock;
+  const run = (el, frames, id = '') => {
+    const a = el.animate(frames, { duration: plan.ms, id, fill: 'both' });
+    animations.push(a);
+    return a;
+  };
   function stop() {
-    if (state === 'done') return;
-    state = 'done';
-    for (const animation of animations) animation.cancel();
+    if (stopped) return;
+    stopped = true;
+    for (const a of animations) a.cancel();
     for (const el of extras) el.remove();
+    for (const { body } of moves) body.el.classList.remove('walking', 'noticed');
     plan.target.card?.classList.remove('is-shelter');
-    for (const { actor } of moves) {
-      actor.card.classList.remove('is-away');
-      delete actor.card.dataset.seat;
-    }
-  }
-  function complete(played) {
-    stop();
-    done(played);
   }
   function hold() {
-    if (state === 'held' || state === 'done') return;
-    state = 'held';
+    if (paused || stopped) return;
+    paused = true;
     for (const a of animations) a.pause();
+    for (const { body } of moves) body.el.classList.add('noticed');
   }
-  function home() {
-    if (state === 'home' || state === 'done') return;
-    const starts = travelers.map(face => getComputedStyle(face).transform);
-    state = 'home';
-    for (const a of animations.splice(0)) a.cancel();
-    // Start from the exact composited frame; the last child gets back a beat later.
-    let last;
-    travelers.forEach((face, i) => {
-      last = run(face, [{ transform: starts[i] }, { transform: 'none' }],
-        { duration: 240 + i * 75, easing: out, id: 'recess-home' });
+  function approach(e) {
+    if (stopped) return;
+    const close = moves.some(({body}) => {
+      const r = body.el.getBoundingClientRect();
+      return e.clientX >= r.left - 36 && e.clientX <= r.right + 36
+        && e.clientY >= r.top - 32 && e.clientY <= r.bottom + 32;
     });
-    last.onfinish = () => { if (state === 'home') complete(false); };
-  }
-  function approach(event) {
-    if (state === 'done' || state === 'home') return;
-    const near = travelers.some(face => {
-      const r = face.getBoundingClientRect();
-      return event.clientX >= r.left - 12 && event.clientX <= r.right + 12
-        && event.clientY >= r.top - 12 && event.clientY <= r.bottom + 12;
-    });
-    if (near) hold();
-    else if (event.target.closest?.('.is-away')) complete(false);
-    else home();
+    if (close) hold();
+    else if (paused) {
+      paused = false;
+      for (const { body } of moves) body.el.classList.remove('noticed');
+      for (const a of animations) a.play();
+    }
   }
 
   if (plan.kind === 'hide') plan.target.card.classList.add('is-shelter');
-  for (const { actor, frames } of moves) {
-    const { card, rect, id } = actor;
-    const face = card.querySelector('.card-face');
-    travelers.push(face);
-    card.dataset.seat = face.querySelector('.card-title').textContent;
-    card.classList.add('is-away');
-    const eyes = lookFor(face);
-    const name = document.createElement('span');
-    name.className = 'traveler-name';
-    name.setAttribute('aria-hidden', 'true');
-    name.textContent = card.dataset.seat;
-    face.append(name);
-    extras.push(name);
-    // Bind all visual layers to the same waypoints. No layout reads per frame.
-    const track = fn => frames.map(f => ({ offset: f.offset, easing: f.easing, ...fn(f, f.scale < .65) }));
-    run(face, track(f => ({ transform: transform(f),
-      boxShadow: f.scale < .98 ? '0 21px 28px -13px #071f335c, 0 0 0 4px #ffffffed' : '0 0 0 0 transparent' })),
-      { id: 'recess-' + plan.kind + '-' + id });
-    for (const el of face.querySelectorAll('.card-copy, .card-actions')) {
-      run(el, track((_, tiny) => ({ opacity: tiny ? 0 : 1 })));
+  for (const move of moves) {
+    const { body, actor, frames, direction, kind } = move;
+    body.el.classList.add('walking');
+    clock = run(body.el, frames.map(f => ({ offset: f.offset, easing: f.easing, transform: transform(f) })),
+      'recess-' + kind + '-' + actor.id);
+    if (actor.card) {
+      expression(actor.card, direction, true, lookFor, run);
+      if (kind !== 'tiptoe') {
+        for (const text of actor.card.querySelectorAll('.card-description, .card-copy .card-note, .card-type')) {
+          run(text, frames.map(f => ({ offset: f.offset, opacity: f.scale < .72 ? 0 : 1 })));
+        }
+        run(actor.card.querySelector('.card-glance'), frames.map(f => ({ offset: f.offset,
+          transform: 'scale(' + Math.min(1.8, 1 / f.scale) + ')' })));
+      }
     }
-    for (const link of face.querySelectorAll('.card-source, a.card-note')) {
-      run(link, track((_, tiny) => ({ pointerEvents: tiny ? 'none' : 'auto' })));
+    if (actor.id !== 'logo' && actor.id !== 'footer' && actor.id !== 'blog') limbs(move, run, extras);
+    if (kind === 'greet') {
+      if (actor.id === 'coffee') {
+        const steam = document.createElement('span');
+        steam.className = 'cup-heart';
+        steam.textContent = '♥';
+        steam.setAttribute('aria-hidden', 'true');
+        body.el.append(steam);
+        extras.push(steam);
+        run(steam, [{offset:0,opacity:0},{offset:.62,opacity:0,translate:'0 0'},
+          {offset:.74,opacity:1,translate:'-4px -10px'},{offset:1,opacity:0,translate:'3px -29px'}]);
+      }
+      const icon = body.el.querySelector('img, svg:not(.walking-limbs svg), .gallery-filter span');
+      if (icon) run(icon, [{rotate:'0deg'}, {rotate:'-15deg'}, {rotate:'9deg'}, {rotate:'0deg'}]);
     }
-    run(name, track((_, tiny) => ({ opacity: tiny ? 1 : 0 })));
-    const destination = actor === plan.lead ? plan.target : plan.lead;
-    const side = Math.sign(destination.rect.left - rect.left) || 1;
-    run(eyes, track((f, tiny) => ({
-      opacity: f.offset === 0 || f.offset === 1 ? 0 : 1,
-      transform: tiny ? 'translate(' + (28 - rect.width * .4) + 'px,' + (rect.height * .38 - 38) +
-        'px) scale(' + Math.min(2.8, .86 / f.scale) + ')' : 'none',
-    })));
-    const glance = plan.kind === 'explore' ? (destination.below ? '0px 4px' : '0px -4px')
-      : plan.mood === 'shy' ? '0px 4px' : plan.mood === 'curious' ? '4px -4px' : '-4px 2px';
-    run(eyes.firstElementChild, [
-      { offset: 0, translate: side * 4 + 'px 0' },
-      { offset: .42, translate: side * 4 + 'px -2px' },
-      { offset: .55, translate: glance }, { offset: .65, translate: '0px 0px' },
-      { offset: .74, translate: -side * 4 + 'px 0px' }, { offset: 1, translate: '0 0' },
-    ]);
   }
+  if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
+    expression(plan.target.card, moves[0].direction, false, lookFor, run);
+  } else if (plan.target.node) {
+    const mark = plan.target.node.querySelector('img, svg, .gallery-filter span');
+    if (mark) run(mark, [{ offset: .43, rotate: '0deg' }, { offset: .56, rotate: '14deg', scale: '1.24' },
+      { offset: .66, rotate: '-8deg' }, {offset: .76, rotate: '0deg', scale: '1'}]);
+  }
+  clock.onfinish = () => {
+    if (stopped) return;
+    for (const {body, end} of moves) {
+      if (plan.returning) restore(body.el);
+      else place(body, end);
+    }
+    stop();
+    done(true);
+  };
+  return { stop, approach, hold, contains: el => moves.some(m => m.body.el.contains(el)) };
+}
 
-  if (plan.kind === 'explore') {
-    const { node, below, rect, id } = plan.target;
-    const icon = node.querySelector('img, svg, span');
-    const steps = [.36, .45, .51, .57, .68, .75];
-    if (icon) {
-      const beats = id === 'coffee' ? [0, -9, 11, -6, 2, 0] : [0, 12, -17, 7, -2, 0];
-      run(icon, steps.map((offset, i) => ({ offset, rotate: beats[i] + 'deg',
-        translate: '0 ' + [0, -2, -5, 1, -2, 0][i] + 'px', scale: [1, .9, 1.18, .95, 1.05, 1][i], easing: out })));
-    } else {
-      run(node, steps.map((offset, i) => ({ offset, color: [0, 5].includes(i) ? getComputedStyle(node).color : 'var(--cyan-ink)',
-        textShadow: '0 0 ' + [0, 3, 7, 3, 5, 0][i] + 'px rgb(23 185 140 / .44)' })));
-    }
-    // A tiny spark traces the reply from the landmark to the visitor's eyes.
-    const spot = moves[0].frames.find(f => f.offset === .5);
-    const mark = center(icon?.getBoundingClientRect() || rect), visitor = nudge(center(plan.lead.rect), spot.x, spot.y);
-    const spark = document.createElement('span');
-    spark.className = 'yard-spark';
-    spark.setAttribute('aria-hidden', 'true');
-    document.body.append(spark);
-    extras.push(spark);
-    const start = nudge(mark, 0, (below ? -1 : 1) * (rect.height / 2 + 5));
-    const finish = nudge(visitor, 0, (below ? 1 : -1) * 37);
-    run(spark, steps.map((offset, i) => {
-      const dot = mix(start, finish, [0, 0, .25, .55, 1, 1][i]);
-      if (plan.target.shelf && i < 4) dot.y = Math.min(dot.y, rect.bottom + 8);
-      return { offset, opacity: i && i < 5 ? 1 : 0, transform: 'translate(' + dot.x + 'px,' + dot.y +
-        'px) rotate(' + i * 48 + 'deg) scale(' + [0, 1, .7, 1, 1.35, 0][i] + ')' };
-    }));
-  } else if (!view.mobile) {
-    // The category notices when one of its own slips out of line.
-    const group = plan.lead.card.dataset.category;
-    const counter = document.querySelector('.gallery-filter[data-filter="' + group + '"] span');
-    if (counter) run(counter, [
-      { translate: '0 0' }, { translate: '0 -5px', rotate: '15deg' },
-      { translate: '0 1px', rotate: '-10deg' }, { translate: '0 0' },
-    ], { delay: plan.ms * .14, duration: 490, fill: 'none' });
+// Only react to a passing pointer on empty ground. Direct hover and keyboard
+// navigation never repel a control or cause a page-wide reset.
+export function flinch(event, view) {
+  if (view.mobile || event.target.closest?.('a,button,summary,.app-card,.support-panel')) return;
+  const cursor = {x: event.clientX, y: event.clientY};
+  for (const el of document.querySelectorAll('.app-card:not([hidden]), .brand-mark-link, #support-entry, .gallery-filter, .top-actions a')) {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > view.height || cursor.x < rect.left - 54 || cursor.x > rect.right + 54 ||
+      cursor.y < rect.top - 54 || cursor.y > rect.bottom + 54 || el.matches(':hover,:focus-visible')) continue;
+    const body = measure({ el, rect, card: el.matches('.app-card') ? el : null, node: el });
+    const end = sidestep(body, view, scenery([body]), cursor);
+    if (!end) continue;
+    const shift = between(body.start, end, 1.1);
+    // Small startle only. Keep the target's existing resting position.
+    el.animate([{ transform: transform(body.start), easing: quick }, { transform: transform(shift), offset: .26, easing: ease },
+      { transform: transform(body.start) }], { duration: 520, id:'near-miss' });
+    break;
   }
-
-  const guest = plan.target.card;
-  if (guest && !travelers.includes(guest.querySelector('.card-face'))) {
-    const eyes = lookFor(guest.querySelector('.card-face'));
-    run(eyes, [{ offset: 0, opacity: 0 }, { offset: .25, opacity: 0, scale: '.8 .1' },
-      { offset: .34, opacity: 1, scale: '1.07' }, { offset: .7, opacity: 1, scale: '1' },
-      { offset: .89, opacity: 0, scale: '1 .1' }, { offset: 1, opacity: 0 }]);
-    run(eyes.firstElementChild, [{ translate: '-4px -3px' }, { translate: '3px 3px' }, { translate: '0px -3px' }]);
-  }
-  animations[0].onfinish = () => { if (state === 'away') complete(true); };
-  return { stop, hold, approach };
 }

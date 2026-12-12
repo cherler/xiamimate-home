@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bounds, landing, measure, sidestep } from '../assets/roam.mjs';
 import { route } from '../assets/playground.mjs';
 import { createPlaymates } from '../assets/playmates.mjs';
 
@@ -56,60 +57,84 @@ test('a phone never follows an invitation across the screen', () => {
   assert.equal(plan.source, 'local');
 });
 
-test('the visitor needs a visible landmark, and the whole route stays clear of the header', () => {
-  const group = createPlaymates(() => .5);
-  const coffee = { id: 'coffee', node: {}, shelf: 1321, rect: seat('coffee', 1289, 9, 123, 34).rect };
-  group.suggest([{ lead: 'games', play: { kind: 'explore', to: 'coffee', mood: 'playful' } }]);
-  assert.equal(group.choose([games], view, 0, []), null);
-  assert.equal(group.choose([games], { ...view, mobile: true }, 0, [coffee]), null);
-  const plan = group.choose([games], view, 0, [coffee]);
-  assert.equal(plan.source, 'minimax');
-  assert.equal(plan.target, coffee);
-  for (const mood of ['shy', 'bold', 'curious', 'playful']) {
-    const [{ frames }] = route({ ...plan, mood }, view);
-    for (const [i, f] of frames.entries()) {
-      if (i) assert.ok(f.offset > frames[i - 1].offset);
-      const half = f.scale * (games.rect.height + games.rect.width * Math.abs(f.tilt) * Math.PI / 180) / 2;
-      assert.ok(240 + f.y - half > coffee.rect.bottom);
+const room = { hard: [], seats: [], cards: [] };
+const fixed = () => .43;
+const schedule = (kind, target = lab, lead = games, mood = 'playful') =>
+  route({ lead, target, kind, mood }, view, room, fixed);
+
+test('the visitor starts at its real control, can rest away and needs an eligible host', () => {
+  const group = createPlaymates(() => .3);
+  const coffee = { id: 'coffee', node: {}, rect: seat('coffee', 1289, 9, 123, 34).rect };
+  const logo = { id: 'logo', node: {}, rect: seat('logo', 28, 9, 36, 36).rect };
+  group.suggest([{ lead: 'games', guest: { from: 'coffee', mood: 'bold' } }]);
+  assert.equal(group.invite([games], view, 0, []), null);
+  const plan = group.invite([games], view, 0, [coffee, logo]);
+  assert.deepEqual([plan.lead,plan.target,plan.kind,plan.mood,plan.source], [coffee,games,'greet','bold','minimax']);
+  const [{end}] = route(plan, view, room, fixed);
+  assert.ok(Math.hypot(end.x,end.y) > 130);
+  assert.deepEqual(route({ ...plan, returning: true }, view, room, fixed)[0].end, { x:0,y:0,tilt:0,scale:1 });
+  group.remember(plan, true, 3500);
+  assert.equal(group.invite([games], view, 4300, [coffee, logo]).lead, logo);
+  assert.equal(group.history(['games'], 4300).recent[0].lead, 'coffee');
+  const button = { ...coffee, id: 'filters', filter: 'tools' };
+  assert.equal(group.invite([{ ...games, card:{dataset:{category:'games'}} }],view,0,[button]),null);
+});
+
+test('each guest and temperament uses an ordered, bounded path', () => {
+  for (const id of ['logo','coffee','filters','blog','github','about','footer']) {
+    const source = seat(id, 60, 9, 80, 32);
+    for (const mood of ['shy','bold','curious','playful']) {
+      const [{frames,body}] = schedule('greet', games, source, mood);
+      check(frames,body);
     }
   }
 });
 
-test('all excursions leave the grid intact and come back from finite, in-bounds waypoints', () => {
-  for (const kind of ['swap', 'visit', 'hide', 'chase']) {
-    const target = ['swap', 'chase'].includes(kind) ? guard : lab;
-    for (const { actor: { rect }, frames } of route({ lead: games, target, kind }, view)) {
-      for (const f of [frames[0], frames.at(-1)]) assert.deepEqual([f.x, f.y, f.scale, f.tilt], [0, 0, 1, 0]);
-      let prev = -1;
-      for (const f of frames) {
-        assert.ok(f.offset > prev && f.offset <= 1);
-        prev = f.offset;
-        assert.ok(f.scale > 0 && f.scale <= 1);
-        const angle = Math.abs(f.tilt) * Math.PI / 180;
-        for (const [pos, size, other, distance, bound] of [
-          [rect.left, rect.width, rect.height, f.x, view.width], [rect.top, rect.height, rect.width, f.y, view.height],
-        ]) {
-          const center = pos + size / 2 + distance, half = (size + other * angle) * f.scale / 2;
-          assert.ok(center >= half && center + half <= bound, kind + ' at ' + f.offset);
-        }
-      }
+function check(frames,body) {
+  assert.deepEqual([frames[0].x,frames[0].y,frames[0].scale], [0,0,1]);
+  let previous = -1;
+  for (const f of frames) {
+    assert.ok(f.offset > previous && f.offset <= 1);
+    previous = f.offset;
+    assert.ok(f.scale > 0 && f.scale <= 1.5);
+    const r = bounds(body,f);
+    assert.ok(r.left >= 0 && r.right <= view.width && r.top >= 0 && r.bottom <= view.height);
+  }
+}
+
+test('the closing pose is a new starting point, not a reset to the grid', () => {
+  for (const kind of ['tiptoe','swap','visit','hide','chase','explore']) {
+    const target = ['swap','chase'].includes(kind) ? guard : lab;
+    for (const { body,frames,end } of schedule(kind,target)) {
+      check(frames,body);
+      assert.ok(end.tilt !== 0 || end.x !== 0 || end.y !== 0);
+      assert.equal(frames.at(-1).x,end.x);
+      assert.equal(frames.at(-1).y,end.y);
     }
   }
 });
 
-test('swap separates crossing lanes and rests exactly on the other seat in both directions', () => {
-  const [a, b] = route({ lead: guard, target: games, kind: 'swap' }, view);
+test('swap takes two different lanes and finishes on opposite sides', () => {
+  const [a,b] = schedule('swap',games,guard);
   for (const f of a.frames) {
     const g = b.frames.find(p => p.offset === f.offset);
-    assert.ok(Math.abs(468 + g.x - f.x) >= 448 * f.scale || Math.abs(f.y - g.y) >= 252 * f.scale);
-    if (f.offset === .485 || f.offset === .645) {
-      assert.deepEqual([f.x, g.x, f.y, g.y, f.scale, g.scale], [468, -468, 0, 0, 1, 1]);
-    }
+    const l = bounds(a.body,f), r = bounds(b.body,g);
+    assert.ok(l.right < r.left || l.left > r.right || l.top > r.bottom || l.bottom < r.top);
   }
+  assert.ok(a.end.x > 445 && b.end.x < -445);
 });
 
-test('a phone visit stays close to the original button and preserves full-size copy', () => {
-  const [{ frames }] = route({ lead: seat('games', 16, 388, 358), target: guard, kind: 'visit' },
-    { width: 390, height: 844, mobile: true });
-  for (const f of frames) assert.ok(Math.abs(f.x) <= 12 && Math.abs(f.y) <= 32 && f.scale >= .85);
+test('a phone tiptoe stays near the original target. A direct hit never repels a link', () => {
+  const small = {width:390,height:844,mobile:true};
+  const lead = seat('games',16,388,358);
+  const [{frames}] = route({ lead,target:guard,kind:'visit' }, small,room,fixed);
+  for (const f of frames) assert.ok(Math.abs(f.x) <= 36 && Math.abs(f.y) <= 32 && f.scale >= .85);
+  const body=measure(games);
+  assert.equal(sidestep(body,view,room,{x:520,y:180}),null);
+  assert.ok(sidestep(body,view,room,{x:478,y:180}).x > 0);
+});
+
+test('no free space means no landing on a protected control', () => {
+  const blocked = { ...room,hard:[seat('',0,0,view.width,view.height).rect] };
+  assert.equal(landing(measure(games),lab.rect,view,blocked,fixed),undefined);
 });

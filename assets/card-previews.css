@@ -432,78 +432,6 @@
   .card-glance { display: none; }
 }
 
-/* Hold the seat while its real, clickable face crosses the gallery. */
-.app-card.is-away {
-  position: relative;
-}
-.app-card.is-away::before {
-  content: attr(data-seat);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  border-radius: 14px;
-  border: 2px dashed color-mix(in srgb, rgb(var(--cover-rgb)) 23%, var(--border-card));
-  background: radial-gradient(ellipse at center, transparent 20%, rgb(var(--cover-rgb) / .06)),
-    radial-gradient(circle, rgb(var(--cover-rgb) / .08) 1px, transparent 1.5px) center / 16px 16px;
-  color: var(--text-4);
-  font-size: 16px;
-  font-weight: 650;
-  padding-top: 40px;
-}
-.is-away::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: calc(50% - 16px);
-  width: 10px;
-  height: 15px;
-  border-radius: 60% 60% 45% 45%;
-  color: var(--text-4);
-  background: currentColor;
-  box-shadow: 0 11px 0 -2px, -15px -10px, -15px 1px 0 -2px, -1px -33px, -1px -22px 0 -2px;
-  opacity: .45;
-  rotate: 54deg;
-  z-index: -1;
-  pointer-events: none;
-}
-.is-away .card-face {
-  z-index: 4;
-  transform-origin: center;
-  transition: none;
-  will-change: transform;
-}
-.is-shelter .card-face { z-index: 5; }
-.traveler-name {
-  position: absolute;
-  top: 60%;
-  left: 0;
-  width: 100%;
-  pointer-events: none;
-  opacity: 0;
-  font-size: 42px;
-  font-weight: 750;
-  text-align: center;
-  line-height: 1.2;
-  text-shadow: 0 2px 6px #10212dba;
-}
-
-/* Keep the toolbar and all its hit areas above a visitor. */
-.gallery-toolbar { z-index: auto; }
-.gallery-toolbar > :is(.gallery-filters, .scene-control) { z-index: 3; }
-.yard-spark {
-  pointer-events: none;
-  position: fixed;
-  z-index: 21;
-  top: -7px;
-  left: -7px;
-  width: 14px;
-  height: 14px;
-  background: #efa929;
-  clip-path: polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%);
-}
-
 /* Animate the ink and icons only. In particular, the primary link has an
    absolutely positioned hit area that must still cover the whole card. */
 @media (prefers-reduced-motion: no-preference) {
@@ -557,4 +485,80 @@
   from { opacity: 0; }
   30% { opacity: .85; translate: -1px -4px; }
   to { opacity: 0; translate: 2px -12px; }
+}
+
+/* All actors stay in their original DOM hierarchy. An active link brings
+   its own hit area and accessible name, with no copy left at its origin. */
+.mp-page:has(.walking, .roamer) :is(.application-gallery, .gallery-toolbar, .gallery-filters, .topbar, .site-footer) {
+  z-index: auto;
+}
+.mp-page:has(.walking, .roamer) .topbar:has(.module-menu[open]) { z-index: 35; }
+.mp-page .scene-control { z-index: 32; }
+.walking, .roamer, .app-card.is-shelter { position: relative; }
+.roamer { z-index: 3; }
+.roamer-small { z-index: 5; }
+.walking { z-index: 9; will-change: transform; }
+.app-card.is-shelter { z-index: 10; }
+:is(a,button,.brand-mark):is(.walking, .roamer) { z-index: 13; }
+:is(a,button,.brand-mark).walking { z-index: 16; }
+:is(.walking,.roamer).app-card .card-face {
+  box-shadow: 0 10px 20px -12px #17263e69, 0 1px 3px #0f29382b;
+}
+.app-card.roamer-small .card-face {
+  box-shadow: 0 0 0 4px #fffffff2, 0 20px 32px -12px #0a1c356b;
+}
+.app-card.roamer-small .card-description,
+.app-card.roamer-small .card-copy .card-note,
+.app-card.roamer-small .card-type { opacity: 0; }
+.app-card.roamer-small .card-title { transform-origin: left top; transform: scale(1.23); }
+.app-card.roamer-small .card-glance { transform: scale(1.42); opacity: 1; }
+.app-card.noticed .card-glance { opacity: 1 !important; scale: 1.12 !important; }
+.app-card.roamer-small .card-actions { gap: 8px; }
+.app-card.roamer-small .card-primary { font-size: 21px; padding: 7px 12px; }
+.app-card.roamer-small :is(.card-source, a.card-note) { font-size: 19px; }
+.app-card.roamer-small .card-actions p { display: none; }
+:is(.brand-mark-link,.sf-brand .brand-mark,.top-actions a,.sf-links a,.support-entry,.gallery-filter):is(.walking,.roamer) {
+  color: var(--text);
+  background: var(--surface-card);
+  border-radius: 9px;
+  box-shadow: 0 0 0 5px var(--surface-card), 0 5px 12px #112a4052;
+  white-space: nowrap;
+}
+.gallery-filter[aria-pressed="true"]:is(.walking,.roamer) {
+  background: #174d42;
+  color: white;
+  box-shadow: 0 0 0 2px #fff, 0 5px 12px #112a4052;
+}
+:is(.brand-mark-link,.sf-brand .brand-mark):is(.walking,.roamer) { border-radius: 50%; }
+.cup-heart {
+  position: absolute;
+  bottom: 100%;
+  left: 10px;
+  color: #ff785d;
+  font-size: 18px;
+  text-shadow: 0 1px 3px #fff;
+  pointer-events: none;
+}
+.walking-limbs, .walking-limbs * { position: absolute; pointer-events: none; }
+.walking-limbs { inset: 0; z-index: 1; filter: drop-shadow(0 1px 1px #06152230); }
+.gallery-filter .walking-limbs, .gallery-filter .walking-limbs span { display: block; margin: 0; opacity: 1; }
+.walking-arm, .walking-leg { width: 26px; height: 32px; transform-origin: 50% 0; }
+.walking-arm { top: 54%; }
+.walking-arm.left { left: -13px; }
+.walking-arm.right { right: -13px; }
+.walking-leg { top: calc(100% - 3px); }
+.walking-leg.left { left: 30%; }
+.walking-leg.right { right: 30%; }
+.walking-limbs :is(.walking-arm,.walking-leg) svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.walking-arm svg { translate: 11px 0; }
+.walking-arm.left svg { scale: -1 1; translate: -11px 0; }
+.walking-leg.left svg { scale: -1 1; }
+@media (prefers-reduced-motion:reduce) {
+  .roamer, .walking { transform: none !important; }
+  .walking-limbs, .cup-heart { display: none; }
 }
