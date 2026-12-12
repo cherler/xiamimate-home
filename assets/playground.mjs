@@ -1,7 +1,7 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, grab as pickUp } from './roam.mjs?v=jade-1';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, grab as pickUp } from './roam.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-export { restoreAll, reserved } from './roam.mjs?v=jade-1';
+export { restoreAll, reserved } from './roam.mjs?v=world-1';
 
 export function grab(event, view) {
   return pickUp(event, view, el => {
@@ -16,19 +16,28 @@ const wait = 'cubic-bezier(.6,0,.84,.45)';
 const mix = (a, b, k) => a + (b - a) * k;
 const home = { x: 0, y: 0, scale: 1, tilt: 0 };
 
+const spots = {
+  logo: '.topbar .brand-mark-link', coffee: '#support-entry', footer: '.sf-brand .brand-mark',
+  filters: '.gallery-filter',
+  blog: ':is(.top-actions,.sf-links) a[href="https://jayhai.cn/"]',
+  github: ':is(.top-actions,.sf-links) a[href="https://github.com/cherler"]',
+  about: ':is(.top-actions,.sf-links) a[href="./about/"]',
+};
+
+export function dropped(el) {
+  const rect = el.getBoundingClientRect();
+  if (el.matches('.app-card')) return { id: el.dataset.key, card: el, rect };
+  const id = Object.keys(spots).find(key => el.matches(spots[key]));
+  return id && { id, node: el, rect };
+}
+
 // A footer and header link can share a role but have independent hit areas.
 export function visiblePlaces(view, asGuests = false) {
   if (view.mobile && !asGuests) return [];
-  const spots = {
-    logo: '.topbar .brand-mark-link', coffee: '#support-entry', footer: '.sf-brand .brand-mark',
-    filters: asGuests ? '.gallery-filter' : '.gallery-filter[aria-pressed="true"]',
-    blog: ':is(.top-actions,.sf-links) a[href="https://jayhai.cn/"]',
-    github: ':is(.top-actions,.sf-links) a[href="https://github.com/cherler"]',
-    about: ':is(.top-actions,.sf-links) a[href="./about/"]',
-  };
   const list = [];
   for (const [id, selector] of Object.entries(spots)) {
     for (const node of document.querySelectorAll(selector)) {
+      if (!asGuests && id === 'filters' && !node.matches('[aria-pressed="true"]')) continue;
       const rect = node.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1 || rect.top < 0 || rect.bottom > view.height
         || reserved(node) || node.matches(':hover, :focus-visible, :active')) continue;

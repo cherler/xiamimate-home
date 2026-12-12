@@ -253,6 +253,15 @@
 }
 .glance-pupils { position: absolute; inset: 0; }
 .glance-mark { opacity: 0; }
+.glance-heart {
+  position: absolute;
+  right: 110%;
+  top: 3px;
+  color: #ff8976;
+  font: 24px/1 system-ui, sans-serif;
+  -webkit-text-stroke: 1px #472c30;
+  opacity: 0;
+}
 @keyframes notice {
   0% { scale: .86 .16; translate: var(--from, 0 3px); }
   38% { scale: 1.05 1.09; translate: var(--reach, 0 -4px); }

@@ -1,5 +1,6 @@
 import { readScore } from './card-score.mjs?v=walk-1';
 import { createPlaymates } from './playmates.mjs?v=jade-1';
+import { nearest, respond } from './perception.mjs?v=world-1';
 import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=encounter-1';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
@@ -25,9 +26,9 @@ function startDirector() {
   const playmates = createPlaymates();
   let yard, trip, due = lastInput + 4100, lastMove = lastInput, pointer = null, outings = 0;
   let visitors = 0, flinchAfter = Infinity;
-  let grip = null, suppressClick = false;
+  let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=jade-1').then(module => {
+  import('./playground.mjs?v=world-1').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -82,6 +83,11 @@ function startDirector() {
 
   function clearStage() {
     clearTimeout(prefetchTimer);
+    if (reaction) {
+      reaction.stop();
+      reaction = null;
+      delete gallery.dataset.encounter;
+    }
     if (trip) {
       trip.stop();
       trip = null;
@@ -175,6 +181,22 @@ function startDirector() {
     return { width: document.documentElement.clientWidth, height: innerHeight,
       top: bounds.top, bottom: bounds.bottom,
       mobile: !hover.matches || innerWidth <= 760 };
+  }
+
+  function notice(lead) {
+    if (!lead || !available() || current || trip) return;
+    const target = nearest(lead, actorsOnScreen(), viewport());
+    if (!target) return;
+    const feeling = lead.id === 'coffee' ? 'thanks' : 'curious';
+    reaction = respond({ lead, target, feeling }, lookFor);
+    gallery.dataset.encounter = feeling;
+    const { clock } = reaction;
+    current = clock;
+    clock.onfinish = () => {
+      if (current !== clock) return;
+      clearStage();
+      if (available()) wake(350);
+    };
   }
 
   function recess(now, opening = null) {
@@ -391,6 +413,7 @@ function startDirector() {
   // targeted stands still, so its buttons stay put while the others react.
   for (const card of cards) card.addEventListener('pointerenter', event => {
     if (event.pointerType === 'touch' || !hover.matches) return;
+    if (reaction?.involves(card)) activity();
     const face = card.querySelector('.card-face');
     if (available()) lookFor(face);
     for (const a of animations) if (a.effect.target === face) a.cancel();
@@ -426,7 +449,9 @@ function startDirector() {
   }, true);
   const release = e => {
     if (!e.isPrimary) return;
+    let dropped;
     if (grip?.release()) {
+      if (e.type === 'pointerup') dropped = yard.dropped(grip.el);
       suppressClick = true;
       setTimeout(() => { suppressClick = false; }, 0);
     }
@@ -435,6 +460,7 @@ function startDirector() {
     held = false;
     if (trip) setTimeout(activity, 0);
     else activity();
+    if (dropped) notice(dropped);
   };
   window.addEventListener('pointerup', release, { passive: true });
   window.addEventListener('pointercancel', release, { passive: true });

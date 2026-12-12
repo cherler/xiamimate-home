@@ -55,6 +55,7 @@ export function grab(event, view, onLift) {
   const { clientX, clientY, pointerId } = event;
   let dragging = false, companion;
   return {
+    el,
     move(e, interrupt) {
       if (pointerId !== e.pointerId) return;
       const dx = e.clientX - clientX, dy = e.clientY - clientY;
