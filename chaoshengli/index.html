@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f5efde">
   <title>潮生里 · 鹭湾街区</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./street-51d98357aa58.css">
+  <link rel="stylesheet" href="./street-6596a836355c.css">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -43,6 +43,13 @@
       <button id="life-away" hidden></button>
       <div class="map-wrap">
         <button type="button" id="basket-invite" hidden><canvas width="112" height="100" aria-hidden="true"></canvas><span><small></small><b></b></span></button>
+        <div id="sail-sites" role="group" aria-label="旧帆搭在哪里" hidden>
+          <button type="button" id="sail-dock"><b>码头补网</b><small>林伯 · 多收鱼</small></button>
+          <button type="button" id="sail-tea"><b>茶寮画伞</b><small>小雨 · 招茶客</small></button>
+        </div>
+        <div id="sail-marks" role="group" aria-label="给手艺添一笔" hidden>
+          <button type="button"></button><button type="button"></button><button type="button"></button>
+        </div>
         <button id="rack-handle" aria-label="挪竹架" type="button" hidden><canvas width="128" height="64" aria-hidden="true"></canvas><span>挪竹架</span></button>
         <div id="rack-spots" aria-label="摆竹架">
           <button type="button" id="rack-dock" hidden><b>船边踏步</b><small></small></button>
@@ -100,6 +107,8 @@
         <canvas id="handle-icon" width="112" height="100" aria-hidden="true"></canvas>
         <div class="spring-caption"><h2 id="basket-title" aria-live="polite"></h2><p id="basket-line"></p></div>
         <div class="spring-actions">
+          <button type="button" id="sail-open" class="year-primary" hidden>借帆搭棚</button>
+          <button type="button" id="sail-extra" hidden></button>
           <button type="button" id="lift-rack" hidden>收架</button>
           <button type="button" id="tie-knot" class="year-primary" hidden>帮绕双耳结</button>
           <button type="button" id="basket-next" class="year-primary"></button>
@@ -165,10 +174,11 @@
     <section id="local-model-controls"><h3>居民决策</h3>
     <p id="model-route" role="status">正在连接 MiniMax…</p>
     <div class="model-status"><span id="model-info"></span><button id="model-check" class="text-button">重新连接</button></div></section>
+    <p><a id="sail-trial-link" href="?trial=sail">试玩半幅旧帆</a></p>
     <p><a id="spring-trial-link" href="?trial=spring">试玩清明的两份春盘</a></p>
     <p class="play-rights">个人免费游玩 · <a href="./game-license.txt" target="_blank" rel="noopener">商用须事先取得书面授权</a></p>
     <p>模型只接收虚构街坊的近况。<a href="https://xiamimate.com/">返回虾米伙伴</a></p><div class="reset-row"><button id="reset-town" class="text-button">重新开镇</button><div id="reset-confirm" hidden><span>清除这座镇的存档？</span><button id="reset-yes">重新开镇</button><button id="reset-no">取消</button></div></div>
   </dialog>
   </div>
-  <script defer src="./harbor-202b369b8744.js"></script>
+  <script defer src="./harbor-64772aedece9.js"></script>
 </body></html>
