@@ -230,6 +230,25 @@
   background: linear-gradient(90deg, #11243f 4%, rgb(17 36 63 / .97) 22%,
     rgb(17 36 63 / .83) 45%, rgb(17 36 63 / .4) 63%, rgb(17 36 63 / .06) 80%);
 }
+.card--chess .card-actions { column-gap: clamp(10px, 1.25vw, 18px); }
+.card--chess .link-cards { color: #ffdfa4; font-weight: 700; }
+.card--cards {
+  --cover-rgb: 6 45 51;
+  --button-fill: #ffe4ad;
+  --button-ink: #163a3a;
+  --image-position: 57% 50%;
+}
+.card--cards .card-face::before {
+  background: linear-gradient(90deg, #062d33 3%, rgb(6 45 51 / .96) 25%,
+    rgb(6 45 51 / .78) 44%, rgb(6 45 51 / .2) 65%, transparent 78%);
+}
+.card--cards .card-description { text-shadow: 0 1px 4px #06252e; }
+.card--cards .card-note {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgb(5 36 41 / .78);
+}
+.card--chess .card-note { text-shadow: 0 1px 3px #0b1527, 0 1px 7px #101f36; }
 .glyph-chess i {
   inset: 5px auto auto 14px;
   width: 8px;

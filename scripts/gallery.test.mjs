@@ -16,16 +16,16 @@ const selected = ['runner','atlas','chess','guard','chaoshengli','games','cslab'
 
 test('L13: the ordered gallery is the only roster, including unfeatured works', () => {
   assert.deepEqual(cards.filter(c => c.featured).map(c => c.id), selected);
-  assert.deepEqual(cards.filter(c => !c.featured).map(c => c.id).sort(), ['astrolabe','putian-voice']);
+  assert.deepEqual(cards.filter(c => !c.featured).map(c => c.id).sort(), ['astrolabe','cards','putian-voice']);
   assert.deepEqual(cards.map(c => c.id), cardIds);
-  assert.deepEqual(['games','tools','research','learning'].map(k => cards.filter(c => c.category === k).length), [5,2,3,1]);
+  assert.deepEqual(['games','tools','research','learning'].map(k => cards.filter(c => c.category === k).length), [6,2,3,1]);
   assert.ok(readStage({axis:'row', cast:selected.slice(0,3), recent:[]}));
   assert.ok(readStage({axis:'column', cast:selected.slice(0,2), recent:[]}));
   assert.doesNotMatch(home, /持续更新|已完成|暂停更新|停止维护|data-status=/);
 });
 
 test('L13: all games launch directly with no private repo links or game bundles on the gallery', () => {
-  for (const [id,name] of Object.entries({runner:'一路疾行',chess:'星弈旅团',chaoshengli:'潮生里'})) {
+  for (const [id,name] of Object.entries({runner:'一路疾行',chess:'星弈旅团',cards:'星契对决',chaoshengli:'潮生里'})) {
     const card = cards.find(c => c.id === id);
     assert.equal(card?.href, './' + id + '/');
     assert.equal(card.title, name);
@@ -33,6 +33,7 @@ test('L13: all games launch directly with no private repo links or game bundles 
     assert.doesNotMatch(card.body, /card-source|github\.com\//);
     assert.doesNotMatch(home, new RegExp('<(?:link|script|iframe) [^>]*[./]' + id + '/'));
   }
+  assert.match(cards.find(c => c.id === 'chess').body, /href="\.\/cards\/">星契对决/);
   assert.match(home, /href="\.\/chess\/#roles"/);
   assert.match(home, /href="\.\/guard\/#survey"/);
   assert.doesNotMatch(home+about, /cherler\.github\.io\/chaoshengli\//);

@@ -1,6 +1,6 @@
 # 虾米伙伴 · 静态作品入口
 
-首页展示九个精选作品。[全部作品](https://xiamimate.com/#works)收录《一路疾行》《星弈旅团》《宝宝守护计划》《潮生里》和微光游戏。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
+首页展示九个精选作品。[全部作品](https://xiamimate.com/#works)收录《一路疾行》《星弈旅团》《星契对决》《宝宝守护计划》《潮生里》和微光游戏。其他应用涵盖经营测算、方言翻译、投资研究、模型巨像卡册、计算机学习和数据建模。每张封面卡片用一个小图示展示项目里可以做的事。[访问虾米伙伴](https://xiamimate.com/)。主站由 GitHub Pages 托管，原 [Pages 项目地址](https://cherler.github.io/xiamimate-home/) 会转向自定义域名。
 
 这是独立的静态站点，无需安装依赖或构建。首页、关于页、字体、封面、品牌图标和赞赏图片均在本目录内。
 
@@ -26,6 +26,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 | --- | --- | --- |
 | 一路疾行 | [厦门跑酷](https://xiamimate.com/runner/) | [游玩说明](runner/PLAY.txt) |
 | 宝宝守护计划 | [八章免费在线玩](https://xiamimate.com/guard/) · [玩家问卷](https://xiamimate.com/guard/#survey) | 游戏内容许可见 [说明](guard/game-license.txt) |
+| 星契对决 | [免费玩英雄卡牌对战](https://xiamimate.com/cards/) | 独立源工程私有，个人游玩免费，商业化须取得[书面授权](cards/LICENSING.md) |
 | 星弈旅团 | [免费试玩](https://xiamimate.com/chess/) · [角色演武](https://xiamimate.com/chess/#roles) | 独立源工程私有，个人游玩免费，商业化须取得[书面授权](chess/LICENSING.md) |
 | 潮生里 | [免费进入鹭湾](https://xiamimate.com/chaoshengli/) | [个人免费，商业使用须事先取得书面授权](chaoshengli/game-license.txt) |
 | 微光游戏 | [GitHub Pages](https://cherler.github.io/xiamimate-game-agent-lab/) | [源码](https://github.com/cherler/xiamimate-game-agent-lab) |
