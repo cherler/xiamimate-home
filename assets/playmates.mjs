@@ -1,9 +1,9 @@
-import { character } from './characters.mjs?v=cast-13';
+import { character } from './characters.mjs?v=owl-15';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=cast-13';
-import { createRelationships } from './relationships.mjs?v=cast-13';
-import { createCrossroads } from './crossroads.mjs?v=cast-13';
+import { createStories } from './stories.mjs?v=owl-15';
+import { createRelationships } from './relationships.mjs?v=owl-15';
+import { createCrossroads } from './crossroads.mjs?v=owl-15';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };
@@ -24,7 +24,7 @@ const visitors = {
   logo:    { mood: 'playful', ms: 7240, friends: ['runner', 'games', 'guard'] },
   coffee:  { mood: 'shy', ms: 3360, friends: ['chaoshengli', 'putian-voice'] },
   filters: { mood: 'bold', ms: 2750, friends: ['chess'] },
-  blog:    { mood: 'curious', ms: 3240, friends: ['putian-voice', 'atlas'] },
+  blog:    { mood: 'curious', ms: 3240, friends: ['putian-voice', 'atlas', 'cards'] },
   github:  { mood: 'bold', ms: 3010, friends: ['cslab', 'model-lab'] },
   about:   { mood: 'shy', ms: 3460, friends: ['guard', 'chaoshengli'] },
   footer:  { mood: 'curious', ms: 6820, friends: ['atlas', 'astrolabe'] },

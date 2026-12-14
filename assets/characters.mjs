@@ -5,8 +5,12 @@ const portraits = {
     trait: 'skater', nature: 'bold', favorite: 'chase', friend: 'games', place: 'logo',
     bio: '踩着飞板沿厦门海岸追风。起跑前压低重心，看到空隙就腾空滑过，落地才回头看伙伴跟上没有。',
   },
+  'cards': {
+    trait: 'messenger', nature: 'playful', favorite: 'visit', friend: 'chess', place: 'blog',
+    bio: '爱卖关子的信使鸮。先歪头偷瞄，再把牌藏一下，等对方靠近才亮牌。常找星弈旅团切磋，也会给急着跑的一路疾行捎信。别人犹豫就等一拍，拒绝就收牌。',
+  },
   'chess': {
-    trait: 'strategist', nature: 'curious', favorite: 'swap', friend: 'atlas', place: 'filters',
+    trait: 'strategist', nature: 'curious', favorite: 'swap', friend: 'cards', place: 'filters',
     bio: '带队布阵的棋手。先看两边的空位，犹豫一下再一步落定，喜欢邀请邻座换位，被拒绝就换个布局。',
   },
   'guard': {

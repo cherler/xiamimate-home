@@ -3,9 +3,9 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { bodyFrames, mitten, showLook } from './card-acting.mjs?v=cast-13';
+import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=owl-15';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { keepPlane } from './flight.mjs?v=cast-13';
+import { keepPlane } from './flight.mjs?v=owl-15';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {
@@ -89,6 +89,16 @@ function path(body, end, kind, view, dir, mood, target, follower) {
     step(.49, .94, 4 * flip, -3 * hop, -.5 * flip);
     step(.68, .94, 4 * flip, 0, -2 * flip);
     step(.82, 1);
+  } else if (kind === 'tiptoe' && actor.id === 'cards') {
+    // Tip the head, hide the hand, then hop across as the cards fan out.
+    step(.13, .03, 0, -1, 2.7 * flip);
+    step(.19, .17, 0, -3, 2.7 * flip);
+    step(.29, .07, -3 * flip, 3, -3.3 * flip, undefined, wait);
+    step(.35, .07, -3 * flip, 3, -3.3 * flip, undefined, quick);
+    step(.42, .72, 2 * flip, -11 * hop, 2.1 * flip);
+    step(.49, .79, 0, 2, -.8 * flip);
+    step(mood === 'shy' ? .76 : .64, .79, 0, 0, -.8 * flip);
+    step(.82, 1, 0, -3 * hop);
   } else if (kind === 'tiptoe' && actor.id === 'chess') {
     // A feint, a deliberate pause, then one decisive move.
     step(.13, 0);
@@ -257,6 +267,9 @@ function limbs(move, track, extras) {
 
 function expression(card, dir, walking, lookFor, run) {
   const eyes = lookFor(card.querySelector('.card-face'));
+  if (card.dataset.key === 'cards') {
+    run(eyes.querySelector('.glance-mark'), fanFrames(walking ? dir : -dir, walking ? .45 : .66), 'owl-invite');
+  }
   const beats = walking ? [[0,0,0],[.05,1,-1],[.11,1,-1],[.14,1,1],[.46,1,1],[.5,1,0],[.65,1,0],[.71,1,1],[.89,1,1],[1,0,0]]
     : [[0,0,0],[.34,0,0],[.4,1,-1],[.63,1,-1],[.66,1,0],[.78,1,0],[.82,1,-1],[.98,0,0],[1,0,0]];
   run(eyes, beats.map(([offset,opacity]) => ({ offset, opacity, scale: offset === .65 || offset === .78 ? '1 .08' : '1 1' })));
@@ -365,7 +378,7 @@ export function shortExchange({ lead, target, short, mood, ms }, view, lookFor) 
     const room = Math.min(gap, actor.rect.left, view.width - actor.rect.right, actor.rect.top, view.height - actor.rect.bottom);
     animate(face, bodyFrames(poses, actor.rect, room, vertical), 'short-' + short + '-' + actor.id);
     const appear = replying ? .22 : 0;
-    showLook(face, { appear, accent: at, blink: at + (short === 'wave' ? .21 : .105), end: .98,
+    showLook(face, { id: actor.id, side, appear, accent: at, blink: at + (short === 'wave' ? .21 : .105), end: .98,
       looks: [[0,0], [at-.16,side], [at+.07,side], [.83, short === 'peek' ? -side : 0]] }, vertical, animate);
     if (short === 'wave') {
       const hand = mitten(lookFor(face));
@@ -487,7 +500,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
       if (icon) run(icon, [{rotate:'0deg'}, {rotate:'-15deg'}, {rotate:'9deg'}, {rotate:'0deg'}]);
     }
   }
-  const listen = (el, frames) => waiting.push(run(el, frames));
+  const listen = (el, frames, id) => waiting.push(run(el, frames, id));
   if (moves[0].kind === 'patrol') {
     if (plan.paper) {
       extras.push(keepPlane(plan.paper, run));

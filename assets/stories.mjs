@@ -1,9 +1,21 @@
-import { character } from './characters.mjs?v=cast-13';
+import { character } from './characters.mjs?v=owl-15';
 import { readStory } from './card-score.mjs?v=paper-1';
 
 // Only the paper fields from verified MiniMax-M3.1-Flash scores. A waiting
 // opener can use a starter from here. The live score gets first say on landing.
 const saved = [
+  { id: '1fc3f6a30065', axis: 'row', seats: ['runner', 'cards', 'chess'], scenes: [
+    { lead: 'cards', story: { to: 'chess', reply: 'relent', end: 'return' } },
+    { lead: 'chess', story: { to: 'cards', reply: 'accept', end: 'pass', join: 'runner' } },
+  ] },
+  { id: 'c66e6b95af4e', axis: 'row', seats: ['runner', 'cards'], scenes: [
+    { lead: 'runner', story: { to: 'cards', reply: 'relent', end: 'return' } },
+    { lead: 'cards', story: { to: 'runner', reply: 'accept', end: 'keep' } },
+  ] },
+  { id: '0755fe23e392', axis: 'column', seats: ['runner', 'cards'], scenes: [
+    { lead: 'runner', story: { to: 'cards', reply: 'relent', end: 'return' } },
+    { lead: 'cards', story: { to: 'runner', reply: 'decline', end: 'keep' } },
+  ] },
   { id: 'f04ef2204b93', axis: 'row', seats: ['runner', 'atlas', 'chess'], scenes: [
     { lead: 'runner', story: { to: 'atlas', reply: 'accept', end: 'pass', join: 'chess' } },
     { lead: 'atlas', story: { to: 'chess', reply: 'relent', end: 'return' } },

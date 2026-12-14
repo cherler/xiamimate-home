@@ -1,8 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bodyFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
+import { bodyFrames, fanFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
 import { cardIds } from '../director/roster.mjs';
 import { character } from '../assets/characters.mjs';
+
+test('L15: the owl feints, follows its partner and deals on the model beat', () => {
+  const cue = {lead:'cards', partner:'chess', beats:[[32,2,-1,2,0,0,0],[82,0,0,0,2,1,1]]};
+  const left = interpret(cue,'cards',false,-1);
+  const right = interpret(cue,'cards',false,1);
+  assert.equal(left.accent,.32);
+  assert.ok(left.poses[1][3] * left.poses[2][3] < 0);
+  assert.equal(left.poses[1][3], -right.poses[1][3]);
+  assert.ok(interpret(cue,'chess',false,1).accent > right.accent);
+  const at = t => fanFrames(1,t).find(f => f['--spread'] === '1').offset;
+  assert.ok(at(.32) < at(.68));
+});
+
+test('L15: hesitation holds back the offer and a refusal closes it early', () => {
+  for (const side of [-1, 1]) for (const t of [.01,.52,.99]) {
+    const played = ['accept','relent','decline'].map(reply => fanFrames(side,t,reply));
+    for (const frames of played) {
+      assert.equal(frames[0].opacity,0);
+      assert.equal(frames.at(-1).opacity,0);
+      assert.ok(frames.every(({offset},i) => offset >= 0 && offset <= 1 && (!i || offset > frames[i-1].offset)));
+    }
+    const when = frames => frames.find(f => f['--spread'] === '1')?.offset;
+    assert.ok(when(played[0]) < when(played[1]));
+    assert.equal(when(played[2]),undefined);
+    const closed = frames => frames.find((f,i) => i > 0 && frames[i-1].opacity && !f.opacity).offset;
+    assert.ok(closed(played[2]) < closed(played[0]));
+  }
+});
 
 const trio = ['guard', 'games', 'chaoshengli'];
 
@@ -15,8 +43,8 @@ test('L14: a runner springs off the ground while a strategist pauses to place a 
   assert.ok(poses('chess')[1][0] > poses('runner')[1][0]);
 });
 
-test('L14: an opening without the playground module covers exactly the visible seats', () => {
-  for (const ids of [['runner','atlas','chess'], ['runner','atlas'], ['runner'], ['runner','chess','guard'], ['new-card','atlas']]) {
+test('an opening without the playground module covers exactly the visible seats', () => {
+  for (const ids of [['runner','cards','chess'], ['runner','cards'], ['runner','atlas','chess'], ['runner','atlas'], ['runner'], ['runner','chess','guard'], ['new-card','atlas']]) {
     for (const column of [false, true]) {
       const { tracks, duration } = openingScore(ids, column);
       assert.ok(duration > 0 && duration < 3000);

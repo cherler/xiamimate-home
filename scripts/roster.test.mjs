@@ -5,12 +5,25 @@ import { rosterFrom, cardIds } from '../director/roster.mjs';
 import { character } from '../assets/characters.mjs';
 import { createPlaymates } from '../assets/playmates.mjs';
 import { interpret } from '../assets/card-acting.mjs';
+import { messagesFor } from '../director/minimax.mjs';
 
 const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const article = (id, title) =>
   '<article class="app-card" data-key="' + id + '"><h2 class="card-title">' + title + '</h2></article>';
 const pair = article('glow-chess', '微光棋盘') + article('glow-dash', '微光疾行');
 const cast = ['glow-chess', 'glow-dash'];
+
+test('L15: the owl and its chess neighbor are present in both the director and local cast', () => {
+  const roster = rosterFrom(home);
+  const stage = roster.readStage({ axis:'row', cast:['runner','cards','chess'], recent:[] });
+  const prompt = JSON.parse(messagesFor(stage)[1].content);
+  assert.equal(character('cards').trait, 'messenger');
+  assert.equal(character('cards').friend, 'chess');
+  assert.equal(prompt.角色.cards, '星契对决。' + character('cards').bio);
+  assert.match(prompt.角色.cards, /信使鸮/);
+  assert.deepEqual(prompt.可邀请的邻居.cards, ['runner','chess']);
+  assert.ok(!prompt.角色['model-lab']);
+});
 
 test('the template admits newcomers to local and MiniMax play without a hand-written personality', () => {
   const extended = rosterFrom(home + pair);

@@ -62,6 +62,21 @@ const fixed = () => .43;
 const schedule = (kind, target = lab, lead = games, mood = 'playful') =>
   route({ lead, target, kind, mood }, view, room, fixed);
 
+test('L15: a short bluff pauses on the pivot without leaving the viewport or breaking mobile taps', () => {
+  for (const area of [view,{width:320,height:680,mobile:true}]) {
+    const owl = area.mobile ? seat('cards',16,375,288,250) : seat('cards',496,114);
+    const peer = area.mobile ? seat('runner',16,109,288,250) : seat('chess',964,114);
+    const [{frames,body,direction}] = route({lead:owl,target:peer,kind:'tiptoe',mood:'playful'},area,room,fixed);
+    check(frames,body);
+    assert.ok(frames.find(f => f.offset === .29).tilt * direction < -1);
+    assert.ok(frames.find(f => f.offset === .42).tilt * direction > 0);
+    for (const frame of frames) {
+      const r = bounds(body,frame);
+      assert.ok(r.left >= 0 && r.right <= area.width && r.top >= 0 && r.bottom <= area.height);
+    }
+  }
+});
+
 test('the visitor starts at its real control, can rest away and needs an eligible host', () => {
   const group = createPlaymates(() => .3);
   const coffee = { id: 'coffee', node: {}, rect: seat('coffee', 1289, 9, 123, 34).rect };

@@ -1,4 +1,4 @@
-import { character } from './characters.mjs?v=cast-13';
+import { character } from './characters.mjs?v=owl-15';
 
 // A short ensemble scene. Use the live racer's cue when it reaches us in time.
 // This warm cue is from MiniMax score 5e5b210ebde1, "抢个首发". No network gate.
@@ -142,6 +142,14 @@ export function interpret(scene, id, vertical, direction) {
           easing = snap;
         } else tilt *= .5;
         break;
+      case 'cards': // Pull the hand back, then turn to the chosen neighbor.
+        if (beat === peak) {
+          poses.push([mid, -2 * side, 2, -2.8 * side, .975, snap]);
+          lift -= replying ? 2 : 5;
+          tilt = tilt * .35 + (replying ? 1.7 : 2.45) * side;
+        }
+        reach *= .78;
+        break;
       case 'chess': // study the position, then put the piece down squarely
         poses.push([mid + (t - mid) * .35, ...prev.slice(1, 3), -side, 1, snap]);
         tilt = 0;
@@ -232,7 +240,28 @@ export function interpret(scene, id, vertical, direction) {
     if (gesture === 'shield') looks = [[0,-side], [.15,side], [.74,side], [.88,0]];
     if (gesture === 'listen' || gesture === 'echo') looks = [[0,0], [.22,side], [.78,side], [.91,0,1]];
   }
-  return { id, poses, accent, appear: delay, blink: glance + .09, end: .98, looks };
+  return { id, poses, side, accent, appear: delay, blink: glance + .09, end: .98, looks };
+}
+
+// Keep the fan on the caller's animation clock. The owl can take out a hand
+// without committing to an offer until the other player nods.
+export function fanFrames(side, accent, reply) {
+  const offer = reply !== 'decline';
+  const peak = !offer ? .36 : reply === 'relent' ? .76 : Math.max(.31, Math.min(.67, accent));
+  const hand = (offset, spread, scale, opacity, tilt) => ({
+    offset, opacity, '--spread': String(spread),
+    transform: 'rotate(' + tilt * side + 'deg) scale(' + scale + ')', easing: soft,
+  });
+  return [
+    hand(0, 0, .3, 0, -28),
+    hand(peak - .27, 0, .45, 0, -28),
+    hand(peak - .14, .25, .85, 1, -14),
+    hand(peak - .07, .08, .7, 1, -18),
+    hand(peak, offer ? 1 : .2, offer ? 1.12 : .72, 1, 9),
+    hand(peak + .09, offer ? .92 : 0, offer ? 1 : .3, offer ? 1 : 0, 1),
+    hand(peak + .21, 0, .3, 0, -20),
+    hand(1, 0, .3, 0, -20),
+  ];
 }
 
 // One reusable expression per cover. No additional links, text or layout work.
@@ -278,6 +307,10 @@ export function showLook(face, track, vertical, animate) {
   animate(pupils, looks.map(([offset, dir, down = 0]) => ({
     offset, translate: (dir * (vertical ? 1 : 5)) + 'px ' + (down * 4 + (vertical ? dir * 4 : 0)) + 'px',
   })));
+  if (track.id === 'cards') {
+    animate(mark, fanFrames(track.side, accent), 'owl-deal');
+    return;
+  }
   animate(mark, [
     { offset: 0, opacity: 0 }, { offset: accent - .04, opacity: 0, scale: '.55' },
     { offset: accent + .01, opacity: 1, scale: '1.15' },

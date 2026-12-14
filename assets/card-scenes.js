@@ -1,11 +1,11 @@
 import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { openingReplay } from './stories.mjs?v=cast-13';
-import { createPlaymates } from './playmates.mjs?v=cast-13';
-import { character } from './characters.mjs?v=cast-13';
-import { invitePlane, toss } from './flight.mjs?v=cast-13';
+import { openingReplay } from './stories.mjs?v=owl-15';
+import { createPlaymates } from './playmates.mjs?v=owl-15';
+import { character } from './characters.mjs?v=owl-15';
+import { invitePlane, toss } from './flight.mjs?v=owl-15';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=cast-13';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=owl-15';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -40,7 +40,7 @@ function startDirector() {
   let nextPaper = 0, lastPaper = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=cast-13').then(module => {
+  import('./playground.mjs?v=owl-15').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});

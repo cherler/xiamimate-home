@@ -1,5 +1,5 @@
-import { character } from './characters.mjs?v=cast-13';
-import { mitten } from './card-acting.mjs?v=cast-13';
+import { character } from './characters.mjs?v=owl-15';
+import { fanFrames, mitten } from './card-acting.mjs?v=owl-15';
 
 const isHeart = beat => beat === 'thanks' || beat === 'share';
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
@@ -73,7 +73,7 @@ function player(actor, lookFor) {
   const eyes = lookFor(face), at = center(eyes.getBoundingClientRect());
   // Leave the title, the category chip and both pupils clear.
   const narrow = actor.rect.width < 390;
-  const palm = { x: at.x - (narrow ? 12 : 60), y: at.y + (narrow ? 44 : 9) };
+  const palm = { x: at.x - (narrow && actor.id !== 'cards' ? 12 : 60), y: at.y + (narrow ? 44 : 9) };
   return { face, eyes, at, palm };
 }
 
@@ -131,6 +131,11 @@ export function invitePlane(cue, view, lookFor) {
   gaze(lead, 0, target, other || target, true);
   gaze(target, .13, lead, other || lead, reply !== 'decline');
   const side = Math.sign(target.at.x - lead.at.x) || 1;
+  if (cue.from.id === 'cards' || cue.to.id === 'cards') {
+    const sending = cue.from.id === 'cards';
+    const owl = sending ? lead : target;
+    run(owl.eyes.querySelector('.glance-mark'), fanFrames(sending ? side : -side, sending ? .4 : .54, reply), 'owl-' + reply);
+  }
   gesture(lead, [[.21,4*side,-4,.95*side],[.48,4*side,-4,.95*side],
     [.61,0,reply === 'accept' ? 0 : 5,0],[.82,other ? -5*side : 0,-2,other ? -1.2*side : 0]], 'paper-offer');
   if (reply === 'accept') {
