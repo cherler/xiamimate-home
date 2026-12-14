@@ -1,4 +1,4 @@
-import { character } from './characters.mjs?v=owl-15';
+import { character } from './characters.mjs?v=props-16';
 
 // A short ensemble scene. Use the live racer's cue when it reaches us in time.
 // This warm cue is from MiniMax score 5e5b210ebde1, "抢个首发". No network gate.

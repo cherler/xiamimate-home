@@ -1,9 +1,9 @@
-import { character } from './characters.mjs?v=owl-15';
+import { character } from './characters.mjs?v=props-16';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=owl-15';
-import { createRelationships } from './relationships.mjs?v=owl-15';
-import { createCrossroads } from './crossroads.mjs?v=owl-15';
+import { createStories } from './stories.mjs?v=props-16';
+import { createRelationships } from './relationships.mjs?v=props-16';
+import { createCrossroads } from './crossroads.mjs?v=props-16';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
 const effort = { visit: 2, swap: 3, chase: 4, hide: 2, explore: 2 };

@@ -1,5 +1,5 @@
-import { character } from './characters.mjs?v=owl-15';
-import { readStory } from './card-score.mjs?v=paper-1';
+import { character } from './characters.mjs?v=props-16';
+import { readStory } from './card-score.mjs?v=props-16';
 
 // Only the paper fields from verified MiniMax-M3.1-Flash scores. A waiting
 // opener can use a starter from here. The live score gets first say on landing.

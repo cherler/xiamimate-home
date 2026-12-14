@@ -1,11 +1,12 @@
-import { paperOwner, readScore } from './card-score.mjs?v=paper-1';
+import { paperOwner, readScore } from './card-score.mjs?v=props-16';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { openingReplay } from './stories.mjs?v=owl-15';
-import { createPlaymates } from './playmates.mjs?v=owl-15';
-import { character } from './characters.mjs?v=owl-15';
-import { invitePlane, toss } from './flight.mjs?v=owl-15';
+import { openingReplay } from './stories.mjs?v=props-16';
+import { createPlaymates } from './playmates.mjs?v=props-16';
+import { character } from './characters.mjs?v=props-16';
+import { invitePlane, toss } from './flight.mjs?v=props-16';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=owl-15';
+import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=props-16';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -27,6 +28,9 @@ function startDirector() {
   let enabled = true, inView = false, focused = document.hasFocus(), held = false;
   let lastInput = performance.now(), nextScene = 0, nextRequest = 0, turn = 0, timer = 0;
   let request = null, animations = [], speech = null;
+  const props = [];
+  const propMemory = createPropMemory();
+  let preview = null;
   let interrupt = null, debut = true;
   const outcomes = createOutcomes(), queue = createQueue(report);
   function report(result) {
@@ -40,7 +44,7 @@ function startDirector() {
   let nextPaper = 0, lastPaper = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=owl-15').then(module => {
+  import('./playground.mjs?v=props-16').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -115,6 +119,7 @@ function startDirector() {
     current = null;
     for (const animation of animations) animation.cancel();
     animations = [];
+    for (const node of props.splice(0)) node.remove();
     if (speech) {
       speech.parentElement?.classList.remove('is-speaking');
       speech.remove();
@@ -140,7 +145,18 @@ function startDirector() {
         { offset: accent, '--preview': '1' }, { offset: Math.min(1, accent + .21), '--preview': '1' }, { offset: 1, '--preview': '0' },
       ]);
     }
-    if (!opening && entry.scene.line) {
+    // The clock for a scene stays on the card even when a glove has already
+    // let go. Only a prop actually put on stage goes on the receipt.
+    const clock = animations.at(-1);
+    const scene = !opening && entry.scene;
+    const proposed = scene?.prop && adjustment !== 'distance' &&
+      propPlan(scene.prop, tracks[0].actor, tracks[1]?.actor, viewport());
+    const trick = propMemory.start(proposed,performance.now(),duration) && proposed;
+    if (trick) {
+      playProp({ ...trick, source:'minimax' }, animate, props, tracks[0].actor.card, tracks[1]?.actor.card);
+    }
+    const receipt = (result,reason) => report({ ...sceneResult(entry, result, reason), ...(trick && {prop:trick.kind}) });
+    if (scene && !scene.prop && scene.line) {
       const label = tracks[0].actor.card.querySelector('.feature-label');
       speech = document.createElement('span');
       speech.className = 'scene-line';
@@ -152,10 +168,9 @@ function startDirector() {
     if (entry && !opening) {
       control.dataset.plan = entry.id;
       status(entry.delivery, entry.model);
-      interrupt = () => report(sceneResult(entry, 'interrupted'));
+      interrupt = () => receipt('interrupted');
     }
     // Use a non-moving track as the clock. A mouse can stop one face independently.
-    const clock = animations.at(-1);
     current = clock;
     const cast = entry?.cast ?? tracks.map(t => t.id);
     let preparing = false;
@@ -169,7 +184,7 @@ function startDirector() {
       if (turn === 1) due = performance.now() + 900;
       if (entry && !opening) {
         debut = false;
-        report(sceneResult(entry, adjustment ? 'adapted' : 'done', adjustment));
+        receipt(adjustment ? 'adapted' : 'done', adjustment);
         recent.push({ plan: entry.id, lead, partner: entry.scene.partner });
         if (recent.length > 27) recent.shift();
       }
@@ -441,6 +456,7 @@ function startDirector() {
       const view = viewport(), actors = actorsOnScreen(), at = performance.now();
       recess.execution = {
         mode: view.mobile ? 'compact' : 'wide',
+        props: true,
         options: playmates.options(stage.cast, actors, view, at, yard?.visiblePlaces(view) ?? []),
         paper: playmates.stories.seats(stage.cast, stage.axis, actors, view, at),
         visitors: [...new Set(yard?.visiblePlaces(view, true).map(p => p.id))],
@@ -521,10 +537,13 @@ function startDirector() {
       const neighbors = free.filter(a => a.id !== actor.id && adjacent(a.rect, actor.rect, axis, gap));
       const target = neighbors.find(a => a.id === (script?.to || step?.to || cue?.scene.partner))
         || neighbors[Math.floor(Math.random() * neighbors.length)] || actor;
+      const prop = chooseOpening(actor, target, viewport(), cue?.scene,
+        (from,to) => playmates.avoiding(from,to,performance.now()));
+      const ms = (script ? 1830 : step ? 2440 : 2860) + Math.round(Math.random() * 450);
       for (const id of cast) introduced.add(id);
       return recess(performance.now(), { opening: {
-        kind: 'tiptoe', lead: actor, target, cast, axis, script, step,
-        ms: (script ? 1830 : step ? 2440 : 2860) + Math.round(Math.random() * 450),
+        kind: 'tiptoe', lead: actor, target, cast, axis, script, step, ms,
+        prop: propMemory.start(prop,performance.now(),ms) ? prop : null,
         mood: cue?.scene.play?.mood || character(starter).nature, source: cue ? 'minimax' : step ? 'replay' : 'local',
       } });
     }
@@ -539,6 +558,12 @@ function startDirector() {
     timer = 0;
     if (!available() || current || trip) return;
     const now = performance.now(), quiet = now - lastInput;
+    if (preview) {
+      if (now < preview.at) { wake(preview.at - now); return; }
+      const {card} = preview;
+      preview = null;
+      if (peek(card)) return;
+    }
     if (quiet < prepareDelay) { wake(prepareDelay - quiet); return; }
     const gap = parseFloat(getComputedStyle(gallery).gap);
     if (firstLook && opener(actorsOnScreen(true), gap, quiet)) return;
@@ -566,11 +591,13 @@ function startDirector() {
   }
 
   function activity() {
+    preview = null;
     lastMove = lastInput = performance.now();
     if (current || trip) clearStage();
     if (available()) wake(prepareDelay);
   }
   function reset(cancelRequest = true) {
+    preview = null;
     clearTimeout(timer);
     timer = 0;
     clearStage();
@@ -619,6 +646,19 @@ function startDirector() {
   });
   document.addEventListener('scroll', activity, { capture: true, passive: true });
   window.addEventListener('resize', () => { lineUp(); reset(false); });
+  // A deliberate pause over a resting cover can reveal its own item. No
+  // extra click, no pointer tracking or network call, no repeat on mousemove.
+  function peek(card) {
+    if (!card.matches(':hover') || card.hidden || card.classList.contains('walking')) return;
+    const plan = propPlan('show', {id:card.dataset.key,rect:card.getBoundingClientRect()}, null, viewport());
+    if (!plan) return;
+    playProp({...plan,source:'hover'}, (el, frames, id) => {
+      animations.push(el.animate(frames,{id,duration:1390}));
+    },props);
+    const clock = animations[0];
+    showReaction({clock, preview:card, involves:el=>el===card, stop() {}}, () => {});
+    return true;
+  }
   // Crossing whitespace should not silence the whole row. Only the card being
   // targeted stands still, so its buttons stay put while the others react.
   for (const card of cards) {
@@ -629,11 +669,17 @@ function startDirector() {
       if (reaction?.involves(card) || (interrupt && animations.some(a => a.effect.target === face))) activity();
       if (available()) {
         lookFor(face);
-        if (!card.classList.contains('walking')) entered = performance.now();
+        if (!card.classList.contains('walking')) {
+          entered = performance.now();
+          preview = { card, at:entered + 310 };
+          if (!trip && !current) wake(310);
+        }
       }
       for (const a of animations) if (a.effect.target === face) a.cancel();
     }, { passive: true });
     card.addEventListener('pointerleave', () => {
+      if (preview?.card === card) preview = null;
+      if (reaction?.preview === card) activity();
       const now = performance.now();
       if (available() && entered && now - entered > 220) playmates.noticed(card.dataset.key, now);
       entered = null;

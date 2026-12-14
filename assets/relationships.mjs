@@ -1,5 +1,5 @@
-import { character } from './characters.mjs?v=owl-15';
-import { landmarks } from './card-score.mjs?v=paper-1';
+import { character } from './characters.mjs?v=props-16';
+import { landmarks } from './card-score.mjs?v=props-16';
 
 // A remembers what B did to A. A third party does not inherit that opinion.
 export function createRelationships({ intend, feel, energy, receive }) {

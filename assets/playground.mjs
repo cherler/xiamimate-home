@@ -3,9 +3,10 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=owl-15';
+import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=props-16';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { keepPlane } from './flight.mjs?v=owl-15';
+import { keepPlane } from './flight.mjs?v=props-16';
+import { playProp } from './props.mjs?v=props-16';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 
 export function grab(event, view) {
@@ -243,7 +244,7 @@ function stepsFor(move) {
     [f.offset, f.offset === 1 ? 0 : Math.min(1.85, 1 / f.scale), f.gait * facing]));
 }
 
-function limbs(move, track, extras) {
+function limbs(move, track, extras, holding) {
   const { body } = move;
   const tiny = !body.actor.card;
   const mount = document.createElement('span');
@@ -252,6 +253,7 @@ function limbs(move, track, extras) {
   body.el.append(mount);
   extras.push(mount);
   for (const leg of [true, false]) for (const side of [-1, 1]) {
+    if (holding && !leg && side === 1) continue;
     const part = document.createElement('span');
     part.className = (leg ? 'walking-leg' : 'walking-arm') + (side === 1 ? ' right' : ' left');
     part.innerHTML = '<svg viewBox="0 0 26 32" fill="#fff8e8" stroke="#19252b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">' +
@@ -484,7 +486,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
           transform: 'scale(' + Math.min(1.8, 1 / f.scale) + ')' })));
       }
     }
-    if (actor.id !== 'blog') limbs(move, track, extras);
+    if (actor.id !== 'blog') limbs(move, track, extras, !!plan.prop);
     if (kind === 'greet') {
       if (actor.id === 'coffee') {
         const steam = document.createElement('span');
@@ -501,6 +503,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
     }
   }
   const listen = (el, frames, id) => waiting.push(run(el, frames, id));
+  // On a change of destination discard the old partner's prop with their gaze.
   if (moves[0].kind === 'patrol') {
     if (plan.paper) {
       extras.push(keepPlane(plan.paper, run));
@@ -514,6 +517,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
     if (mark) listen(mark, [{ offset: .43, rotate: '0deg' }, { offset: .56, rotate: '14deg', scale: '1.24' },
       { offset: .66, rotate: '-8deg' }, {offset: .76, rotate: '0deg', scale: '1'}]);
   }
+  if (plan.prop) playProp(plan.prop, listen, extras, plan.lead.card, plan.target.card);
   // Sample at the approach and just before the planted foot. Read layout at
   // those two moments only. Pausing the walking clock also pauses the choice.
   const pivot = footfall(moves[0]);

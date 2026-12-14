@@ -65,6 +65,7 @@ python3 -m http.server 8769 --bind 127.0.0.1 --directory .
 - `assets/patrol.mjs` 根据标志和卡片的位置规划虾龙的巡游路线，沿脊线传递转弯动作。`assets/jade-dragon.mjs` 用 Canvas 绘制虾须、龙角、身躯和扇尾。运行 `node --test scripts/patrol.test.mjs` 检查起落坐标和骨节长度。
 - `assets/characters.mjs` 统一定义性格与行为偏好。`director/` 从已部署的首页读取角色，提供 MiniMax 客户端和 ECS 中转。`node --test director/tests.mjs` 可在本机验证协议、缓存和计次。
 - `assets/card-previews.css` 绘制各卡片标签上的功能示意。图示与短句在对应的 HTML 卡片中配对。
+- 把鼠标停在空闲的封面上，看看它藏着什么。《一路疾行》会翻飞板，《潮生里》会端出一碗鱼丸。把鼠标移到空白处，卡片有时会从邻居那里摸走一件东西，等主人发现再抢回去。手机上也会自动演，点一下仍然直接进入作品。
 - `assets/covers/` 保存应用封面。虾米跨境、CS 课堂和模型工坊使用 ImageGen 生成的 1080×515 WebP 插图。莆声沿用翻译台的海岸图。潮生里使用第一章实机街景，宝宝守护计划复用 `guard/kingdom.webp` 王国地图。`atlas-giants.webp` 取自虾米看 AI 的模型巨像卡册封面。
 - `assets/site.js` 处理点击菜单外部或按 Escape 关闭应用导航。
 - `assets/support.css`、`assets/support.js`：首页与关于页的咖啡赞赏弹窗，CSS 控制弹窗开关与微信／支付宝切换，脚本补充 Escape 关闭、焦点约束与返回。
