@@ -1,12 +1,14 @@
 import { cardIds, characters } from './roster.mjs';
+import { character } from '../assets/characters.mjs';
 import { landmarks, readScore } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
 
-const direction = [
+const direction = props => [
   '你为作品集上的卡片即兴编排默剧。卡片像一起站队的孩子，有自己的习惯，会回应具体邻居。只输出一个 JSON 对象。',
   'cast 按物理相邻顺序排列。每张卡恰好主动一次，演出顺序由你决定。每幕可独演，或邀请紧邻的一张回应。最近演过的组合和意图尽量换掉。',
-  '格式 {"scenes":[{"lead":"卡片ID","partner":null,"intent":"端详","line":"短句","ms":2300,"rest":9,"beats":[[20,-1,0,-1,0,0,0],[65,2,-1,2,0,0,0]]}]}。',
+  '格式 {"scenes":[{"lead":"卡片ID","partner":null,' + (props ? '"prop":"show",' : '') +
+    '"intent":"端详","line":"短句","ms":2300,"rest":9,"beats":[[20,-1,0,-1,0,0,0],[65,2,-1,2,0,0,0]]}]}。',
   'intent 用一到八个汉字写角色眼下的意图，比如偷听回音、抢先起跑。line 是主角贴合本行的两到八个中文字，可留空。不要写广告或解释。lead 和 partner 必须抄给定的英文 ID；独演的 partner 写 JSON null。',
   '每幕用 2 到 5 个关键拍。每拍七个数：时间百分比、主角靠近、主角升降、主角倾斜、邻居位移、邻居升降、邻居倾斜。时间在 1 到 99 之间递增。其余数在 -3 到 3。开头站直和结尾归位由舞台完成。',
   '正位移和正倾斜都朝主角前方（有邻居时即朝邻居）；同一坐标下邻居的正位移表示让开。负升降表示跳起。单演时后三个数全为零。双人时两者都要有动作，可以让反应错半拍。',
@@ -56,12 +58,21 @@ function paperChoices(ids) {
     纸飞机要求: '三个 lead 各写一条 story。选一条拒绝接替、一条接力转交，保留这两条的 join。余下的 lead 让对方先犹豫再改口（reply 为 relent，end 自选 keep 或 return，不写 join）。由你决定谁接替、往哪边传、谁会回传。' };
 }
 
+const propDirection = [
+  '随身物品是每幕可选的道具。给每幕一个不同的字符串字段 prop，写在 partner 之后。现场视情况采用一部分，眼神和节拍可呼应这个小动作，但不要在台词里许诺演出。',
+  'show 从 lead 的插画掏出自己的物品炫耀，独演也行。borrow 由 lead 顺走 partner 的物品，得意一下就被物主夺回。tease 则用 lead 自己的物品逗 partner，被拍回来。',
+  '借玩和逗弄必须有相邻 partner。不要选没有随身物品的物主，不要另写物品名称或坐标。这个动作与纸飞机 story 独立。留意最近表演过的 prop，换人或换玩法。',
+].join('\n');
+
 export function messagesFor(stage, repair = '') {
   const execution = stage.recess?.execution;
   const paper = execution?.paper;
+  const items = execution?.props && Object.fromEntries(stage.cast.filter(id => character(id).prop)
+    .map(id => [id, character(id).prop]));
+  const owner = items && Object.keys(items)[0];
   const messages = [
-    { role: 'system', content: [direction, !execution && stage.recess && recess, stage.recess?.guests && guests,
-      execution && responsive, paper && paperDirection].filter(Boolean).join('\n') },
+    { role: 'system', content: [direction(!!owner), !execution && stage.recess && recess, stage.recess?.guests && guests,
+      execution && responsive, paper && paperDirection, owner && propDirection].filter(Boolean).join('\n') },
     { role: 'user', content: JSON.stringify({
       cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
       角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
@@ -79,6 +90,9 @@ export function messagesFor(stage, repair = '') {
           execution.options[i].map(([kind, to]) => ({ kind, to }))])),
         在场访客: execution.visitors, 执行反馈: execution.outcomes,
         ...(paper && paperChoices(paper)),
+        ...(owner && { 随身物品: items, 道具要求: stage.cast.length > 1
+          ? '每幕写 prop，同一批尽量不重复。安排一人借玩 borrow，另一人逗弄 tease，独演时亮宝 show。轮换谁先出手，不必都找中间那位。'
+          : '独演写 "prop":"show"，亮出自己的物品。' }),
       }),
       ...(repair ? { 格式复核: '请重新编排完整 JSON。尤其检查 ' + repair + '。各 lead 恰好一次，partner 只能选其邻居或 null。' } : {}),
     }) },

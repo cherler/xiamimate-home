@@ -193,6 +193,32 @@ const execution = {
 };
 const withExecution = options => ({ ...stage, recess: { energy: [3,4], guests: true, recent: [], execution: options } });
 
+test('L16: only trusted props and bounded two-player choices reach the stage', async () => {
+  const { messagesFor } = await import('./minimax.mjs');
+  const prompt = delta => messagesFor(readStage(withExecution({ ...execution, ...delta })));
+  assert.ok(!JSON.parse(prompt({})[1].content).随身物品);
+  const [system, data] = prompt({ props: true, item: 'visitor text' });
+  assert.deepEqual(JSON.parse(data.content).随身物品, { guard: '守护塔', games: '漂移赛车' });
+  assert.ok(!data.content.includes('visitor text'));
+  assert.match(system.content, /borrow/);
+  const read = (prop, partner = 'games') => readScore({
+    scenes: [{ ...sample[0], partner, prop }, sample[1]],
+  }, stage.cast)[0];
+  for (const kind of ['borrow','tease','show']) assert.equal(read(kind).prop, kind);
+  assert.equal(read('show', null).prop, 'show');
+  assert.equal(read('borrow', null).prop, undefined);
+  assert.equal(read('tease', null).prop, undefined);
+  for (const extra of ['<img>', { from: 'cards' }, ['show']]) {
+    assert.deepEqual(read(extra), sample[0]);
+  }
+  const event = { ...execution.outcomes[0], prop: 'borrow' };
+  const echo = delta => readStage(withExecution({ ...execution, props: true, outcomes: [{ ...event, ...delta }] }));
+  assert.deepEqual(echo({ x: 99 }).recess.execution.outcomes[0], event);
+  assert.equal(echo({ to: null }), null);
+  assert.equal(echo({ prop: 'anything' }), null);
+  assert.equal(echo({ result: 'skipped', reason: 'expired' }), null);
+});
+
 test('L10: the director accepts only bounded capabilities, outcomes and known gestures', () => {
   const read = delta => readStage(withExecution({ ...execution, ...delta }));
   assert.deepEqual(read({ note: 'private', x: 20 }).recess.execution, execution);
@@ -216,7 +242,7 @@ test('L10: send the last actual outcomes to the next generation, not a second re
   const dir = await mkdtemp(join(tmpdir(), 'xiami-execution-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const input = [];
-  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 5,
+  const service = createDirector({ file: join(dir, 'state.json'), key: 'test', limit: 6,
     generate: async ctx => { input.push(ctx); return sample; },
   }).listen(0, '127.0.0.1');
   await once(service, 'listening');
@@ -237,6 +263,10 @@ test('L10: send the last actual outcomes to the next generation, not a second re
   assert.equal((await send({ ...execution, paper: [...paper].reverse() })).delivery, 'generated');
   assert.equal((await send(execution)).delivery, 'cached');
   assert.equal(input.length, 5);
+  assert.equal((await send({ ...execution, paper, props: true })).delivery, 'generated');
+  assert.equal((await send({ ...execution, paper, props: true, outcomes: [] })).delivery, 'cached');
+  assert.equal((await send({ ...execution, paper })).delivery, 'cached');
+  assert.equal(input.length, 6);
 });
 
 test('L10: next MiniMax prompt exposes choices and bounded receipts only', async () => {

@@ -3,6 +3,11 @@ export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about'
 const moods = ['bold', 'shy', 'curious', 'playful'];
 export const gestures = ['dash', 'shield', 'peek', 'listen', 'balance', 'echo'];
 
+// The item and its owner are resolved on the page, never supplied by a model.
+function isProp(kind, partner) {
+  return kind === 'show' || (!!partner && (kind === 'borrow' || kind === 'tease'));
+}
+
 function destination(lead, kind, to, cardIds) {
   if (kind === 'explore') return landmarks.includes(to);
   return ['visit', 'hide', 'chase', 'swap'].includes(kind) && cardIds.includes(to) && lead !== to;
@@ -50,6 +55,11 @@ function readOutcome(event, ids) {
   } else if (!ids.includes(lead) || (scene ? to !== null && (!ids.includes(to) || lead === to)
     : !destination(lead, kind, to, ids))) return null;
   const clean = { lead, kind, to, result };
+  if (event.prop !== undefined) {
+    if (!scene || !isProp(event.prop, to) || !['done', 'interrupted', 'adapted'].includes(result)
+      || reason === 'distance') return null;
+    clean.prop = event.prop;
+  }
   if (result === 'redirected') {
     if (!['visit', 'explore', 'greet'].includes(kind) || !ids.includes(actual) || actual === lead || actual === to) return null;
     clean.actual = actual;
@@ -83,7 +93,8 @@ function readExecution(data, cast, ids) {
   const { paper } = data;
   if (paper !== undefined && (!Array.isArray(paper) || paper.length < 2 || paper.length > cast.length
     || new Set(paper).size !== paper.length || !paper.every(id => cast.includes(id)))) return null;
-  return { mode: data.mode, options, visitors: [...data.visitors], outcomes, ...(paper && { paper: [...paper] }) };
+  return { mode: data.mode, options, visitors: [...data.visitors], outcomes,
+    ...(paper && { paper: [...paper] }), ...(data.props === true && { props: true }) };
 }
 
 function readRecess(value, cast, cardIds) {
@@ -154,6 +165,7 @@ export function readScore(raw, cast, cardIds, reject = () => null, paper = []) {
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
     if (gestures.includes(scene.gesture)) clean.gesture = scene.gesture;
+    if (isProp(scene.prop, partner)) clean.prop = scene.prop;
     const story = readStory(lead, scene.story, paper, true);
     if (story) clean.story = story;
     const play = scene.play;
