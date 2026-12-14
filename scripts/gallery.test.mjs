@@ -12,11 +12,16 @@ const cards = [...home.matchAll(/<article\b([^>]*\bdata-key="([^"]+)"[^>]*)>([\s
     title: body.match(/class="card-title"[^>]*>([^<]+)/)[1],
     href: body.match(/class="card-primary" href="([^"]+)"/)[1],
   }));
-const selected = ['runner','atlas','chess','guard','chaoshengli','games','cslab','model-lab','crossborder'];
+const selected = ['runner','cards','chess','guard','chaoshengli','games','atlas','cslab','crossborder'];
 
 test('L13: the ordered gallery is the only roster, including unfeatured works', () => {
   assert.deepEqual(cards.filter(c => c.featured).map(c => c.id), selected);
-  assert.deepEqual(cards.filter(c => !c.featured).map(c => c.id).sort(), ['astrolabe','cards','putian-voice']);
+  assert.deepEqual(cards.filter(c => !c.featured).map(c => c.id).sort(), ['astrolabe','model-lab','putian-voice']);
+  assert.equal(new Set(cards.filter(c => c.featured).map(c => c.category)).size, 4);
+  const lab = cards.find(c => c.id === 'model-lab');
+  assert.equal(lab.category,'research');
+  assert.equal(lab.href,'https://cherler.github.io/xiamimate-model-lab/');
+  assert.deepEqual(cards.filter(c => /fetchpriority="high"/.test(c.body)).map(c => c.id), selected.slice(0,3));
   assert.deepEqual(cards.map(c => c.id), cardIds);
   assert.deepEqual(['games','tools','research','learning'].map(k => cards.filter(c => c.category === k).length), [6,2,3,1]);
   assert.ok(readStage({axis:'row', cast:selected.slice(0,3), recent:[]}));
@@ -40,7 +45,7 @@ test('L13: all games launch directly with no private repo links or game bundles 
 });
 
 test('L13: home and about offer the same complete menu and a direct link to all works', () => {
-  assert.deepEqual(selected.slice(-3).map(id => cards.find(c => c.id === id).title),
+  assert.deepEqual(['cslab','model-lab','crossborder'].map(id => cards.find(c => c.id === id).title),
     ['虾米CS课堂', '虾米模型工坊', '虾米跨境']);
   assert.equal(cards.find(c => c.id === 'crossborder').href, 'https://cherler.github.io/xiamimate-crossborder/');
   assert.doesNotMatch(home+about, /跨境经营[：<]/);
