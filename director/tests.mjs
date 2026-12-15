@@ -369,3 +369,43 @@ test('L11: receipts distinguish refusal, a changed ending and an interrupted thr
     { join: 'games' }, { to: 'unknown' }, { reply: 'leave' }, { result: 'guessed' }, { actual: 'games' }]) assert.equal(read(bad), null);
   for (const list of [[], ['guard'], ['guard','guard'], ['games','atlas'], 'guard']) assert.equal(read({}, list), null);
 });
+
+test('L18: only bounded motives and an actual unanswered duet can reach the director', async () => {
+  const { messagesFor } = await import('./minimax.mjs');
+  const { readScore } = await import('../assets/card-score.mjs');
+  const event = {kind:'scene',lead:'guard',to:'games',result:'skipped',reason:'unanswered'};
+  const send = (outcomes=[], extra={}) => readStage(withExecution({...execution, relaxed:true, motives:true, outcomes, ...extra}));
+  const input = send([event]);
+  assert.equal(input.recess.execution.motives,true);
+  assert.equal(send([], {motives:'true'}).recess.execution.motives,undefined);
+  assert.equal(send([], {relaxed:false}).recess.execution.motives,undefined);
+  assert.equal(send([{...event,to:null}]),null);
+  assert.equal(send([{...event,result:'done'}]),null);
+  assert.equal(send([{...event,prop:'borrow'}]),null);
+  const choose = (motive,partner='games') => readScore({scenes:[{...sample[0],motive,partner}]},stage.cast,stage.cast,undefined,[],true)[0];
+  for (const motive of ['practice','entice','notice','care','race']) {
+    assert.equal(choose(motive).motive,motive);
+    assert.match(messagesFor(input)[0].content,new RegExp(motive));
+  }
+  assert.equal(choose('care',null).motive,undefined);
+  assert.equal(choose('<img>').motive,undefined);
+  assert.equal(choose({code:'hello'}).motive,undefined);
+  assert.doesNotMatch(messagesFor(send([],{motives:false}))[0].content,/"motive"/);
+});
+
+test('L18: a legacy relaxed score is not reused in place of a motivated proposal', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'xm-intent-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const service = createDirector({file:join(dir,'state'),key:'test',generate:async s =>
+    [{...sample[0],...(s.recess.execution.motives && {motive:'care'})}]}).listen(0,'127.0.0.1');
+  await once(service,'listening');
+  t.after(()=>{service.closeAllConnections();service.close()});
+  const send = async motives => (await fetch('http://127.0.0.1:'+service.address().port+'/api/home/cards/plan',{
+    method:'POST',headers:{Origin:'https://xiamimate.com','Content-Type':'application/json'},
+    body:JSON.stringify(withExecution({ ...execution, props:true, relaxed:true, motives })),
+  })).json();
+  assert.equal((await send(false)).scenes[0].motive,undefined);
+  assert.equal((await send(true)).scenes[0].motive,'care');
+  assert.equal((await send(true)).delivery,'cached');
+  assert.equal((await send(false)).scenes[0].motive,undefined);
+});

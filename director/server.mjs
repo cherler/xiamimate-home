@@ -83,7 +83,7 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
     const prefix = execution?.paper ? 'paper/' + execution.mode + '/' + execution.paper.join(',') + '/'
       : execution ? 'execution/' + execution.mode + '/'
       : stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
-    const at = now(), stageKey = (execution?.relaxed ? 'relaxed/' : '') +
+    const at = now(), stageKey = (execution?.motives ? 'motives/' : '') + (execution?.relaxed ? 'relaxed/' : '') +
       (execution?.props ? 'props/' : '') + prefix + stage.axis + '/' + stage.cast.join(',');
     const previous = new Set(stage.recent.map(scene => scene.plan));
     const matches = store.plans.filter(p => p.stageKey === stageKey && p.model === model && at - p.created < 7 * day);

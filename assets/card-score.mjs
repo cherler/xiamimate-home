@@ -2,6 +2,7 @@
 export const landmarks = ['logo', 'coffee', 'filters', 'blog', 'github', 'about', 'footer'];
 const moods = ['bold', 'shy', 'curious', 'playful'];
 export const gestures = ['dash', 'shield', 'peek', 'listen', 'balance', 'echo'];
+const motives = ['practice', 'entice', 'notice', 'care', 'race'];
 
 // The item and its owner are resolved on the page, never supplied by a model.
 function isProp(kind, partner) {
@@ -69,7 +70,7 @@ function readOutcome(event, ids) {
       : !reason || { visit: 'wave', chase: 'dash', hide: 'peek' }[kind] !== reason) return null;
     clean.reason = reason;
   } else if (scene && result === 'skipped') {
-    if (!['expired', 'unavailable'].includes(reason)) return null;
+    if (!['expired', 'unavailable'].includes(reason) && !(to && reason === 'unanswered')) return null;
     clean.reason = reason;
   } else if (reason !== undefined || (!['done', 'interrupted'].includes(result)
     && (scene || !['redirected', 'deferred', 'caught'].includes(result)))) return null;
@@ -95,7 +96,7 @@ function readExecution(data, cast, ids) {
     || new Set(paper).size !== paper.length || !paper.every(id => cast.includes(id)))) return null;
   return { mode: data.mode, options, visitors: [...data.visitors], outcomes,
     ...(paper && { paper: [...paper] }), ...(data.props === true && { props: true }),
-    ...(data.relaxed === true && { relaxed: true }) };
+    ...(data.relaxed === true && { relaxed: true, ...(data.motives === true && { motives:true }) }) };
 }
 
 function readRecess(value, cast, cardIds) {
@@ -168,6 +169,9 @@ export function readScore(raw, cast, cardIds, reject = () => null, paper = [], r
       ? scene.line.trim() : '';
     seen.add(lead);
     const clean = { lead, partner, intent, line, ms, rest, beats };
+    if (relaxed && motives.includes(scene.motive) && (partner || ['practice','race'].includes(scene.motive))) {
+      clean.motive = scene.motive;
+    }
     if (gestures.includes(scene.gesture)) clean.gesture = scene.gesture;
     if (isProp(scene.prop, partner)) clean.prop = scene.prop;
     const story = readStory(lead, scene.story, paper, true);

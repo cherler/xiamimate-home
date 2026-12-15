@@ -70,6 +70,13 @@ const propDirection = relaxed => [
   '借玩和逗弄必须有相邻 partner。不要选没有随身物品的物主，不要另写物品名称或坐标。这个动作与纸飞机 story 独立。留意最近表演过的 prop，换人或换玩法。',
 ].join('\n');
 
+const motivation = [
+  '先想一件具体的小事，给每幕加一个 "motive" 字段。只写如下英文值之一，写在 intent 之前。',
+  'practice 独自摆弄或整理东西，race 蓄势想跑。这两种都可独处。entice 故意露个破绽引人注意，notice 被邻居的东西吸引，care 留意累了的伙伴。这三种要有 partner。',
+  '用角色习惯、体力和最近的事决定动机。借玩优先 notice，逗弄优先 entice。只提议后续动作，前面的线索由浏览器演。别用台词解释动作，line 可以为空。',
+  '反馈 unanswered 表示没人接茬，主角自己收好了东西。给对方留点时间，暂时换件事做。',
+].join('\n');
+
 export function messagesFor(stage, repair = '') {
   const execution = stage.recess?.execution;
   const relaxed = execution?.relaxed;
@@ -80,7 +87,7 @@ export function messagesFor(stage, repair = '') {
   const messages = [
     { role: 'system', content: [direction(!!owner && !relaxed, relaxed), !execution && stage.recess && recess,
       stage.recess?.guests && guests(relaxed), execution && responsive(relaxed),
-      paper && paperDirection(relaxed), owner && propDirection(relaxed)].filter(Boolean).join('\n') },
+      paper && paperDirection(relaxed), owner && propDirection(relaxed), execution?.motives && motivation].filter(Boolean).join('\n') },
     { role: 'user', content: JSON.stringify({
       cast: stage.cast, 队形: stage.axis === 'row' ? '从左到右' : '从上到下',
       角色: Object.fromEntries(stage.cast.map(id => [id, characters[id]])),
