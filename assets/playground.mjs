@@ -1,4 +1,4 @@
-import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, currentPose, bounds, withinReach, grab as pickUp } from './roam.mjs?v=turn-2';
+import { measure, transform, landing, lean, fit, place, restore, scenery, sidestep, reserved, bounds, withinReach, grab as pickUp } from './roam.mjs?v=turn-2';
 import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
@@ -64,8 +64,7 @@ function between(a, b, t) {
   return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), scale: mix(a.scale, b.scale, t), tilt: mix(a.tilt, b.tilt, t) };
 }
 
-// A walk has a destination, a moment of indecision, then a last small step.
-// No clock resets the transform at the end of a scene.
+// The outbound walk ends at an actual landing. A visitor can pause there.
 function path(body, end, kind, view, dir, mood, target, follower) {
   const { start, actor, width, origin } = body;
   const frames = [];
@@ -186,7 +185,8 @@ function path(body, end, kind, view, dir, mood, target, follower) {
 
 export function route(plan, view, scene, random = Math.random) {
   const { lead, target } = plan;
-  const pair = ['swap', 'chase'].includes(plan.kind);
+  // In a chase only the pursuer leaves. The other card watches from its seat.
+  const pair = plan.kind === 'swap';
   const bodies = (pair ? [lead, target] : [lead]).map(measure);
   if (plan.kind === 'greet' && ['logo', 'footer'].includes(lead.id)) {
     const body = bodies[0];
@@ -208,13 +208,10 @@ export function route(plan, view, scene, random = Math.random) {
     let kind = plan.kind;
     let end;
     if (kind === 'greet' && plan.returning) end = home;
-    else if (pair && view.mobile) {
+    else if (pair) {
       const slot = other.card?.offsetHeight || other.rect.height;
       end = fit(body, view, { x: goal.x - origin.x, y: goal.y - origin.y,
-        scale: Math.min(.94, (slot - 10) / body.height), tilt: (i ? 1 : -1) * (1 + random()) });
-    } else if (pair) {
-      end = fit(body, view, { x: goal.x - origin.x + (random() - .5) * 16,
-        y: goal.y - origin.y - 5 + random() * 10, scale: .94, tilt: direction * (1.6 + random() * 1.6) });
+        scale: Math.min(1, slot / body.height), tilt: 0 });
     } else if (kind !== 'tiptoe' && (!view.mobile || kind === 'greet')) {
       end = landing(body, other.rect, view, scene, random);
     }
@@ -225,6 +222,25 @@ export function route(plan, view, scene, random = Math.random) {
     const frames = path(body, end, kind, view, direction, plan.mood, other, !!i);
     return { body, actor, end, frames, direction, kind };
   });
+}
+
+// This is a round trip relative to the actual departure, including a manual
+// placement or an earlier exchange. The underlying transform never changes.
+export function homeward({kind, body, end}, view) {
+  if (kind === 'swap' || kind === 'patrol') return null;
+  const { start } = body;
+  const reach = Math.hypot(start.x - end.x, start.y - end.y);
+  const height = Math.min(44, .115 * reach);
+  const back = (offset, progress, lift, easing) => {
+    const p = between(end, start, progress);
+    p.y -= height * lift;
+    // Keep the visitor small until it is back over its own seat.
+    if (end.scale < .72) p.scale = mix(end.scale, start.scale, Math.max(0,(progress-.68)/.32));
+    return { offset, easing, ...fit(body, view, p) };
+  };
+  return [{ ...end, offset:0 }, { ...end, offset:.23, easing:wait },
+    back(.38,.09,-.11,quick), back(.68,.82,1,ease), back(.89,.99,-.09,quick),
+    { ...start, offset:1 }];
 }
 
 // A two-joint ink stroke with a cream shoe or mitten. These pieces are
@@ -431,6 +447,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
     // sampled time now so the link stays where the pointer found it.
     const time = clock.currentTime;
     for (const a of animations) {
+      if (a.playState === 'finished') continue;
       a.pause();
       if (time != null) a.currentTime = time;
     }
@@ -440,10 +457,13 @@ export function performTrip(plan, view, lookFor, done, consult) {
   // a dialog or a new tab. A companion can stop too without jumping home.
   function catchStep() {
     if (stopped || !paused) return;
-    const poses = moves.map(({ body }) => currentPose(body.el));
-    moves.forEach(({ body }, i) => place(body, poses[i]));
-    stop();
-    done(false, false, outcome);
+    // Hold the hit area through click dispatch. A tap never commits a
+    // half-finished walk or a miniature as a new permanent position.
+    setTimeout(() => {
+      if (stopped) return;
+      stop();
+      done(false, false, outcome);
+    },0);
   }
   function approach(e) {
     if (stopped) return;
@@ -456,7 +476,7 @@ export function performTrip(plan, view, lookFor, done, consult) {
     else if (paused) {
       paused = false;
       for (const { body } of moves) body.el.classList.remove('noticed');
-      for (const a of animations) a.play();
+      for (const a of animations) if (a.playState === 'paused') a.play();
       if (frame) frame = requestAnimationFrame(consider);
     }
   }
@@ -510,6 +530,8 @@ export function performTrip(plan, view, lookFor, done, consult) {
       plan.target.card.dataset.patrol = 'paper';
     }
     watchDragon(plan.target.card, moves[0].at, lookFor, run, !!plan.paper);
+  } else if (plan.kind === 'chase') {
+    expression(plan.target.card, -moves[0].direction, false, lookFor, listen);
   } else if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
     expression(plan.target.card, moves[0].direction, false, lookFor, listen);
   } else if (plan.target.node) {
@@ -557,12 +579,37 @@ export function performTrip(plan, view, lookFor, done, consult) {
   if (consult && pivot && !plan.returning && moves.length === 1) frame = requestAnimationFrame(consider);
   clock.onfinish = () => {
     if (stopped) return;
+    const move = moves[0];
+    const reached = arrived(outcome, move);
+    const back = !plan.returning && homeward(move, view);
+    if (back) {
+      const { el } = move.body;
+      const duration = move.kind === 'tiptoe' ? 470 : 1040 + Math.random()*480;
+      const returnTrack = (node, frames, id) => {
+        const anim = node.animate(frames, { duration, id, fill:'both' });
+        animations.push(anim);
+        return anim;
+      };
+      clock = returnTrack(el, back.map(f=>({offset:f.offset, easing:f.easing, transform:transform(f)})),
+        'homeward-' + move.actor.id);
+      if (move.actor.card && move.end.scale < .72) {
+        for (const text of el.querySelectorAll('.card-description, .card-copy .card-note, .card-type')) {
+          returnTrack(text,[{opacity:0},{offset:.68,opacity:0},{opacity:1}]);
+        }
+      }
+      clock.onfinish = () => {
+        if (stopped) return;
+        stop();
+        done(true,reached,outcome);
+      };
+      return;
+    }
     for (const {body, end, kind} of moves) {
       if (plan.returning) restore(body.el);
       else if (kind !== 'patrol') place(body, end);
     }
     stop();
-    done(true, arrived(outcome, moves[0]), outcome);
+    done(true, reached, outcome);
   };
   return { stop, approach, hold, catchStep, contains: el => moves.some(m => m.body.el.contains(el)) };
 }

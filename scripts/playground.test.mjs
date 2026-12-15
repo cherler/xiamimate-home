@@ -185,6 +185,39 @@ test('no free space means no landing on a protected control', () => {
   assert.equal(landing(measure(games),lab.rect,view,blocked,fixed),undefined);
 });
 
+test('L17: one traveler comes back to the seat they left, even after a swap or a drag', async () => {
+  const { homeward } = await import('../assets/playground.mjs');
+  for (const kind of ['visit','chase','hide','explore','tiptoe','greet']) {
+    const lead = kind==='greet' ? seat('coffee',1200,10,120,36) : games;
+    const moves = schedule(kind,guard,lead);
+    assert.equal(moves.length,1);
+    const move = moves[0];
+    const previous = {x:-468,y:0,tilt:-1,scale:.96};
+    if (kind!=='greet') move.body.start = previous;
+    const back = homeward(move,view);
+    const pose = ({x,y,tilt,scale}) => ({x,y,tilt,scale});
+    assert.deepEqual(pose(back[0]),move.end);
+    assert.deepEqual(pose(back.at(-1)),move.body.start);
+    assert.ok(back[1].offset>0 && back.at(-1).offset===1);
+    for(const [i,f] of back.entries()) {
+      assert.ok(!i || f.offset > back[i-1].offset);
+      assert.ok(f.scale>0);
+    }
+  }
+});
+
+test('L17: only swaps keep a different seat. Both entrances stay at normal size',async () => {
+  const { homeward } = await import('../assets/playground.mjs');
+  for(const m of schedule('swap',games,guard)){
+    assert.equal(homeward(m,view),null);
+    assert.equal(m.end.scale,1);
+    assert.equal(m.end.tilt,0);
+    assert.equal(Math.abs(m.end.x),468);
+    assert.equal(m.end.y,0);
+  }
+  assert.equal(homeward(schedule('greet',games,seat('logo',24,8,32,32))[0],view),null);
+});
+
 test('L10: in a narrow column the same partners can play in place without faking a completed trip', () => {
   for (const [kind, short] of [['chase','dash'], ['hide','peek'], ['visit','wave']]) {
     const group = createPlaymates(() => .3);
