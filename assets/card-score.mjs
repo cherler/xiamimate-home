@@ -94,7 +94,8 @@ function readExecution(data, cast, ids) {
   if (paper !== undefined && (!Array.isArray(paper) || paper.length < 2 || paper.length > cast.length
     || new Set(paper).size !== paper.length || !paper.every(id => cast.includes(id)))) return null;
   return { mode: data.mode, options, visitors: [...data.visitors], outcomes,
-    ...(paper && { paper: [...paper] }), ...(data.props === true && { props: true }) };
+    ...(paper && { paper: [...paper] }), ...(data.props === true && { props: true }),
+    ...(data.relaxed === true && { relaxed: true }) };
 }
 
 function readRecess(value, cast, cardIds) {
@@ -140,8 +141,11 @@ function numberWithin(value, low, high) {
   return Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : null;
 }
 
-export function readScore(raw, cast, cardIds, reject = () => null, paper = []) {
-  if (!Array.isArray(raw?.scenes) || raw.scenes.length !== cast.length) return reject('count');
+export function readScore(raw, cast, cardIds, reject = () => null, paper = [], relaxed = false) {
+  const count = raw?.scenes?.length;
+  if (!Array.isArray(raw?.scenes) || (relaxed ? count < 1 || count > Math.min(2,cast.length) : count !== cast.length)) {
+    return reject('count');
+  }
   const scenes = [], seen = new Set();
   for (const scene of raw.scenes) {
     if (!scene || !cast.includes(scene.lead) || seen.has(scene.lead)) return reject('lead');

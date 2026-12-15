@@ -193,6 +193,45 @@ const execution = {
 };
 const withExecution = options => ({ ...stage, recess: { energy: [3,4], guests: true, recent: [], execution: options } });
 
+test('L17: a relaxed batch holds alternatives, without obliging every neighbor to lead or bring props', async () => {
+  const { messagesFor } = await import('./minimax.mjs');
+  const { readScore } = await import('../assets/card-score.mjs');
+  const input = readStage(withExecution({ ...execution, relaxed:true, props:true, paper:stage.cast }));
+  assert.equal(input.recess.execution.relaxed, true);
+  assert.equal(readStage(withExecution({ ...execution, relaxed:'yes' })).recess.execution.relaxed, undefined);
+  for (const repair of ['', 'score_count']) {
+    const prompts = messagesFor(input, repair).map(m=>m.content).join(' ');
+    assert.doesNotMatch(prompts, /恰好一次|恰好主动一次|每幕写 prop|每位发起者|两人各写|每幕再加|必须写 play/);
+    assert.match(prompts, /只选一/);
+  }
+  const all = [...stage.cast,'cards'];
+  const read = scenes => readScore({scenes},all,all,undefined,all,true);
+  assert.deepEqual(read([sample[1]]), [sample[1]]);
+  assert.deepEqual(read(sample),sample);
+  assert.equal(read([]),null);
+  assert.equal(read([sample[0], sample[0]]),null);
+  assert.equal(read([...sample,{...sample[1],lead:'cards',partner:null}]),null);
+  assert.equal(read([{...sample[0],partner:'cards'}]),null);
+  assert.equal(read([{...sample[0],lead:'unknown'}]),null);
+  assert.equal(readScore({scenes:[sample[1]]}, stage.cast, all),null);
+});
+
+test('L17: relaxed suggestions never leak into a full-cast client cache', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'xm-pace-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const service = createDirector({file:join(dir,'state'),key:'test',generate:async s =>
+    s.recess.execution.relaxed ? sample.slice(1) : sample}).listen(0,'127.0.0.1');
+  await once(service,'listening');
+  t.after(()=>{service.closeAllConnections();service.close()});
+  const send = async relaxed => (await fetch('http://127.0.0.1:'+service.address().port+'/api/home/cards/plan',{
+    method:'POST',headers:{Origin:'https://xiamimate.com','Content-Type':'application/json'},
+    body:JSON.stringify(withExecution({ ...execution, props:true, relaxed })),
+  })).json();
+  assert.equal((await send(true)).scenes.length,1);
+  assert.equal((await send(false)).scenes.length,2);
+  assert.equal((await send(true)).delivery,'cached');
+});
+
 test('L16: only trusted props and bounded two-player choices reach the stage', async () => {
   const { messagesFor } = await import('./minimax.mjs');
   const prompt = delta => messagesFor(readStage(withExecution({ ...execution, ...delta })));
