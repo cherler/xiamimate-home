@@ -1,8 +1,8 @@
 import { character } from './characters.mjs?v=props-16';
-import { readStory } from './card-score.mjs?v=props-16';
+import { readStory } from './card-score.mjs?v=quiet-17';
 
-// Only the paper fields from verified MiniMax-M3.1-Flash scores. A waiting
-// opener can use a starter from here. The live score gets first say on landing.
+// Only the paper fields from verified MiniMax-M3.1-Flash scores. A matching
+// group may use one while waiting for a live plan, after its usual rest.
 const saved = [
   { id: '1fc3f6a30065', axis: 'row', seats: ['runner', 'cards', 'chess'], scenes: [
     { lead: 'cards', story: { to: 'chess', reply: 'relent', end: 'return' } },

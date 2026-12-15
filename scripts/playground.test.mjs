@@ -17,7 +17,10 @@ test('a wish can span rows, but not hidden targets or incompatible seats', () =>
   assert.deepEqual([first.lead, first.target, first.kind, first.mood, first.source], [games, lab, 'hide', 'shy', 'minimax']);
   assert.equal(group.choose([guard, games], view, 0).source, 'local');
   group.remember(first, true, 4000);
-  assert.equal(group.choose([guard, games, lab], view, 10100).kind, 'swap');
+  // A new, feasible invitation outranks a scheduled second-turn swap.
+  group.suggest([{ lead:'guard', play:{ kind:'visit', to:'cslab', mood:'curious' } }], 10000);
+  const next = group.choose([guard, games, lab], view, 10100);
+  assert.deepEqual([next.kind, next.lead, next.source], ['visit', guard, 'minimax']);
   assert.equal(group.choose([guard, lab], view, 10200).kind, 'visit');
   assert.equal(group.choose([lab], view, 10400), null);
 });

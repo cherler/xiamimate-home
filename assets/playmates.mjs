@@ -1,8 +1,8 @@
 import { character } from './characters.mjs?v=props-16';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=props-16';
-import { createRelationships } from './relationships.mjs?v=props-16';
+import { createStories } from './stories.mjs?v=quiet-17';
+import { createRelationships } from './relationships.mjs?v=quiet-17';
 import { createCrossroads } from './crossroads.mjs?v=props-16';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
@@ -98,10 +98,9 @@ export function createPlaymates(random = Math.random) {
         score += opinion(target.id, lead.id, now);
         if (lead.id === 'coffee') score += (4 - energy(target.id, now)) * 2;
         if (lead.id === 'filters' && lead.filter === 'all') score -= 2;
-        if (!rounds && (lead.id === 'logo' || lead.id === 'coffee')) score += 1.8;
         if (view.mobile) score -= distance / 125;
         const absence = rounds - (visits.get(lead.id) ?? 0);
-        score += Math.min(10, absence * 1.7);
+        score += Math.min(1.5, absence * .35);
         if (rounds && absence === 0) score -= 10;
         if (recent.some(e => e.kind === 'greet' && e.to === target.id)) score -= 2;
         if (score <= high) continue;
@@ -147,7 +146,6 @@ export function createPlaymates(random = Math.random) {
 
   function choose(actors, view, now, places = []) {
     const last = recent.at(-1);
-    const first = !completed && recent.every(e => e.kind === 'greet');
     let best = null, high = -Infinity;
     for (const lead of actors) {
       if (!rested(lead, view, now)) continue;
@@ -173,10 +171,9 @@ export function createPlaymates(random = Math.random) {
           // invitation take precedence over another tiny step in place.
           if (reply) score += view.mobile ? 3 : 12;
           score += opinion(lead.id, target.id, now) + opinion(target.id, lead.id, now);
-          // A shared score may keep proposing the same games. Give the ones
-          // missing from that score a turn during a longer visit.
+          // Novelty is a nudge, never an appointment for a particular trip.
           const missed = completed - (lastGame.get(kind) ?? 0);
-          score += Math.min(10, Math.max(0, missed - 2) * 4);
+          score += Math.min(2, Math.max(0, missed - 2) * .5);
           if (target.id === friend || target.id === place) score += 1.7;
           if (returning && kind !== last.kind) score += 3;
           if (impulse === 'shy') score += kind === 'hide' ? 4 : -4;
@@ -189,11 +186,6 @@ export function createPlaymates(random = Math.random) {
             if (event.lead === lead.id) score -= 3;
             if (event.to === target.id) score -= 1.5;
           }
-          // Make the first outing unmistakable. Give the first pair who want
-          // to trade seats a chance before returning to slower solo scenes.
-          if (first && kind === favorite && nature === 'bold') score += 1;
-          if (first && !view.mobile && kind === 'visit' && Math.abs(target.rect.top - lead.rect.top) > 170) score += 3;
-          if (completed === 1 && !lastGame.has('swap') && kind === 'swap') score += 10;
           if (score <= high) continue;
           high = score;
           const attitude = impulse || (reply ? answer.mood : invited ? wish.mood : nature);

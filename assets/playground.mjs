@@ -3,9 +3,9 @@ import { footfall, diversion } from './detour.mjs?v=turn-2';
 import { gaze } from './perception.mjs?v=world-1';
 import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
-import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=props-16';
+import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=quiet-17';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { keepPlane } from './flight.mjs?v=props-16';
+import { keepPlane } from './flight.mjs?v=quiet-17';
 import { playProp } from './props.mjs?v=props-16';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 

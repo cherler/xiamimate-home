@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bodyFrames, fanFrames, interpret, openingScore, showLook } from '../assets/card-acting.mjs';
+
+test('L17: an idle solo can glance toward a neighbor on either side', () => {
+  const solo = direction => openingScore(['cards'],false,null,direction).tracks[0];
+  assert.notDeepEqual(solo(-1).looks,solo(1).looks);
+});
 import { cardIds } from '../director/roster.mjs';
 import { character } from '../assets/characters.mjs';
 

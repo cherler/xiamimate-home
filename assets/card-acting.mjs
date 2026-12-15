@@ -27,17 +27,17 @@ export function bodyFrames(poses, { width, height }, gap, vertical) {
   });
 }
 
-export function openingScore(ids, vertical, cue) {
+export function openingScore(ids, vertical, cue, direction) {
   // The old three-part kitchen gag only fits its own cast. For any other
   // lineup, play a short impulse with each visible neighbor's own timing.
-  if (ids.some(id => !['guard', 'games', 'chaoshengli'].includes(id))) {
+  if ((ids.length === 1 && !cue) || ids.some(id => !['guard', 'games', 'chaoshengli'].includes(id))) {
     const live = ids.includes(cue?.lead) ? cue : null;
     const lead = live?.lead ?? ids[0];
     const at = ids.indexOf(lead);
     const signal = live ?? { lead, partner: ids[1], beats: [
-      [24, 3, -1, 2, 0, 0, 0], [46, 1, 1, -1, 2, -1, 2], [79, 0, 0, 0, -1, 0, -1],
+      [24, 2, -1, 1, 0, 0, 0], [46, 1, 1, -1, 2, -1, 2], [79, 0, 0, 0, -1, 0, -1],
     ] };
-    const toward = ids.indexOf(signal.partner) > at ? 1 : -1;
+    const toward = direction ?? (ids.indexOf(signal.partner) > at ? 1 : -1);
     return {
       tracks: ids.map((id,i) => interpret(signal, id, vertical, i === at ? toward : Math.sign(i - at))),
       duration: Math.min(2900, signal.ms || 2220),
