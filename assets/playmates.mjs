@@ -1,8 +1,8 @@
 import { character } from './characters.mjs?v=props-16';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=quiet-17';
-import { createRelationships } from './relationships.mjs?v=quiet-17';
+import { createStories } from './stories.mjs?v=motives-18';
+import { createRelationships } from './relationships.mjs?v=motives-18';
 import { createCrossroads } from './crossroads.mjs?v=props-16';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
@@ -79,7 +79,7 @@ export function createPlaymates(random = Math.random) {
     if (recent.length > 3) recent.shift();
   }
 
-  function invite(actors, view, now, places) {
+  function invite(actors, view, now, places, stirred) {
     const last = recent.at(-1);
     let best = null, high = -Infinity;
     for (const lead of places) {
@@ -94,6 +94,7 @@ export function createPlaymates(random = Math.random) {
         const invited = proposal?.from === lead.id;
         const reply = last?.kind === 'explore' && last.to === lead.id && last.lead === target.id && last.result === 'done';
         let score = random() * 4 + (invited ? 5 : 0) + (reply ? 9 : 0);
+        if (target === stirred && (lead.id === 'logo' || lead.id === 'footer')) score += 3.2;
         if (role.friends.includes(target.id)) score += 1.6;
         score += opinion(target.id, lead.id, now);
         if (lead.id === 'coffee') score += (4 - energy(target.id, now)) * 2;

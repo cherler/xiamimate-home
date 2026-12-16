@@ -1,13 +1,15 @@
-import { paperOwner, readScore } from './card-score.mjs?v=quiet-17';
+import { paperOwner, readScore } from './card-score.mjs?v=motives-18';
 import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { createRhythm } from './rhythm.mjs?v=quiet-17';
-import { openingReplay } from './stories.mjs?v=quiet-17';
-import { createPlaymates } from './playmates.mjs?v=quiet-17';
+import { createRhythm } from './rhythm.mjs?v=motives-18';
+import { openingReplay } from './stories.mjs?v=motives-18';
+import { createPlaymates } from './playmates.mjs?v=motives-18';
 import { character } from './characters.mjs?v=props-16';
-import { invitePlane, toss } from './flight.mjs?v=quiet-17';
+import { createMotives } from './motives.mjs?v=motives-18';
+import { beginHint } from './anticipation.mjs?v=motives-18';
+import { invitePlane, toss } from './flight.mjs?v=motives-18';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=quiet-17';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=motives-18';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -38,11 +40,13 @@ function startDirector() {
   }
   let firstLook = true, current = null;
   const playmates = createPlaymates();
+  const motives = createMotives(playmates);
+  let hint = null;
   let yard, trip, lastMove = -Infinity, pointer = null, flinchAfter = Infinity;
   let nextPaper = 0, lastPaper = null, invitation = null, caughtPlane = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=quiet-17').then(module => {
+  import('./playground.mjs?v=motives-18').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
@@ -72,11 +76,19 @@ function startDirector() {
 
   function settle(ids, options) {
     const now = performance.now();
+    if (cardIds.includes(ids[0])) motives.remember(ids[0], now);
     rhythm.rest(now, ids, options);
     if (available()) wake(rhythm.next - now);
   }
 
+  function dropHint() {
+    hint?.stop();
+    hint = null;
+    for (const key of ['motive','cue','starter','answer']) delete gallery.dataset[key];
+  }
+
   function clearStage() {
+    dropHint();
     const canceled = interrupt;
     interrupt = null;
     canceled?.();
@@ -106,6 +118,52 @@ function startDirector() {
       speech.remove();
       speech = null;
     }
+  }
+
+  // Nothing has been spent or promised yet. Only decide after the physical
+  // cue, when we know both players are still there and nobody is browsing.
+  function consider(lead, peer, options, proceed) {
+    const { entry, plan, partial } = options;
+    const idea = motives.plan(lead, peer, performance.now(), options);
+    const part = hint = beginHint(idea, lookFor);
+    const {source, listener, landmark} = idea;
+    Object.assign(gallery.dataset, {motive:idea.motive, cue:idea.cue, starter:source.id});
+    if (entry) interrupt = () => report(sceneResult(entry, 'interrupted'));
+    if (plan?.source === 'minimax') interrupt = () => report(tripResult(plan, 'interrupted'));
+    current = part.clock;
+    current.onfinish = () => {
+      if (current !== part.clock || hint !== part) return;
+      const visible = actorsOnScreen(partial);
+      const present = actor => actor.node
+        ? yard?.visiblePlaces(viewport(), true).some(p => p.node === actor.node)
+        : visible.some(a => a.card === actor.card);
+      if (!available() || !present(lead) || (peer && !present(peer))) return activity();
+      const at = performance.now();
+      const answer = gallery.dataset.answer = motives.answer(idea, at);
+      interrupt = current = null;
+      if (proceed && (answer === 'alone' || answer === 'join')) {
+        // Release the actual header icon before its travelling body is measured.
+        if (landmark) part.stop();
+        else part.finish('continue');
+        return proceed(at);
+      }
+      if (answer === 'ignore' || answer === 'hesitate') {
+        motives.dismiss(idea, at);
+        if (entry) report(sceneResult(entry, 'skipped', 'unanswered'));
+        if (plan) {
+          playmates.deferred(plan, at);
+          if (plan.source === 'minimax') report(tripResult(plan, 'deferred'));
+        }
+      }
+      const finish = current = part.finish(answer);
+      finish.onfinish = () => {
+        if (current !== finish) return;
+        clearStage();
+        const joined = answer === 'join';
+        if (joined) playmates.meet(source, listener, actorsOnScreen(), performance.now(), {kind:'wave', reply:true});
+        settle(joined || answer === 'hesitate' ? [source.id, listener.id] : [source.id]);
+      };
+    };
   }
 
   // A late plan can fill the queue but cannot interrupt the current scene.
@@ -159,6 +217,9 @@ function startDirector() {
       clearStage();
       if (entry) {
         receipt(adjustment ? 'adapted' : 'done', adjustment);
+        const now = performance.now();
+        playmates.suggest([scene], now);
+        if (scene.story) invitation = { scenes:[scene], expires:now + 55000, used:lastPaper?.replayId === entry.id };
         recent.push({ plan: entry.id, lead: scene.lead, partner: scene.partner });
         if (recent.length > 27) recent.shift();
         if (adjustment !== 'distance' && tracks.length === 2 &&
@@ -286,7 +347,7 @@ function startDirector() {
     const free = actors.filter(a => !a.card.classList.contains('placed'));
     if (!free.length) return false;
     const places = guests => yard.visiblePlaces(view, guests).filter(p => !p.node.classList.contains('placed'));
-    const guest = () => playmates.invite(free, view, now, places(true));
+    const guest = () => playmates.invite(free, view, now, places(true), motives.recent(free, now));
     const outing = () => playmates.choose(free, view, now, places(false));
     const plan = Math.random() < .4 ? guest() || outing() : outing() || guest();
     if (!plan) return false;
@@ -295,7 +356,7 @@ function startDirector() {
       plan.paper = caughtPlane.pose;
     }
     caughtPlane = null;
-    takeTrip(plan, view);
+    consider(plan.lead, plan.target, {kind:plan.kind, plan}, () => takeTrip(plan, view));
     return true;
   }
 
@@ -324,6 +385,7 @@ function startDirector() {
       return offer;
     };
     trip = yard.performTrip(plan, view, lookFor, (played, reached, outcome) => {
+      dropHint();
       interrupt = null;
       if (requested) report(tripResult(plan, !played ? 'caught' : reached ? 'done' : 'deferred', outcome));
       trip = null;
@@ -358,7 +420,7 @@ function startDirector() {
       const view = viewport(), actors = actorsOnScreen(), at = performance.now();
       recess.execution = {
         mode: view.mobile ? 'compact' : 'wide',
-        props: true, relaxed: true,
+        props: true, relaxed: true, motives: true,
         options: playmates.options(stage.cast, actors, view, at, yard?.visiblePlaces(view) ?? []),
         paper: playmates.stories.seats(stage.cast, stage.axis, actors, view, at),
         visitors: [...new Set(yard?.visiblePlaces(view, true).map(p => p.id))],
@@ -379,8 +441,6 @@ function startDirector() {
       outcomes.confirm(recess.execution.outcomes);
       const now = performance.now();
       const scene = rhythm.proposal(scenes, now);
-      playmates.suggest([scene], now);
-      if (scene.story) invitation = { scenes:[scene], expires:now + 55000, used:lastPaper?.replayId === data.id };
       queue.add([{ scene, ...stage, id:data.id, model:data.model, delivery:data.delivery }], now);
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);
@@ -437,13 +497,17 @@ function startDirector() {
   function small(group, view, now, canStep) {
     const {lead, peer, stage} = group;
     const chance = Math.random();
-    if (yard && canStep && chance < .53) {
-      const target = peer || lead;
+    const neighbor = canStep && peer && !playmates.avoiding(lead.id, peer.id, now) ? peer : null;
+    if (!canStep || chance < .44 || (lead.id === 'cards' && neighbor?.id === 'chess' && chance < .76)) {
+      return consider(lead, neighbor, {partial:!canStep});
+    }
+    if (yard && chance < .80) {
       const ms = Math.round(1680 + Math.random()*620);
-      const prop = chance < .32 && chooseOpening(lead, target, view, null, (a,b) => playmates.avoiding(a,b,now));
-      takeTrip({kind:'tiptoe', lead, target, ms, mood:character(lead.id).nature, source:'local',
-        prop:propMemory.start(prop,now,ms) ? prop : null}, view);
-      return;
+      const prop = chance < .69 && chooseOpening(lead, neighbor, view, null, (a,b) => playmates.avoiding(a,b,now));
+      const target = prop?.kind === 'show' ? null : neighbor;
+      return consider(lead, target, {kind:'tiptoe', prop:prop?.kind}, at =>
+        takeTrip({kind:'tiptoe', lead, target:target || lead, ms, mood:character(lead.id).nature, source:'local',
+          prop:propMemory.start(prop,at,ms) ? prop : null}, view));
     }
     // One card can look up even when nobody is beside it, or when only
     // the top of a cover fits on a short screen. Leave both hit areas put.
@@ -451,7 +515,7 @@ function startDirector() {
     const edge = vertical ? 'top' : 'left';
     const direction = peer ? Math.sign(peer.rect[edge] - lead.rect[edge]) : Math.random() < .5 ? -1 : 1;
     const {tracks, duration} = openingScore([lead.id], vertical, null, direction);
-    play([{ ...tracks[0], actor:lead }], duration, null, view.gap, vertical);
+    consider(lead, null, {}, () => play([{ ...tracks[0], actor:lead }], duration, null, view.gap, vertical));
   }
 
   function tick() {
@@ -493,7 +557,10 @@ function startDirector() {
     if (travel && roam(actors, view, now)) return;
     if (queue.items.length) {
       const next = queue.take(actors, view.gap, now, playmates.avoiding);
-      if (next.entry) return perform(next);
+      if (next.entry) {
+        const {entry, lead, partner} = next, {scene} = entry;
+        return consider(lead, partner, {entry, scene, prop:scene.prop, distant:next.adjustment === 'distance'}, () => perform(next));
+      }
     }
     if (Math.random() < (invitation && !invitation.used && invitation.expires > now ? .55 : .19)
         && paperPlay(group, actors, view, now)) return;
@@ -518,6 +585,7 @@ function startDirector() {
   }
 
   function lineUp() {
+    motives.clear();
     grip?.release();
     grip = null;
     yard?.restoreAll();
@@ -578,7 +646,7 @@ function startDirector() {
     card.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch' || !hover.matches) return;
       const face = card.querySelector('.card-face');
-      if (reaction?.involves(card) || animations.some(a => a.effect.target === face)) activity();
+      if ((current && hint?.involves(card)) || reaction?.involves(card) || animations.some(a => a.effect.target === face)) activity();
       if (available()) {
         if (firstLook) lastMove = performance.now();
         lookFor(face);
@@ -607,6 +675,7 @@ function startDirector() {
     if (pointer && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
     pointer = { x: e.clientX, y: e.clientY };
     lastMove = performance.now();
+    if (hint && current === hint.clock) activity();
     trip?.approach(e);
     if (!trip && !current && yard && available() && lastMove > flinchAfter) {
       flinchAfter = lastMove + (yard.flinch(e, viewport()) ? 2200 : 80);

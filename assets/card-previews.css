@@ -18,6 +18,43 @@
 .feature-label.is-speaking > :not(.scene-line) { opacity: 0; transition: none; }
 .scene-line { color: var(--button-fill, #fff); }
 
+/* Keep the illustration's little clues clear of titles and live links. */
+.habit-item, .habit-vapor, .habit-antenna {
+  pointer-events: none;
+  user-select: none;
+  display: block;
+  position: fixed;
+  z-index: 17;
+}
+.habit-item {
+  position: absolute;
+  width: clamp(45px, 16%, 68px);
+  aspect-ratio: 1;
+  top: 31%;
+  right: 6%;
+  z-index: 3;
+  filter: drop-shadow(0 3px 3px #10212478);
+}
+.habit-item svg, .habit-vapor svg { display: block; width: 100%; height: 100%; }
+.habit-item[data-habit="scan"] svg { transform-origin: 30% 72%; }
+.habit-item[data-habit="slip"] { clip-path: inset(-25% -30% 29% -30% round 3px); }
+.habit-item[data-habit="slip"]::after {
+  content: "";
+  position: absolute;
+  inset: 66% 8% auto;
+  height: 5%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ffdb86, transparent);
+}
+.habit-vapor { width: 24px; height: 24px; filter: drop-shadow(0 1px 1px #174d4288); }
+.habit-antenna {
+  clip-path: polygon(67% 0,100% 0,100% 43%,72% 43%,72% 28%,67% 21%);
+  transform-origin: 69% 27%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .habit-item, .habit-vapor, .habit-antenna { display: none; }
+}
+
 .feature-glyph {
   position: relative;
   flex: 0 0 36px;
