@@ -44,6 +44,8 @@
 
 新页面在请求中附带 `recess.execution.relaxed: true`，新缓存加 `relaxed/` 前缀。每次只选一个提议，模型给的 `rest` 按完整秒数计算。模型返回、切回页面和下一次活动到期都不能抢占休息。未带该字段的旧客户端依然按每位主角各一幕校验。上线先更新中转，再发布页面。
 
+L18 同时启用 `recess.execution.motives`，对应缓存以 `motives/relaxed/` 开头。模型可指定 `practice`、`entice`、`notice`、`care`、`race`。缺省或无效值交给浏览器按已校验的动作和现场判断。双人提议无人接茬时回传 `skipped` 和 `unanswered`，出发前被访客打断则回传 `interrupted`。两种情况都不记录道具交接。更新中转后先确认旧客户端可用，再检查新页面能收到动机，且断网时仍可独立启动。
+
 查看 `.application-gallery` 的 `data-story-source`。`minimax` 是本次服务应答，`replay` 是随站保存的历史提议，`local` 是本地活动。等候服务应答时，若刚好轮到纸飞机，可在 `assets/stories.mjs` 中挑选相同队形和座次的历史提议。`data-replay` 可查原计划编号。更新回放时仅摘取已校验应答中的计划编号、队形、邻座、发起人和提议。
 
 监听同一元素上的 `card-outcome` 事件可检查结局。纸飞机记录的 `kind` 为 `paper`，`done` 表示与提议相符，`adapted` 表示临时收下，`owner` 是最后的持有者。`interrupted` 没有持有者。未选中的提议不计为演出。首次待送的接力结果可在四条反馈中保留一席。
