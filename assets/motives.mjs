@@ -1,4 +1,5 @@
 import { character } from './characters.mjs?v=props-16';
+import { gestureFor } from './card-acting.mjs?v=motives-18';
 
 // Pick a cause first. Only when it becomes visible do we ask the other
 // player to respond. All references are to real seats in the current tab.
@@ -15,7 +16,7 @@ function habit(actor) {
 }
 
 export function createMotives(mates, random = Math.random) {
-  let last;
+  let last, heard;
   const missed = new Map();
   const recent = (actors, now) => last && now-last.at < 24000
     ? actors.find(a=>a.id===last.id) || null : null;
@@ -24,14 +25,17 @@ export function createMotives(mates, random = Math.random) {
     if (peer === lead) peer = null;
     const landmark = lead.node ? lead : peer?.node ? peer : null;
     const role = character(lead.id);
+    const gesture = scene && gestureFor(scene);
+    const fresh = heard && now-heard.at<24000 ? heard : null;
     let motive = scene?.motive;
     if (kind === 'greet') motive = lead.id === 'coffee' ? 'care' : 'notice';
     else if (kind === 'explore' || prop === 'borrow') motive = 'notice';
     else if (prop === 'tease') motive = 'entice';
     else if (!motive) {
-      if (kind === 'chase' || scene?.gesture === 'dash') motive = 'race';
+      if (kind === 'chase' || gesture === 'dash') motive = 'race';
       else if (peer && role.trait==='guardian' && mates.mind(peer.id,now).energy < 3) motive = 'care';
-      else if (peer && !prop && (recent([peer],now) || scene?.gesture === 'listen')) motive = 'notice';
+      else if (peer && !prop && (gesture === 'listen' ||
+        (recent([peer],now) && fresh?.id !== peer.id))) motive = 'notice';
       else if (peer && !prop && (role.trait==='messenger' || role.nature==='playful')) motive = 'entice';
       else if (!prop && ['skater','rascal'].includes(role.trait) && random()<.46) motive = 'race';
       else motive = 'practice';
@@ -43,13 +47,16 @@ export function createMotives(mates, random = Math.random) {
     // A faint rustle can recall the last movement without replaying the
     // same flourish. Don't hide the object if it is about to change hands.
     if (!prop && !source.node && !['sigh','windup'].includes(cue) &&
-        recent([source],now) && random()<.6) cue='rustle';
+        fresh?.id===source.id && fresh.cue===cue) cue='rustle';
     const slow = ['ponder','steam','slip','sigh'].includes(cue);
     const ms = Math.round((landmark ? 1020 : slow ? 760 : cue==='windup' ? 460 : 560) + 300*random());
     return {lead, peer, source, listener, landmark, motive, cue, ms, kind, distant};
   }
 
-  function answer({lead, peer, source, listener, landmark, kind, distant}, now) {
+  function answer({lead, peer, source, listener, landmark, kind, distant, cue}, now) {
+    // This is the first point at which the clue has actually played. A
+    // second proposal must not turn that same sound into a new incident.
+    heard = {id:source.id,cue,at:now};
     if (!listener) return 'alone';
     // A landmark can check on someone without requiring them to answer.
     if (landmark) return 'join';
@@ -76,6 +83,6 @@ export function createMotives(mates, random = Math.random) {
       for (const [pair,until] of missed) if (until<=now) missed.delete(pair);
       if (listener) missed.set(source.id+'/'+listener.id, now+18000);
     },
-    clear() { last=null; missed.clear(); },
+    clear() { last=heard=null; missed.clear(); },
   };
 }

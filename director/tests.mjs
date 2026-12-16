@@ -387,6 +387,8 @@ test('L18: only bounded motives and an actual unanswered duet can reach the dire
     assert.equal(choose(motive).motive,motive);
     assert.match(messagesFor(input)[0].content,new RegExp(motive));
   }
+  const example = messagesFor(input)[0].content.split('\n').find(s => s.startsWith('格式 '));
+  assert.equal(JSON.parse(example.slice(3,-1)).scenes[0].motive,'practice');
   assert.equal(choose('care',null).motive,undefined);
   assert.equal(choose('<img>').motive,undefined);
   assert.equal(choose({code:'hello'}).motive,undefined);

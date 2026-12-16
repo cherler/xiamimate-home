@@ -142,3 +142,20 @@ test('a distant partner is less likely to notice activity than an adjacent frien
   assert.equal(w.answer(a,1400),'join');
   assert.notEqual(w.answer(far,1400),'join');
 });
+
+test('mobile: a noise can prompt a glance, but cannot keep calling attention back to itself',()=>{
+  const w=world(.31);
+  w.remember('cards',1000);
+  const runner=card('runner');
+  assert.equal(w.plan(runner,owl,1700,{scene:{intent:'抢先起跑'}}).motive,'race');
+  const glance=w.plan(chess,owl,1800);
+  assert.equal(glance.source,owl);
+  w.answer(glance,2500);
+  w.remember('cards',3000);
+  assert.equal(w.plan(chess,owl,6200).source,chess);
+  const echo=w.plan(chess,owl,6300,{scene:{motive:'notice'}});
+  assert.equal(echo.source,owl);
+  assert.notEqual(echo.cue,glance.cue);
+  w.clear();
+  assert.equal(w.plan(chess,owl,6500).source,chess);
+});

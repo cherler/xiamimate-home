@@ -100,9 +100,9 @@ export function openingScore(ids, vertical, cue, direction) {
 
 // Older saved scores only describe the gesture in Chinese. Keep the original
 // beats for unrecognized language. New scores can choose the gesture directly.
-function gestureFor({ gesture, intent }) {
+export function gestureFor({ gesture, intent }) {
   if (gesture) return gesture;
-  if (/超车|抢跑|冲刺|蓄力/.test(intent)) return 'dash';
+  if (/超车|抢跑|冲刺|蓄力|起跑|起步|发车/.test(intent)) return 'dash';
   if (/挡|守护|保护|警戒/.test(intent)) return 'shield';
   if (/偷学|模仿|学舌/.test(intent)) return 'echo';
   if (/探头|偷看|试探|躲/.test(intent)) return 'peek';

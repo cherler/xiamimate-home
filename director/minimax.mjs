@@ -4,11 +4,12 @@ import { landmarks, readScore } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
 
-const direction = (props, relaxed) => [
+const direction = (props, relaxed, motives) => [
   '你为作品集上的卡片即兴编排默剧。卡片像一起站队的孩子，有自己的习惯，会回应具体邻居。只输出一个 JSON 对象。',
   relaxed ? 'cast 是此刻可以互相看见的一小群邻居。只选一位有动机的主角，其他人可以安静。可附一条不同主角的备选，现场最多演其中一条。优先用很小的动作，允许独处。参考最近的互动，避免总找同一个伙伴。' :
   'cast 按物理相邻顺序排列。每张卡恰好主动一次，演出顺序由你决定。每幕可独演，或邀请紧邻的一张回应。最近演过的组合和意图尽量换掉。',
   '格式 {"scenes":[{"lead":"卡片ID","partner":null,' + (props ? '"prop":"show",' : '') +
+    (motives ? '"motive":"practice",' : '') +
     '"intent":"端详","line":"短句","ms":2300,"rest":9,"beats":[[20,-1,0,-1,0,0,0],[65,2,-1,2,0,0,0]]}]}。',
   'intent 用一到八个汉字写角色眼下的意图，比如偷听回音、抢先起跑。line 是主角贴合本行的两到八个中文字，可留空。不要写广告或解释。lead 和 partner 必须抄给定的英文 ID；独演的 partner 写 JSON null。',
   '每幕用 2 到 5 个关键拍。每拍七个数：时间百分比、主角靠近、主角升降、主角倾斜、邻居位移、邻居升降、邻居倾斜。时间在 1 到 99 之间递增。其余数在 -3 到 3。开头站直和结尾归位由舞台完成。',
@@ -85,7 +86,7 @@ export function messagesFor(stage, repair = '') {
     .map(id => [id, character(id).prop]));
   const owner = items && Object.keys(items)[0];
   const messages = [
-    { role: 'system', content: [direction(!!owner && !relaxed, relaxed), !execution && stage.recess && recess,
+    { role: 'system', content: [direction(!!owner && !relaxed, relaxed, execution?.motives), !execution && stage.recess && recess,
       stage.recess?.guests && guests(relaxed), execution && responsive(relaxed),
       paper && paperDirection(relaxed), owner && propDirection(relaxed), execution?.motives && motivation].filter(Boolean).join('\n') },
     { role: 'user', content: JSON.stringify({
