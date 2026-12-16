@@ -1,5 +1,5 @@
 import { character } from './characters.mjs?v=props-16';
-import { readStory } from './card-score.mjs?v=motives-18';
+import { readStory } from './card-score.mjs?v=wishes-19';
 
 // Only the paper fields from verified MiniMax-M3.1-Flash scores. A matching
 // group may use one while waiting for a live plan, after its usual rest.

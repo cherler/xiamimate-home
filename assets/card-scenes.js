@@ -1,15 +1,15 @@
-import { paperOwner, readScore } from './card-score.mjs?v=motives-18';
-import { createOutcomes, createQueue, neighborGap, sceneResult, tripResult } from './staging.mjs?v=paper-1';
-import { createRhythm } from './rhythm.mjs?v=motives-18';
-import { openingReplay } from './stories.mjs?v=motives-18';
-import { createPlaymates } from './playmates.mjs?v=motives-18';
+import { paperOwner, readWishes } from './card-score.mjs?v=wishes-19';
+import { createOutcomes, neighborGap, tripResult } from './staging.mjs?v=paper-1';
+import { createRhythm } from './rhythm.mjs?v=wishes-19';
+import { createWishes, impulse } from './wishes.mjs?v=wishes-19';
+import { createPlaymates } from './playmates.mjs?v=wishes-19';
 import { character } from './characters.mjs?v=props-16';
-import { createMotives } from './motives.mjs?v=motives-18';
-import { beginHint } from './anticipation.mjs?v=motives-18';
-import { invitePlane, toss } from './flight.mjs?v=motives-18';
+import { createMotives } from './motives.mjs?v=wishes-19';
+import { beginHint } from './anticipation.mjs?v=wishes-19';
+import { invitePlane, toss } from './flight.mjs?v=wishes-19';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=motives-18';
+import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -28,12 +28,12 @@ function startDirector() {
   const recent = [], cooldowns = new Map();
   let enabled = true, inView = false, focused = document.hasFocus(), held = false;
   let nextRequest = 0, timer = 0;
-  let request = null, animations = [], speech = null;
+  let request = null, animations = [];
   const props = [];
   const propMemory = createPropMemory();
   let preview = null;
   let interrupt = null;
-  const outcomes = createOutcomes(), queue = createQueue(report);
+  const outcomes = createOutcomes();
   function report(result) {
     outcomes.add(result);
     gallery.dispatchEvent(new CustomEvent('card-outcome', { detail: { ...result } }));
@@ -41,20 +41,21 @@ function startDirector() {
   let firstLook = true, current = null;
   const playmates = createPlaymates();
   const motives = createMotives(playmates);
+  const wishes = createWishes(playmates, report);
   let hint = null;
   let yard, trip, lastMove = -Infinity, pointer = null, flinchAfter = Infinity;
-  let nextPaper = 0, lastPaper = null, invitation = null, caughtPlane = null;
+  let nextPaper = 0, caughtPlane = null;
   let grip = null, suppressClick = false, reaction = null;
   // Load playtime independently of first paint and of the half-second opening.
-  import('./playground.mjs?v=motives-18').then(module => {
+  import('./playground.mjs?v=wishes-19').then(module => {
     yard = module;
     if (available() && !current) wake(0);
   }).catch(() => {});
 
   function status(state, model = '') {
     control.dataset.director = state;
-    const labels = { waiting: '等待 MiniMax 编排', composing: 'MiniMax 正在编排', generated: 'MiniMax 新编排',
-      shared: 'MiniMax 本轮编排', cached: 'MiniMax 缓存编排', reused: 'MiniMax 已有编排', unavailable: '编排暂不可用，稍后重试' };
+    const labels = { waiting: '等待 MiniMax 提议', composing: 'MiniMax 正在考虑角色愿望', generated: 'MiniMax 新愿望',
+      shared: 'MiniMax 本轮愿望', cached: 'MiniMax 缓存愿望', reused: 'MiniMax 已有愿望', unavailable: '愿望服务暂不可用，稍后重试' };
     control.title = enabled ? '暂停并归位 · Esc 归位 · ' + labels[state] + (model ? ' · ' + model : '') : '开启卡片小动作';
   }
 
@@ -84,10 +85,11 @@ function startDirector() {
   function dropHint() {
     hint?.stop();
     hint = null;
-    for (const key of ['motive','cue','starter','answer']) delete gallery.dataset[key];
+    for (const key of ['motive','cue','starter','answer','want']) delete gallery.dataset[key];
   }
 
   function clearStage() {
+    wishes.finish('interrupted',performance.now());
     dropHint();
     const canceled = interrupt;
     interrupt = null;
@@ -113,22 +115,17 @@ function startDirector() {
     for (const animation of animations) animation.cancel();
     animations = [];
     for (const node of props.splice(0)) node.remove();
-    if (speech) {
-      speech.parentElement?.classList.remove('is-speaking');
-      speech.remove();
-      speech = null;
-    }
   }
 
   // Nothing has been spent or promised yet. Only decide after the physical
   // cue, when we know both players are still there and nobody is browsing.
   function consider(lead, peer, options, proceed) {
-    const { entry, plan, partial } = options;
+    const { plan, partial } = options;
     const idea = motives.plan(lead, peer, performance.now(), options);
     const part = hint = beginHint(idea, lookFor);
     const {source, listener, landmark} = idea;
     Object.assign(gallery.dataset, {motive:idea.motive, cue:idea.cue, starter:source.id});
-    if (entry) interrupt = () => report(sceneResult(entry, 'interrupted'));
+    if (wishes.current) gallery.dataset.want = wishes.current;
     if (plan?.source === 'minimax') interrupt = () => report(tripResult(plan, 'interrupted'));
     current = part.clock;
     current.onfinish = () => {
@@ -149,7 +146,6 @@ function startDirector() {
       }
       if (answer === 'ignore' || answer === 'hesitate') {
         motives.dismiss(idea, at);
-        if (entry) report(sceneResult(entry, 'skipped', 'unanswered'));
         if (plan) {
           playmates.deferred(plan, at);
           if (plan.source === 'minimax') report(tripResult(plan, 'deferred'));
@@ -158,17 +154,18 @@ function startDirector() {
       const finish = current = part.finish(answer);
       finish.onfinish = () => {
         if (current !== finish) return;
-        clearStage();
         const joined = answer === 'join';
+        wishes.finish(joined || !listener ? 'done' : 'unanswered',performance.now());
+        clearStage();
         if (joined) playmates.meet(source, listener, actorsOnScreen(), performance.now(), {kind:'wave', reply:true});
         settle(joined || answer === 'hesitate' ? [source.id, listener.id] : [source.id]);
       };
     };
   }
 
-  // A late plan can fill the queue but cannot interrupt the current scene.
+  // Both spontaneous impulses and wishes use the same acting vocabulary.
   // Record only completed performances. Losing focus cancels the clock.
-  function play(tracks, duration, entry, gap, vertical, adjustment = null) {
+  function play(tracks, duration, prop, gap, vertical) {
     const animate = (el, frames, id = '') => {
       animations.push(el.animate(frames, { duration, id }));
     };
@@ -176,7 +173,7 @@ function startDirector() {
       const { actor: { card, rect, id }, poses, accent } = track;
       const face = card.querySelector('.card-face');
       if (!(hover.matches && card.matches(':hover'))) {
-        animate(face, bodyFrames(poses, rect, gap, vertical), (entry ? 'minimax-' : 'opening-') + id);
+        animate(face, bodyFrames(poses, rect, gap, vertical), (wishes.current ? 'wish-' : 'opening-') + id);
       }
       showLook(face, track, vertical, animate);
       animate(card.querySelector('.card-type'), [
@@ -184,69 +181,46 @@ function startDirector() {
         { offset: accent, '--preview': '1' }, { offset: Math.min(1, accent + .21), '--preview': '1' }, { offset: 1, '--preview': '0' },
       ]);
     }
-    // The clock for a scene stays on the card even when a glove has already
-    // let go. Only a prop actually put on stage goes on the receipt.
     const clock = animations.at(-1);
-    const scene = entry?.scene;
-    const proposed = scene?.prop && adjustment !== 'distance' &&
-      propPlan(scene.prop, tracks[0].actor, tracks[1]?.actor, viewport());
+    const proposed = prop && propPlan(prop,tracks[0].actor,tracks[1]?.actor,viewport());
     const trick = propMemory.start(proposed,performance.now(),duration) && proposed;
-    if (trick) {
-      playProp({ ...trick, source:'minimax' }, animate, props, tracks[0].actor.card, tracks[1]?.actor.card);
-    }
-    const receipt = (result,reason) => report({ ...sceneResult(entry, result, reason), ...(trick && {prop:trick.kind}) });
-    if (scene && !scene.prop && scene.line) {
-      const label = tracks[0].actor.card.querySelector('.feature-label');
-      speech = document.createElement('span');
-      speech.className = 'scene-line';
-      speech.setAttribute('aria-hidden', 'true');
-      speech.textContent = entry.scene.line;
-      label.append(speech);
-      label.classList.add('is-speaking');
-      animate(speech, [{opacity:0},{offset:.12,opacity:1},{offset:.82,opacity:1},{opacity:0}]);
-    }
-    if (entry) {
-      control.dataset.plan = entry.id;
-      status(entry.delivery, entry.model);
-      interrupt = () => receipt('interrupted');
-    }
-    // The clock stays on the card even if a decorative layer disappears.
+    if (trick) playProp({...trick,source:'wish'}, animate, props, tracks[0].actor.card, tracks[1]?.actor.card);
     current = clock;
     clock.onfinish = () => {
       if (current !== clock) return;
-      interrupt = null;
+      const now=performance.now();
+      wishes.finish('done',now);
       clearStage();
-      if (entry) {
-        receipt(adjustment ? 'adapted' : 'done', adjustment);
-        const now = performance.now();
-        playmates.suggest([scene], now);
-        if (scene.story) invitation = { scenes:[scene], expires:now + 55000, used:lastPaper?.replayId === entry.id };
-        recent.push({ plan: entry.id, lead: scene.lead, partner: scene.partner });
-        if (recent.length > 27) recent.shift();
-        if (adjustment !== 'distance' && tracks.length === 2 &&
-          scene.beats.some(b => b[1] >= 2 && b.slice(4).some(Boolean))) {
-          playmates.meet(tracks[0].actor, tracks[1].actor, actorsOnScreen(), performance.now(), { kind:'scene' });
-        }
+      if (tracks.length === 2) {
+        playmates.meet(tracks[0].actor,tracks[1].actor,actorsOnScreen(),now,{kind:'scene'});
       }
-      settle(tracks.map(t => t.actor.id), {seconds:scene?.rest});
+      settle(tracks.map(t=>t.actor.id));
     };
   }
 
-  function perform({ entry, lead, partner, gap, axis, adjustment }) {
-    const s = entry.scene;
-    const vertical = adjustment === 'distance'
-      ? Math.abs(partner.rect.top - lead.rect.top) > Math.abs(partner.rect.left - lead.rect.left)
-      : axis === 'column';
-    const dir = partner && (vertical ? partner.rect.top < lead.rect.top : partner.rect.left < lead.rect.left) ? -1 : 1;
-    const actors = partner ? [lead, partner] : [lead];
-    const tracks = actors.map(actor => {
-      const track = interpret(s, actor.id, vertical, dir);
-      // An exchange across occupied seats is just eye contact. Leave both
-      // hit areas where they are, even if the original beats called for a leap.
-      if (adjustment === 'distance') track.poses = [[0], [1]];
-      return { actor, ...track };
+  function pursue(choice, view, now) {
+    if (choice.state !== 'try') return settle([]);
+    const {lead,peer,form,prop,motive,axis,want}=choice;
+    if (form==='outing') {
+      const options=want==='explore' ? yard.visiblePlaces(view).filter(p=>!p.node.classList.contains('placed')) : [];
+      const plan=playmates.choose(peer ? [lead,peer] : [lead], view, now, options, choice);
+      if (!plan) {
+        wishes.finish('abandoned',now);
+        return settle([]);
+      }
+      return consider(lead,plan.target,{kind:plan.kind,plan},()=>takeTrip(plan,view));
+    }
+    const options={scene:{motive},prop};
+    if (form==='glance') return consider(lead,peer,options);
+    consider(lead,peer,options,()=>{
+      const s=impulse(want,lead,peer);
+      const vertical=axis==='column';
+      const edge=vertical?'top':'left';
+      const dir=peer && peer.rect[edge]<lead.rect[edge] ? -1 : 1;
+      const gap=peer ? neighborGap(lead.rect,peer.rect,axis,view.gap) : view.gap;
+      const tracks=[lead,peer].filter(Boolean).map(actor=>({actor,...interpret(s,actor.id,vertical,dir)}));
+      play(tracks,s.ms,prop,gap,vertical);
     });
-    play(tracks, s.ms, entry, gap, vertical, adjustment);
   }
 
   function wake(delay) {
@@ -293,18 +267,6 @@ function startDirector() {
     };
   }
 
-  function takePaper(batch) {
-    const now = performance.now();
-    if (!batch || batch.used || now < nextPaper) return null;
-    const script = playmates.stories.pick(batch.scenes, actorsOnScreen(), viewport(), now, lastPaper);
-    if (script) {
-      batch.used = true;
-      lastPaper = script;
-      nextPaper = now + (batch.replay ? 14000 : 24000);
-    }
-    return script;
-  }
-
   function paperResult({ replayId, ...script }, owner) {
     const result = !owner ? 'interrupted' : owner === paperOwner(script.lead, script) ? 'done' : 'adapted';
     report({ kind: 'paper', ...script, result, ...(owner && { owner }) });
@@ -313,8 +275,7 @@ function startDirector() {
   function playPaper(part, leg, decide) {
     const { script, from, to } = leg;
     gallery.dataset.story = leg.beat || script.reply;
-    gallery.dataset.storySource = leg.memory ? 'memory' : script?.replayId ? 'replay' : script ? 'minimax' : 'local';
-    if (script?.replayId) gallery.dataset.replay = script.replayId;
+    gallery.dataset.storySource = leg.memory ? 'memory' : 'local';
     gallery.dataset.from = from.id;
     gallery.dataset.to = to.id;
     if (script) interrupt = () => paperResult(script);
@@ -386,6 +347,7 @@ function startDirector() {
       return offer;
     };
     trip = yard.performTrip(plan, view, lookFor, (played, reached, outcome) => {
+      wishes.finish(!played ? 'interrupted' : reached && outcome.target.id===plan.target.id ? 'done' : 'abandoned',performance.now());
       dropHint();
       interrupt = null;
       if (requested) report(tripResult(plan, !played ? 'caught' : reached ? 'done' : 'deferred', outcome));
@@ -410,7 +372,7 @@ function startDirector() {
   async function fetchPlan(stage, key) {
     const ticket = new AbortController();
     nextRequest = performance.now() + 20000;
-    ticket.cast = stage.cast;
+    const askedAt=performance.now();
     request = ticket;
     const timeout = setTimeout(() => ticket.abort(), 27000);
     status('composing');
@@ -418,14 +380,10 @@ function startDirector() {
       const memory = recent.filter(s => stage.cast.includes(s.lead) || stage.cast.includes(s.partner))
         .slice(-5).map(({ plan, lead }) => ({ plan, lead }));
       const recess = { ...playmates.history(stage.cast, performance.now()), guests: true };
-      const view = viewport(), actors = actorsOnScreen(), at = performance.now();
+      const view = viewport();
       recess.execution = {
-        mode: view.mobile ? 'compact' : 'wide',
-        props: true, relaxed: true, motives: true,
-        options: playmates.options(stage.cast, actors, view, at, yard?.visiblePlaces(view) ?? []),
-        paper: playmates.stories.seats(stage.cast, stage.axis, actors, view, at),
-        visitors: [...new Set(yard?.visiblePlaces(view, true).map(p => p.id))],
-        outcomes: outcomes.snapshot(),
+        mode: view.mobile ? 'compact' : 'wide', wishes:true,
+        options:stage.cast.map(()=>[]), visitors:[], outcomes:outcomes.snapshot(),
       };
       const res = await fetch(endpoint, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...stage, recent: memory, recess }), signal: ticket.signal });
@@ -436,13 +394,16 @@ function startDirector() {
       }
       const data = await res.json();
       if (request !== ticket) return;
-      const scenes = readScore(data, stage.cast, cardIds, undefined, recess.execution.paper, true);
-      if (!scenes || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
+      const proposals = readWishes(data,stage.cast);
+      if (!proposals || !/^[a-f0-9]{12}$/.test(data.id) || data.model !== 'MiniMax-M3.1-Flash'
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
       outcomes.confirm(recess.execution.outcomes);
-      const now = performance.now();
-      const scene = rhythm.proposal(scenes, now);
-      queue.add([{ scene, ...stage, id:data.id, model:data.model, delivery:data.delivery }], now);
+      control.dataset.plan = data.id;
+      for (const {lead,partner} of proposals.length ? proposals : [{lead:stage.cast[0]}]) {
+        recent.push({plan:data.id,lead,partner});
+        if (recent.length>27) recent.shift();
+      }
+      wishes.offer(proposals,askedAt);
       cooldowns.set(key, performance.now() + 25000);
       status(data.delivery, data.model);
     } catch {
@@ -464,7 +425,7 @@ function startDirector() {
   }
 
   function prepare(actors, view, now) {
-    if (request || queue.items.length || now < nextRequest || !actors.length) return;
+    if (request || wishes.pending || now < nextRequest || !actors.length) return;
     const {stage} = choose(actors, view, now);
     const key = stage.axis + '/' + stage.cast.join(',');
     if (now >= (cooldowns.get(key) || 0)) void fetchPlan(stage, key);
@@ -477,17 +438,19 @@ function startDirector() {
       return true;
     }
     if (now < nextPaper) return false;
-    let script = invitation?.expires > now && takePaper(invitation);
-    if (!script && request) {
-      const {axis, cast} = group.stage;
-      const seats = playmates.stories.seats(cast, axis, actors, view, now);
-      script = takePaper(openingReplay(axis, seats));
-    }
-    if (script) {
-      offerPaper(script);
-      return true;
-    }
     if (!group.peer) return false;
+    const {lead,peer}=group;
+    if (Math.random()<.54) {
+      const cautious=playmates.mind(peer.id,now).mood==='shy' || character(peer.id).nature==='shy';
+      const chance=Math.random();
+      const reply=chance < (cautious ? .32 : .12) ? 'decline' : chance<.47 ? 'relent' : 'accept';
+      const script={lead:lead.id,to:peer.id,reply,end:reply!=='decline' && Math.random()<.36?'return':'keep'};
+      if (playmates.stories.offer(script,actors,view,now)) {
+        nextPaper=now+24000;
+        offerPaper(script);
+        return true;
+      }
+    }
     const pass = playmates.stories.open({kind:'tiptoe', lead:group.lead, target:group.peer}, actors, view, now);
     if (!pass) return false;
     nextPaper = now + 24000;
@@ -532,9 +495,15 @@ function startDirector() {
     const ready = Math.max(rhythm.next, lastMove + 3350);
     if (now < ready) return wake(ready - now);
 
-    const view = viewport(), actors = actorsOnScreen();
+    const view = viewport(), visible = actorsOnScreen();
+    const actors = visible.filter(a=>!wishes.resting(a.id,now));
+    if (actors.length && wishes.pending) {
+      const choice = wishes.decide(actors,view,now,!!yard && rhythm.canTravel(now));
+      if (choice) return pursue(choice,view,now);
+    }
     const group = choose(actors, view, now);
     if (!group) {
+      if (visible.length) return wake(1700);
       if (firstLook) {
         const partial = choose(actorsOnScreen(true), view, now);
         if (partial) {
@@ -554,17 +523,8 @@ function startDirector() {
       return small(group, view, now, true);
     }
     prepare(actors, view, now);
-    const travel = yard && rhythm.canTravel(now) && Math.random() < (queue.items.length ? .36 : .76);
-    if (travel && roam(actors, view, now)) return;
-    if (queue.items.length) {
-      const next = queue.take(actors, view.gap, now, playmates.avoiding);
-      if (next.entry) {
-        const {entry, lead, partner} = next, {scene} = entry;
-        return consider(lead, partner, {entry, scene, prop:scene.prop, distant:next.adjustment === 'distance'}, () => perform(next));
-      }
-    }
-    if (Math.random() < (invitation && !invitation.used && invitation.expires > now ? .55 : .19)
-        && paperPlay(group, actors, view, now)) return;
+    if (yard && rhythm.canTravel(now) && Math.random()<.74 && roam(actors, view, now)) return;
+    if (Math.random()<.21 && paperPlay(group, actors, view, now)) return;
     small(group, view, now, true);
   }
 
@@ -587,6 +547,8 @@ function startDirector() {
 
   function lineUp() {
     motives.clear();
+    wishes.clear(performance.now());
+    if (request) { request.abort(); request=null; }
     grip?.release();
     grip = null;
     yard?.restoreAll();
@@ -598,19 +560,11 @@ function startDirector() {
     control.setAttribute('aria-pressed', String(enabled));
     lineUp();
     status('waiting');
-    queue.clear();
-    invitation = null;
     reset();
   });
   gallery.addEventListener('gallerychange', () => {
     lineUp();
-    // All works can reveal more cards below an unchanged first row. Keep a
-    // pending score for those seats instead of asking for it again.
-    const visible = new Set(actorsOnScreen(true).map(actor => actor.id));
-    const stillHere = entry => entry.cast.every(id => visible.has(id));
-    if (!queue.items.every(stillHere)) queue.clear();
-    invitation = null;
-    reset(request && !stillHere(request));
+    reset();
   });
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; reset(!inView); }).observe(gallery);
   motion.addEventListener('change', () => { lineUp(); reset(); });

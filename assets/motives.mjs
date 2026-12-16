@@ -1,5 +1,5 @@
 import { character } from './characters.mjs?v=props-16';
-import { gestureFor } from './card-acting.mjs?v=motives-18';
+import { gestureFor } from './card-acting.mjs?v=wishes-19';
 
 // Pick a cause first. Only when it becomes visible do we ask the other
 // player to respond. All references are to real seats in the current tab.

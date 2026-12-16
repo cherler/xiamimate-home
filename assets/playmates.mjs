@@ -1,8 +1,8 @@
 import { character } from './characters.mjs?v=props-16';
 import { createMinds } from './minds.mjs?v=execution-1';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { createStories } from './stories.mjs?v=motives-18';
-import { createRelationships } from './relationships.mjs?v=motives-18';
+import { createStories } from './stories.mjs?v=wishes-19';
+import { createRelationships } from './relationships.mjs?v=wishes-19';
 import { createCrossroads } from './crossroads.mjs?v=props-16';
 
 const duration = { visit: 3370, swap: 4660, chase: 4080, hide: 3840, explore: 3590 };
@@ -145,10 +145,11 @@ export function createPlaymates(random = Math.random) {
     });
   }
 
-  function choose(actors, view, now, places = []) {
+  function choose(actors, view, now, places = [], desire) {
     const last = recent.at(-1);
     let best = null, high = -Infinity;
     for (const lead of actors) {
+      if (desire && lead !== desire.lead) continue;
       if (!rested(lead, view, now)) continue;
       const { nature, favorite, friend, place } = character(lead.id);
       const wish = goal(lead.id, 'play', now);
@@ -157,6 +158,12 @@ export function createPlaymates(random = Math.random) {
       const impulse = mood(lead.id, now);
       for (const kind of Object.keys(duration)) {
         for (const target of kind === 'explore' ? places : actors) {
+          if (desire) {
+            if (desire.peer && target !== desire.peer) continue;
+            if (desire.want==='explore' && kind!=='explore') continue;
+            if (desire.want!=='play' && paired(kind)) continue;
+            if (desire.want!=='mischief' && kind==='hide') continue;
+          }
           const requested = wish?.kind === kind && wish.to === target.id;
           const short = requested && !wish.adapted && shortForm(kind, lead, target, view);
           if (!short && !possible(kind, lead, target, view)) continue;
@@ -191,7 +198,7 @@ export function createPlaymates(random = Math.random) {
           high = score;
           const attitude = impulse || (reply ? answer.mood : invited ? wish.mood : nature);
           const pace = { bold: .94, playful: .98, curious: 1.03, shy: 1.08 }[attitude];
-          best = { lead, target, kind, reply, mood: attitude, source: invited ? 'minimax' : 'local',
+          best = { lead, target, kind, reply, mood: attitude, source: desire ? 'wish' : invited ? 'minimax' : 'local',
             ...(short && { short }),
             ms: short ? Math.round(1820 * pace) : view.mobile ? (kind === 'swap' ? 2650 : 1820) : Math.round(duration[kind] * pace) };
         }
