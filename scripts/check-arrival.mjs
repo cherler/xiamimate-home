@@ -15,7 +15,7 @@ async function exercise(width, scenario) {
     reducedMotion:scenario==='reduce'?'reduce':'no-preference'});
   page.setDefaultTimeout(3500);
   const errors=[];
-  let release, requests=0;
+  let release, requests=0, codes=0, worlds=0;
   const gate=new Promise(r=>{release=r});
   const local=url.origin;
   page.on('pageerror',e=>errors.push(e.message));
@@ -26,9 +26,12 @@ async function exercise(width, scenario) {
       return route.abort();
     }
     if(target.pathname.endsWith('/world.min.js')) {
+      worlds++;
       if(scenario==='fail') return route.abort();
-      await gate;
+      if(scenario!=='coffee') await gate;
     }
+    if(target.pathname.includes('/assets/support/')) codes++;
+    if(scenario==='coffee' && target.pathname==='/cards/cover.webp') await gate;
     if(scenario==='links' && target.pathname==='/runner/') return route.fulfill({body:'OK'});
     if(scenario==='fail' && target.pathname.endsWith('.webp')) return route.abort();
     return route.continue();
@@ -49,10 +52,20 @@ async function exercise(width, scenario) {
     await page.goto(url.href,{waitUntil:'commit'});
     await page.waitForSelector('.gallery-filters');
     assert.equal(await n(),9);
-    if(scenario==='reduce') {
+    if(scenario==='coffee') {
+      await page.waitForSelector(first);
+      assert.equal(codes,0,'background preload waits for the three leading covers');
+      await press('[data-support-open]');
+      await page.waitForSelector('#support.is-open');
+      await page.waitForFunction(()=>[...document.querySelectorAll('.support-code img')].every(i=>i.naturalWidth));
+      assert.equal(codes,2);
+      await press('#support-tab-alipay');
+      await page.waitForSelector('#support-panel-alipay img');
+    } else if(scenario==='reduce') {
       await page.waitForTimeout(950);
       assert.deepEqual(await cues(),[]);
       assert.equal(requests,0);
+      assert.equal(worlds,0);
       assert.equal(await page.locator('.scene-control').isVisible(),false);
       release();
       await page.emulateMedia({reducedMotion:'no-preference'});
@@ -86,6 +99,24 @@ async function exercise(width, scenario) {
       await ready();
       if(scenario==='handoff') {
         assert.equal(await page.locator(first).count(),1,'controls ready while the solo is still playing');
+        await page.waitForFunction(()=>[...document.querySelectorAll('.support-code img')].every(i=>i.naturalWidth));
+        assert.equal(codes,2,'both codes warm automatically');
+      }
+      if(scenario==='takeover') {
+        assert.equal(await page.locator(first).count(),1);
+        if(mobile) await press('.scene-control');
+        else {
+          const card=page.locator('.app-card').first();
+          const {x,y}=await card.boundingBox();
+          await page.mouse.move(x+110,y+80);
+          await page.mouse.down();
+          await page.mouse.move(x+147,y+105,{steps:3});
+          assert.equal(await page.locator('.app-card.dragging').count(),1);
+          await page.mouse.up();
+          await page.keyboard.press('Escape');
+          assert.equal(await page.locator('.app-card.placed').count(),0);
+        }
+        assert.equal(await page.locator('.habit-item').count(),0);
       }
       await page.waitForTimeout(scenario==='fast'?3400:scenario==='handoff'?2200:1300);
       assert.equal((await cues()).length,1,'only one opening');
@@ -101,6 +132,6 @@ async function exercise(width, scenario) {
   } finally { release(); await page.close(); }
 }
 try {
-  for(const mode of (process.env.MODES||'handoff,late,fast,pause,filter,esc,reduce,reduce-mid,fail,links').split(','))
+  for(const mode of (process.env.MODES||'handoff,takeover,late,fast,pause,filter,esc,reduce,reduce-mid,fail,links,coffee').split(','))
     await Promise.all([1440,390].map(w=>exercise(w,mode)));
 } finally { await browser.close(); }

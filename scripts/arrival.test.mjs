@@ -11,7 +11,8 @@ test('L22: one stylesheet, usable controls and one independent world download',(
   assert.match(home, /<script [^>]*entry\.min\.js\?v=[0-9a-f]+"[^>]*defer/);
   assert.match(home, /<link [^>]*data-world[^>]*world\.min\.js\?v=[0-9a-f]+"/);
   assert.doesNotMatch(home,/unsafe-inline|unsafe-eval/);
-  assert.equal(home.match(/rel="preload" as="image"[^>]*support\/[^>]*fetchpriority="low"/g)?.length,2);
+  assert.equal(home.match(/<img [^>]*support\/[^>]*loading="lazy" fetchpriority="low"/g)?.length,2);
+  assert.equal(home.match(/class="card-art"[^>]*><img [^>]*fetchpriority="high"/g)?.length,3);
 });
 
 test('L22: the published home files match the editable sources and cache keys',()=>{

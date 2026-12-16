@@ -226,7 +226,25 @@
   --button-fill: #ffdda3;
   --image-position: 63% 50%;
 }
-.card--chess .card-art { left: 16%; }
+/* Light on the seafront, the gold deck and the moonlit board. The cover
+   replaces this underpainting without waiting for any placeholder files. */
+.card--runner .card-art {
+  background:
+    radial-gradient(ellipse at 97% 76%, #f6c79e, transparent 34%),
+    linear-gradient(150deg, #0a447a 40%, #2396b0 74%, #163b67 75%);
+}
+.card--cards .card-art {
+  background:
+    radial-gradient(ellipse 31% 47% at 82% 56%, #f0c881, #95623780 56%, transparent 97%),
+    linear-gradient(125deg, #062d33 42%, #0c4945 73%, #092c35);
+}
+.card--chess .card-art {
+  left: 16%;
+  background:
+    radial-gradient(circle at 83% 12%, #b2dbfa 3%, #5585b8 3.6%, transparent 20%),
+    radial-gradient(ellipse at 88% 85%, #97663f, transparent 33%),
+    linear-gradient(154deg, #1d3c63 35%, #275583 52%, #10243d 52.4%);
+}
 .card--chess .card-face::before {
   background: linear-gradient(90deg, #11243f 4%, rgb(17 36 63 / .97) 22%,
     rgb(17 36 63 / .83) 45%, rgb(17 36 63 / .4) 63%, rgb(17 36 63 / .06) 80%);
