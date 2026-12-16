@@ -42,11 +42,7 @@ if (url && gallery && control && window.IntersectionObserver && Element.prototyp
     const arrival=duringLoad(gallery,control,motion,rhythm);
     let world;
     try { world=await import(url); }
-    catch {
-      arrival.stop();
-      control.hidden=true;
-      return;
-    }
+    catch { return arrival.solo(); }
     world.startDirector(gallery,control,rhythm,arrival.handoff());
   }
   motion.addEventListener('change',enter);

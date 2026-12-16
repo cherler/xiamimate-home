@@ -15,13 +15,13 @@ export function duringLoad(gallery, control, motion, rhythm) {
 
   function glimpse() {
     if (!motion.matches || document.hidden || !document.hasFocus() || gallery.closest('[inert]') ||
-        document.querySelector('.module-menu[open]') || gallery.querySelector('a:focus-visible')) return;
+        document.querySelector('.module-menu[open]') || gallery.querySelector('a:focus-visible')) return finish();
     const actors=[...gallery.querySelectorAll('.app-card:not([hidden])')]
       .filter(card=>!card.contains(document.activeElement) && !(hover.matches && card.matches(':hover')))
       .map(card=>({card,id:card.dataset.key,rect:card.getBoundingClientRect()}))
       .filter(({rect:r})=>r.top>=0 && r.bottom<=innerHeight && r.left>=-1 && r.right<=innerWidth+1);
     const seats=openingSeats(actors);
-    if (!seats.length) return;
+    if (!seats.length) return finish();
     const source=seats[Math.floor(Math.random()*seats.length)];
     const cue=habit(source);
     const ms=(['ponder','slip','steam'].includes(cue)?760:560)+Math.random()*270;
@@ -78,9 +78,10 @@ export function duringLoad(gallery, control, motion, rhythm) {
       if (!part) listeners.abort();
       return opening;
     },
-    stop() {
-      finish();
+    async solo() {
+      await end;
       listeners.abort();
+      control.hidden=true;
     },
   };
 }

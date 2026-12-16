@@ -12,7 +12,7 @@ async function exercise(width, scenario) {
   const mobile=width<600;
   const page=await browser.newPage({viewport:{width,height:mobile?844:950},
     isMobile:mobile,hasTouch:mobile,colorScheme:mobile?'dark':'light',
-    reducedMotion:scenario==='reduce'?'reduce':'no-preference'});
+    javaScriptEnabled:scenario!=='static',reducedMotion:scenario==='reduce'?'reduce':'no-preference'});
   page.setDefaultTimeout(3500);
   const errors=[];
   let release, requests=0, codes=0, worlds=0;
@@ -27,7 +27,7 @@ async function exercise(width, scenario) {
     }
     if(target.pathname.endsWith('/world.min.js')) {
       worlds++;
-      if(scenario==='fail') return route.abort();
+      if(scenario==='fail' || scenario==='solo') return route.abort();
       if(scenario!=='coffee') await gate;
     }
     if(target.pathname.includes('/assets/support/')) codes++;
@@ -50,9 +50,30 @@ async function exercise(width, scenario) {
   const press=selector=>mobile?page.locator(selector).first().tap():page.locator(selector).first().click();
   try {
     await page.goto(url.href,{waitUntil:'commit'});
+    if(scenario==='static') {
+      await page.waitForSelector('.card-primary');
+      assert.equal(await n(),9);
+      await press('[data-support-open]');
+      await press('#support-tab-alipay');
+      await page.waitForSelector('#support-panel-alipay img');
+      await press('.support-close');
+      await page.waitForSelector('#support',{state:'hidden'});
+      await page.goto(new URL('#works',url).href,{waitUntil:'commit'});
+      assert.equal(await n(),12);
+      assert.equal(requests,0);
+      assert.deepEqual(errors,[]);
+      console.log('ok',width,scenario);
+      return;
+    }
     await page.waitForSelector('.gallery-filters');
     assert.equal(await n(),9);
-    if(scenario==='coffee') {
+    if(scenario==='solo') {
+      await page.waitForSelector(first);
+      await page.waitForSelector('.scene-control',{state:'hidden'});
+      assert.equal((await cues()).length,1);
+      assert.equal(await page.locator('.habit-item').count(),0);
+      assert.equal(requests,0);
+    } else if(scenario==='coffee') {
       await page.waitForSelector(first);
       assert.equal(codes,0,'background preload waits for the three leading covers');
       await press('[data-support-open]');
@@ -132,6 +153,6 @@ async function exercise(width, scenario) {
   } finally { release(); await page.close(); }
 }
 try {
-  for(const mode of (process.env.MODES||'handoff,takeover,late,fast,pause,filter,esc,reduce,reduce-mid,fail,links,coffee').split(','))
+  for(const mode of (process.env.MODES||'handoff,takeover,late,fast,pause,filter,esc,reduce,reduce-mid,fail,solo,static,links,coffee').split(','))
     await Promise.all([1440,390].map(w=>exercise(w,mode)));
 } finally { await browser.close(); }
