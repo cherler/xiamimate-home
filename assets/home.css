@@ -13,7 +13,8 @@
   padding: 12px 0;
   background: #fff;
 }
-.gallery-heading{margin:0;font-size:15px;font-weight:650;color:#364b45}
+/* The static heading reserves the height of the incoming filter buttons. */
+.gallery-heading:not(.visually-hidden){margin:0;font-size:15px;font-weight:650;color:#364b45;line-height:37.6px}
 .gallery-filters{display:flex;flex-wrap:wrap;gap:6px}
 .gallery-filter {
   border: 1px solid transparent;
@@ -337,6 +338,7 @@
 @media(max-width:760px){
   .mp-page{--xm-chrome-pad-x:20px}
   .gallery-toolbar{padding:8px 0 12px}
+  .gallery-heading:not(.visually-hidden){line-height:34.2px}
   .gallery-filters{gap:4px}
   .gallery-filter{padding:7px 8px;font-size:13px;white-space:nowrap}
   .gallery-filter span{display:none}

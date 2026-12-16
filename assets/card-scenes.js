@@ -12,12 +12,7 @@ import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs
 import { bodyFrames, interpret, lookFor, mitten, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
-const gallery = document.querySelector('.application-gallery');
-const control = document.querySelector('.scene-control');
-if (gallery && control && window.IntersectionObserver && Element.prototype.animate
-  && CSS.supports('rotate', '1deg') && CSS.supports('translate', '1px')) startDirector();
-
-function startDirector() {
+export function startDirector(gallery, control) {
   const cards = [...gallery.querySelectorAll('.app-card')];
   const cardIds = cards.map(card => card.dataset.key);
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
