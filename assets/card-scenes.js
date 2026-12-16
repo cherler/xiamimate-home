@@ -1,6 +1,6 @@
 import { paperOwner, readWishes } from './card-score.mjs?v=wishes-19';
 import { createOutcomes, neighborGap, tripResult } from './staging.mjs?v=paper-1';
-import { createRhythm } from './rhythm.mjs?v=wishes-19';
+import { openingSeats } from './rhythm.mjs?v=wishes-19';
 import { createWishes, impulse } from './wishes.mjs?v=wishes-19';
 import { createPlaymates } from './playmates.mjs?v=wishes-19';
 import { character } from './characters.mjs?v=props-16';
@@ -12,16 +12,16 @@ import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs
 import { bodyFrames, interpret, lookFor, mitten, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
-export function startDirector(gallery, control) {
+export function startDirector(gallery, control, rhythm, opening) {
   const cards = [...gallery.querySelectorAll('.app-card')];
   const cardIds = cards.map(card => card.dataset.key);
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const hover = matchMedia('(hover: hover)');
   const menu = document.querySelector('.module-menu');
   const prepareDelay = 120;
-  const rhythm = createRhythm(performance.now());
   const recent = [], cooldowns = new Map();
-  let enabled = true, inView = false, focused = document.hasFocus(), held = false;
+  let enabled = control.getAttribute('aria-pressed')==='true';
+  let inView = false, focused = document.hasFocus(), held = false;
   let nextRequest = 0, timer = 0;
   let request = null, animations = [];
   const props = [];
@@ -33,9 +33,19 @@ export function startDirector(gallery, control) {
     outcomes.add(result);
     gallery.dispatchEvent(new CustomEvent('card-outcome', { detail: { ...result } }));
   }
-  let firstLook = true, current = null;
+  let firstLook = !opening, current = null;
   const playmates = createPlaymates();
   const motives = createMotives(playmates);
+  // Bind controls immediately. Only the next spontaneous action has to wait.
+  let introducing = !!opening, prime = false;
+  if (opening) opening.finished.then(() => {
+    introducing = false;
+    if (!opening.interrupted) {
+      motives.remember(opening.id,opening.at,opening.cue);
+      prime = true;
+    }
+    if (available()) wake(0);
+  });
   const wishes = createWishes(playmates, report);
   let hint = null;
   let yard, trip, lastMove = -Infinity, pointer = null, flinchAfter = Infinity;
@@ -55,7 +65,7 @@ export function startDirector(gallery, control) {
   }
 
   function available() {
-    return enabled && motion.matches && inView && focused && !document.hidden && !held
+    return !introducing && enabled && motion.matches && inView && focused && !document.hidden && !held
       && !menu?.open && !gallery.closest('[inert]') && !gallery.querySelector('a:focus-visible');
   }
 
@@ -78,6 +88,7 @@ export function startDirector(gallery, control) {
   }
 
   function dropHint() {
+    if (introducing) return;
     hint?.stop();
     hint = null;
     for (const key of ['motive','cue','starter','answer','want','cause']) delete gallery.dataset[key];
@@ -537,6 +548,10 @@ export function startDirector(gallery, control) {
       preview = null;
       if (peek(card)) return;
     }
+    if (prime) {
+      prime = false;
+      prepare(actorsOnScreen(),viewport(),now);
+    }
     const ready = Math.max(rhythm.next, lastMove + 3350);
     if (now < ready) return wake(ready - now);
 
@@ -546,11 +561,11 @@ export function startDirector(gallery, control) {
       const choice = wishes.decide(actors,view,now,!!yard && rhythm.canTravel(now));
       if (choice) return pursue(choice,view,now);
     }
-    const group = choose(actors, view, now);
+    const group = choose(firstLook ? openingSeats(actors) : actors, view, now);
     if (!group) {
       if (visible.length) return wake(1700);
       if (firstLook) {
-        const partial = choose(actorsOnScreen(true), view, now);
+        const partial = choose(openingSeats(actorsOnScreen(true)), view, now);
         if (partial) {
           firstLook = false;
           small(partial, view, now, false);

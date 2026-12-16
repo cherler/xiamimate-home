@@ -9,7 +9,7 @@ export const habits = {
   weigher:'weigh', echo:'listen', observer:'orbit', forecaster:'plot',
 };
 
-function habit(actor) {
+export function habit(actor) {
   if (actor.node) return 'landmark';
   const role = character(actor.id);
   return role.prop && habits[role.trait] || 'rustle';
@@ -80,7 +80,10 @@ export function createMotives(mates, random = Math.random) {
 
   return {
     plan, answer, recent,
-    remember(id,at) { last={id,at}; },
+    remember(id,at,cue) {
+      last={id,at};
+      if (cue) heard={id,at,cue};
+    },
     dismiss({source,listener}, now) {
       for (const [pair,until] of missed) if (until<=now) missed.delete(pair);
       if (listener) missed.set(source.id+'/'+listener.id, now+18000);

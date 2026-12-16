@@ -1,9 +1,18 @@
 import { neighborGap } from './staging.mjs?v=paper-1';
 
+// A glimpse belongs near the visitor's starting point. Use real positions
+// after filtering, restoring scroll or changing the number of columns.
+export function openingSeats(actors) {
+  if (actors.length<=2) return actors;
+  const visible=[...actors].sort((a,b)=>a.rect.top-b.rect.top);
+  const row=visible.filter(a=>a.rect.top-visible[0].rect.top<2);
+  return row.length>1 ? row : visible.slice(0,2);
+}
+
 // Deadlines are measured from the END of a visible action. They are gates,
 // never a backlog. The tab has nothing to make up when the visitor returns.
 export function createRhythm(start, random = Math.random) {
-  let next = start + 440 + random() * 540;
+  let next = start + 225 + random() * 210;
   let travelAt = start + 12500 + random() * 14500;
   const participated = new Map();
 

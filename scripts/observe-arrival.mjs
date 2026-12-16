@@ -34,17 +34,16 @@ function observe(seed) {
     }
     if (!log.filters && visible(q('.gallery-filters:not([hidden])'))) log.filters=at;
     const item=q('.habit-item');
-    if (item) {
+    if (item && !log.gesture) {
       log.cue??=at;
       const svg=item.querySelector('svg');
       if (visible(svg) && getComputedStyle(item).opacity*getComputedStyle(svg).opacity>.25) {
         log.gesture=at;
         log.who=item.closest('.app-card').dataset.key;
         log.kind=item.dataset.habit;
-        return;
       }
     }
-    requestAnimationFrame(sample);
+    if (!log.gesture || !log.director) requestAnimationFrame(sample);
   }
   requestAnimationFrame(sample);
 }
@@ -77,7 +76,7 @@ async function visit(width,round) {
     for (const cache of ['cold','warm']) {
       if (cache==='warm') await p.goto('about:blank');
       await p.goto(url.href,{waitUntil:'commit',timeout:45000});
-      await p.waitForFunction(()=>window.arrival?.gesture,{},{timeout:45000});
+      await p.waitForFunction(()=>window.arrival?.gesture && window.arrival.director,undefined,{timeout:45000});
       await p.waitForLoadState('load',{timeout:15000}).catch(()=>{});
       await p.waitForTimeout(180);
       const data=await p.evaluate(result);
