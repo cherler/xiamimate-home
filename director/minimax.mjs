@@ -1,6 +1,6 @@
 import { cardIds, characters } from './roster.mjs';
 import { character } from '../assets/characters.mjs';
-import { landmarks, readScore } from '../assets/card-score.mjs';
+import { landmarks, readScore, readWishes } from '../assets/card-score.mjs';
 
 export const model = 'MiniMax-M3.1-Flash';
 
@@ -80,6 +80,24 @@ const motivation = [
 
 export function messagesFor(stage, repair = '') {
   const execution = stage.recess?.execution;
+  if (execution?.wishes) {
+    const situation = {
+      在场角色:stage.cast.map((id,i)=>({id,性格:characters[id],体力:stage.recess.energy[i]})),
+      场地:execution.mode,最近的心愿:stage.recent,实际经历:execution.outcomes,
+      最近来往:stage.recess.recent,
+    };
+    return [
+      {role:'system',content:[
+        '你听见几个孩子的心声。只给最想做点什么的孩子一个愿望，最多两人且不能重复。性格不同，体力最高4。愿望可以落空。',
+        '只输出 JSON，形如 {"wishes":[{"lead":"本人ID","partner":"同伴ID","want":"company"}]}。ID 必须来自在场角色。',
+        '独处时 partner 写 null，want 选 rest 想歇会儿、practice 琢磨自己的东西、explore 想看看别处。',
+        '对同伴的愿望必须填另一人的 ID。curiosity 想看看对方在忙什么、company 想待在一起、play 想切磋、care 想照顾、mischief 想捉弄一下。',
+        '允许 {"wishes":[]}。根据实际经历判断，刚被冷落或被躲开的孩子可以放弃。不要替同伴决定，也无需总有新愿望。',
+        repair && '请核对每个人的 ID 和愿望是否匹配，只给合法 JSON。',
+      ].filter(Boolean).join('\n')},
+      {role:'user',content:JSON.stringify(situation)},
+    ];
+  }
   const relaxed = execution?.relaxed;
   const paper = execution?.paper;
   const items = execution?.props && Object.fromEntries(stage.cast.filter(id => character(id).prop)
@@ -134,6 +152,8 @@ export async function compose(stage, key, { signal, repair = '' } = {}) {
   const json = message.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   let value;
   try { value = JSON.parse(json); } catch { throw new Error('upstream_format'); }
-  return readScore(value, stage.cast, cardIds, reason => { throw new Error('upstream_score_' + reason); },
+  const reject = reason => { throw new Error('upstream_score_' + reason); };
+  if (stage.recess?.execution?.wishes) return readWishes(value,stage.cast,reject);
+  return readScore(value, stage.cast, cardIds, reject,
     stage.recess?.execution?.paper, stage.recess?.execution?.relaxed);
 }

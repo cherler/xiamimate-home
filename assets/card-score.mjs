@@ -35,9 +35,33 @@ export function paperOwner(lead, { to, reply, end, join }) {
   return end === 'pass' ? join : end === 'return' ? lead : to;
 }
 
+const solitary = ['rest','practice','explore'];
+const social = ['curiosity','company','play','care','mischief'];
+
+// A wish names a need and an optional companion. It cannot choose the
+// companion's response, a route, a timeline or text to render.
+export function readWishes(raw, cast, reject = () => null) {
+  if (!Array.isArray(raw?.wishes) || raw.wishes.length > Math.min(2,cast.length)) return reject('wishes');
+  const result = [];
+  for (const {lead, partner, want} of raw.wishes.map(w=>w ?? {})) {
+    if (!cast.includes(lead) || result.some(w=>w.lead===lead)) return reject('lead');
+    if (partner===null ? !solitary.includes(want)
+      : !social.includes(want) || !cast.includes(partner) || lead===partner) return reject('wish');
+    result.push({lead,partner,want});
+  }
+  return result;
+}
+
 function readOutcome(event, ids) {
   if (!event) return null;
   const { lead, to, kind, result, reason, actual } = event;
+  if (kind==='wish') {
+    const {want}=event;
+    if (!readWishes({wishes:[{lead,partner:to,want}]},ids)
+      || !['done','waiting','abandoned','interrupted','unanswered','quiet'].includes(result)
+      || (result==='unanswered' && !to) || (result==='done' && want==='rest')) return null;
+    return {kind,lead,to,want,result};
+  }
   if (kind === 'paper') {
     // The previous row may have moved or left the viewport.
     const story = readStory(lead, event, ids, false);
@@ -95,6 +119,7 @@ function readExecution(data, cast, ids) {
   if (paper !== undefined && (!Array.isArray(paper) || paper.length < 2 || paper.length > cast.length
     || new Set(paper).size !== paper.length || !paper.every(id => cast.includes(id)))) return null;
   return { mode: data.mode, options, visitors: [...data.visitors], outcomes,
+    ...(data.wishes === true && {wishes:true}),
     ...(paper && { paper: [...paper] }), ...(data.props === true && { props: true }),
     ...(data.relaxed === true && { relaxed: true, ...(data.motives === true && { motives:true }) }) };
 }

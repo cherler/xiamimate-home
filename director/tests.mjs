@@ -411,3 +411,50 @@ test('L18: a legacy relaxed score is not reused in place of a motivated proposal
   assert.equal((await send(true)).delivery,'cached');
   assert.equal((await send(false)).scenes[0].motive,undefined);
 });
+
+test('L19: requests for wishes accept silence, never model-authored movement or responses', async()=>{
+  const {readWishes}=await import('../assets/card-score.mjs');
+  const {messagesFor}=await import('./minimax.mjs');
+  const want={lead:'guard',partner:'games',want:'company'};
+  const read=(...wishes)=>readWishes({wishes},stage.cast);
+  assert.deepEqual(read(),[]);
+  assert.deepEqual(read({...want,ms:1,line:'title',beats:[1],reply:'accept'}),[want]);
+  assert.equal(read(want,want),null);
+  for (const override of [{lead:'nope'},{partner:'guard'},{partner:null},{want:'rest'},{want:'point'},{want:['rest']}])
+    assert.equal(read({...want,...override}),null);
+  assert.equal(readWishes({scenes:sample},stage.cast),null);
+  assert.deepEqual(read({lead:'games',partner:null,want:'rest'}),[{lead:'games',partner:null,want:'rest'}]);
+  const input=readStage(withExecution({...execution,wishes:true}));
+  assert.equal(input.recess.execution.wishes,true);
+  const prompt=messagesFor(input).map(m=>m.content).join(' ');
+  assert.match(prompt,/wishes/);
+  assert.doesNotMatch(prompt,/beats|\bms\b|scenes|纸飞机要求|节拍|位移|台词/);
+  const event={kind:'wish',lead:'guard',to:'games',want:'company',result:'abandoned'};
+  const history=e=>readStage(withExecution({...execution,wishes:true,outcomes:[e]}));
+  assert.deepEqual(history({...event,location:'ignored'}).recess.execution.outcomes,[event]);
+  assert.equal(history({...event,to:'bad'}),null);
+  assert.equal(history({...event,result:'scheduled'}),null);
+});
+
+test('L19: a wish and an old show can share a cast, never a cache or prompt history',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'xm-wish-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const calls=[];
+  const service=createDirector({file:join(dir,'state'),key:'test',generate:async s=>{
+    calls.push(s.recent);
+    return s.recess.execution.wishes?[]:sample;
+  }}).listen(0,'127.0.0.1');
+  await once(service,'listening');
+  t.after(()=>{service.closeAllConnections();service.close()});
+  const send=async(wishes,recent=[])=> (await fetch('http://127.0.0.1:'+service.address().port+'/api/home/cards/plan',{
+    method:'POST',headers:{Origin:'https://xiamimate.com','Content-Type':'application/json'},
+    body:JSON.stringify({...withExecution({...execution,wishes}),recent}),
+  })).json();
+  const legacy=await send(false);
+  const silent=await send(true,[{plan:legacy.id,lead:'guard'}]);
+  assert.deepEqual(silent.wishes,[]);
+  assert.equal(silent.scenes,undefined);
+  assert.equal((await send(true)).delivery,'cached');
+  assert.deepEqual(calls,[[],[]]);
+  assert.equal((await send(false)).id,legacy.id);
+});

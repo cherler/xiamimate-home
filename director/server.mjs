@@ -36,6 +36,11 @@ async function readBody(req) {
 function compatiblePlans(plans, stage) {
   const current = stage.recess?.execution;
   if (!current || plans.length < 2) return plans;
+  if (current.wishes) {
+    const fresh = plans.filter(p=>p.wishes.every(w=>!current.outcomes.some(e=>
+      e.kind==='wish' && e.lead===w.lead && e.to===w.partner && e.want===w.want)));
+    return fresh.length ? fresh : plans;
+  }
   const scores = plans.map(plan => {
     let score = 0;
     for (const { lead, play, guest, story } of plan.scenes) {
@@ -83,12 +88,15 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
     const prefix = execution?.paper ? 'paper/' + execution.mode + '/' + execution.paper.join(',') + '/'
       : execution ? 'execution/' + execution.mode + '/'
       : stage.recess?.guests ? 'guests/' : stage.recess ? 'yard/' : '';
-    const at = now(), stageKey = (execution?.motives ? 'motives/' : '') + (execution?.relaxed ? 'relaxed/' : '') +
-      (execution?.props ? 'props/' : '') + prefix + stage.axis + '/' + stage.cast.join(',');
+    const field = execution?.wishes ? 'wishes' : 'scenes';
+    const version = execution?.wishes ? 'wishes/' + execution.mode + '/' :
+      (execution?.motives ? 'motives/' : '') + (execution?.relaxed ? 'relaxed/' : '') +
+      (execution?.props ? 'props/' : '') + prefix;
+    const at = now(), stageKey = version + stage.axis + '/' + stage.cast.join(',');
     const previous = new Set(stage.recent.map(scene => scene.plan));
     const matches = store.plans.filter(p => p.stageKey === stageKey && p.model === model && at - p.created < 7 * day);
     const fresh = compatiblePlans(matches.filter(p => at - p.created < 6 * hour && !previous.has(p.id)), stage);
-    const deliver = (p, delivery) => ({ id: p.id, model: p.model, created: p.created, delivery, scenes: p.scenes });
+    const deliver = (p, delivery) => ({ id: p.id, model: p.model, created: p.created, delivery, [field]: p[field] });
     if (fresh.length) return deliver(fresh[randomInt(fresh.length)], 'cached');
     const latest = matches.at(-1);
     const cachedOr = error => {
@@ -119,7 +127,7 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
     const work = (async () => {
       const recent = stage.recent.flatMap(row => {
         const previous = store.plans.find(p => p.id === row.plan);
-        return previous?.scenes.filter(scene => scene.lead === row.lead) || [];
+        return previous?.[field]?.filter(scene => scene.lead === row.lead) || [];
       });
       const context = { ...stage, recent };
       const signal = AbortSignal.timeout(23000);
@@ -132,7 +140,7 @@ export function createDirector({ file, key, limit = 48, generate = compose, now 
         scenes = await generate(context, key, { signal, repair: error.message.replace('upstream_', '') });
       }
       const id = createHash('sha256').update(JSON.stringify([stageKey, scenes])).digest('hex').slice(0, 12);
-      const result = { id, stageKey, model, created: now(), scenes };
+      const result = { id, stageKey, model, created: now(), [field]:scenes };
       const keep = new Set(matches.filter(p => p.id !== id).slice(-2).map(p => p.id));
       store.plans = store.plans.filter(p => now() - p.created < 7 * day
         && (p.stageKey !== stageKey || keep.has(p.id))).slice(-119);
