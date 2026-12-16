@@ -34,7 +34,16 @@
 
 线上首页单独设置 `CARD_DAILY_LIMIT=unlimited`，取消公共日次数和单地址五分钟次数限制，保留同队形合并、同地址单路生成、全站两路并发和故障退避。无需给访客发放口令。上游按实际用量计费。不限次数时 `unlimited` 为真，`dailyLimit` 和 `remaining` 均为 null，`usedToday` 仍按北京时间累计实际调用，含格式修复。可将该值改为非负整数恢复限额，0 表示仅使用缓存，未设置时默认 48。
 
-同一队形的并发请求会合并。新计划可共享六小时，已演过的队形可以根据角色记忆生成变体。上游暂不可用或额度用尽时，可复用七天内该队形的真实计划。没有合适计划时，浏览器按本地偏好安排课间活动，并等待下一次编排请求。
+### 当前首页的愿望与互动结果
+
+请求带 `recess.execution.wishes: true`。相同队形、相同场地的并发请求合并。`wishes/compact/` 与 `wishes/wide/` 分别存放窄屏和宽屏结果，和旧节拍缓存隔离。新愿望可共享六小时。上游暂不可用或额度用尽时，可复用七天内该队形的愿望。没有合适的愿望时，浏览器仍可按本地偏好活动。
+
+1. 先更新中转的首页、角色清单、协议校验与生成逻辑，重启后确认状态。保留旧接口路径和旧客户端请求支持。运行 `node --test director/tests.mjs`，验证两种模式的缓存与返回值互不混用。
+2. 再发布 Pages。新响应的 `wishes` 有零至两项，每项只包含 `lead`、`partner` 和 `want`。空数组是有效的留白。响应只会在当前活动休息完毕后被考虑，浏览器重新核对屏幕上的人和位置。若 `reused` 返回的非空批次已经出现在本轮请求的最近提议里，页面不会把旧愿望再次排队。
+3. 首页的 `.application-gallery` 在酝酿时给出 `data-want`、`data-cue` 和 `data-starter`。本地的纸飞机活动使用 `data-story-source="local"`，接力后的回礼为 `memory`。观察 `card-outcome` 事件，`wish` 描述等待、放弃、休息、打断、无人回应或实现，`bond` 描述真实互动和重逢。等待可以先于最终结果出现，空数组没有虚构的当事人。关系引发的反应可查 `data-cause`，护物为 `guard`，退让为 `shrink`，回礼为 `thanks`。
+4. 运行[自然度对照与复验](WORLD.md#l19-至-l21-由角色自己决定)。测试脚本只接受本地静态页，拦截模型请求。真实服务单独验证。
+
+### 旧版页面的兼容协议（至 L18）
 
 课间编排和主动拜访与原有节拍共用请求和每日额度。带 `recess.execution` 的请求按紧凑或宽敞场地使用 `execution/compact/` 或 `execution/wide/` 缓存。旧页面继续使用 `guests/`、`yard/` 或原节拍缓存。体力、可选玩法和执行结果不创建单独的缓存。服务会优先选择与可行动作相符的未看过的方案。只有新生成时，模型才能读到当次反馈。
 
@@ -42,7 +51,7 @@
 
 有两到三位可见邻座时，`recess.execution.paper` 提供按实际座次排列的编号。服务按场地、座次、队形与本批角色使用独立的 `paper/` 缓存。每幕可另提一份 `story`，由 `lead` 邀请 `to`，`reply` 决定回应，`end` 决定去向，`join` 指定接替者或第三棒。每批最多选一条。个别提议无效时保留其他表演。
 
-新页面在请求中附带 `recess.execution.relaxed: true`，新缓存加 `relaxed/` 前缀。每次只选一个提议，模型给的 `rest` 按完整秒数计算。模型返回、切回页面和下一次活动到期都不能抢占休息。未带该字段的旧客户端依然按每位主角各一幕校验。上线先更新中转，再发布页面。
+L17 页面在请求中附带 `recess.execution.relaxed: true`，缓存加 `relaxed/` 前缀。每次只选一个提议，模型给的 `rest` 按完整秒数计算。模型返回、切回页面和下一次活动到期都不能抢占休息。未带该字段的旧客户端依然按每位主角各一幕校验。
 
 L18 同时启用 `recess.execution.motives`，对应缓存以 `motives/relaxed/` 开头。模型可指定 `practice`、`entice`、`notice`、`care`、`race`。缺省或无效值交给浏览器按已校验的动作和现场判断。双人提议无人接茬时回传 `skipped` 和 `unanswered`，出发前被访客打断则回传 `interrupted`。两种情况都不记录道具交接。更新中转后先确认旧客户端可用，再检查新页面能收到动机，且断网时仍可独立启动。
 
@@ -56,7 +65,7 @@ L18 同时启用 `recess.execution.motives`，对应缓存以 `motives/relaxed/`
 
 招牌道具可选。在 `assets/characters.mjs` 写入该作品的 `prop` 名称，在 `assets/prop-art.mjs` 以相同作品编号绘制小图，并在 `assets/props.mjs` 配置物品动作。未配置的卡片仍能参与常规表演。无需从游戏包加载资源。
 
-支持道具的浏览器在已有请求中附带 `recess.execution.props`。缓存键增加 `props/` 前缀。观察 `.prop-play` 的 `data-kind`、`data-owner`、`data-lead` 与 `data-source`，可核对玩法、物主、发起人和来源。来源为 `minimax`、`local` 或 `hover`。完整模型片段的实际道具玩法随原有 `scene` 回执上报，开场预演与悬停不单独上报。先更新编排服务，再发布页面。
+观察 `.prop-play` 的 `data-kind`、`data-owner`、`data-lead` 与 `data-source`，可核对玩法、物主、发起人和来源。当前首页由浏览器决定是否拿道具，来源为 `wish`、`local` 或 `hover`。旧页面仍支持 `recess.execution.props`、`props/` 缓存前缀与 `scene` 回执。
 
 沿用 `index.html` 的 `article.app-card` 模板，填写唯一且稳定的 `data-key`、现有 `data-category`、纯文本 `h2.card-title`、对应封面与链接。按上方「更新作品入口」同步首页与关于页的菜单。筛选数量、角色名单和行动资格从卡片读取。键用小写英文字母开头，只含小写字母、数字和连字符，最长 48 字符，不与页面地点重名。新卡根据键得到固定的初始习惯。要为它写专属性格，只需补充 `assets/characters.mjs`。添加、删除、调序或修改角色后，运行 `node --test scripts/*.test.mjs director/tests.mjs`，将安装脚本列出的文件同步到 ECS 并重启服务。仅更新 Pages 时，新增角色可在浏览器独立活动，涉及它的模型请求要等服务端名单同步才能通过。
 
