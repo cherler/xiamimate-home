@@ -44,10 +44,11 @@ export function createMotives(mates, random = Math.random) {
     const watch = peer && (motive==='notice' || motive==='care');
     const source = watch ? peer : lead, listener = watch ? lead : peer;
     let cue = motive==='care' ? 'sigh' : motive==='race' ? 'windup' : habit(source);
-    // A faint rustle can recall the last movement without replaying the
-    // same flourish. Don't hide the object if it is about to change hands.
-    if (!prop && !source.node && !['sigh','windup'].includes(cue) &&
-        fresh?.id===source.id && fresh.cue===cue) cue='rustle';
+    // The owner has just shown the object. Let the pocket rustle instead
+    // of showing it twice. The hand will still find the original object.
+    if (!source.node && fresh?.id===source.id && fresh.cue===cue) {
+      cue=cue==='windup' ? habit(source) : 'rustle';
+    }
     const slow = ['ponder','steam','slip','sigh'].includes(cue);
     const ms = Math.round((landmark ? 1020 : slow ? 760 : cue==='windup' ? 460 : 560) + 300*random());
     return {lead, peer, source, listener, landmark, motive, cue, ms, kind, distant};

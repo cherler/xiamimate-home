@@ -159,3 +159,15 @@ test('mobile: a noise can prompt a glance, but cannot keep calling attention bac
   w.clear();
   assert.equal(w.plan(chess,owl,6500).source,chess);
 });
+
+test('L21: a borrower can notice the same object without replaying its whole reveal',()=>{
+  for(const owner of [owl,card('runner')]){
+    const w=world(.31);
+    const hint=w.plan(owner,null,200,{scene:{motive:'practice'}});
+    w.answer(hint,1100);
+    const next=w.plan(chess,owner,8700,{prop:'borrow'});
+    assert.equal(next.source,owner);
+    assert.notEqual(next.cue,hint.cue);
+    assert.equal(w.plan(chess,owner,45000,{prop:'borrow'}).cue,hint.cue);
+  }
+});
