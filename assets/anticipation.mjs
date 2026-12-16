@@ -173,3 +173,54 @@ export function beginHint(idea, lookFor) {
     },
   };
 }
+
+/** A hand approaches. The owner spots it, then either pockets the item
+ *  or recoils and cautiously peeks back. Everything lives on the two faces.
+ */
+export function recognize({actor,other,kind}, lookFor, mitten) {
+  const guarded=kind==='guard';
+  const duration=guarded?2380:2110, animations=[], nodes=[];
+  const run=(target,frames,id='')=>{
+    const a=target.animate(frames,{id,duration,fill:'both'});
+    animations.push(a);
+    return a;
+  };
+  const owner=actor.card.querySelector('.card-face');
+  const visitor=other.card.querySelector('.card-face');
+  const {x,y}=gaze(actor.rect,other.rect);
+  const side=Math.sign(x)||1;
+  const lean=(face,poses,id)=>run(face,poses.map(([offset,k,turn])=>({
+    offset,translate:(x*k)+'px '+(y*k)+'px',rotate:turn*side+'deg',easing:ease,
+  })),id);
+  const open=(face,toward,poses)=>{
+    const eyes=lookFor(face);
+    run(eyes,poses.map(([offset,h])=>({offset,opacity:h?1:0,scale:'1 '+(h||.06),easing:ease})));
+    run(eyes.firstElementChild,[[0,0],[.24,toward],[.49,toward],[.58,0],[.72,toward],[.88,toward],[1,0]]
+      .map(([offset,k])=>({offset,translate:x*k*5+'px '+(k?y*k*4:3)+'px',easing:ease})));
+    return eyes;
+  };
+  const clock=lean(visitor,[[0,0,0],[.09,0,0],[.27,-5,-1],[.42,-5,-1],[.55,2,.7],[.8,0,0],[1,0,0]],'approach-'+other.id);
+  const reaching=open(visitor,-1,[[0,0],[.12,0],[.2,.9],[.46,1],[.52,.14],[.58,1],[.7,.9],[.79,0],[1,0]]);
+  const hand=mitten(reaching);
+  nodes.push(hand);
+  run(hand,[[0,0,0],[.18,0,23],[.32,1,-6],[.4,1.06,-19],[.55,.77,17],[.68,0,10],[1,0,0]]
+    .map(([offset,s,r])=>({offset,transform:'rotate('+r*side+'deg) scale('+s+')',easing:ease})));
+  open(owner,1,[[0,0],[.27,0],[.34,1],[.43,1.1],[.5,.15],[.56,1],[.84,.84],[.97,0],[1,0]]);
+  lean(owner,guarded
+    ? [[0,0,0],[.33,0,0],[.47,-7,-1.8],[.63,-6,-1.3],[.84,-1,0],[1,0,0]]
+    : [[0,0,0],[.29,0,0],[.39,-11,-2.4],[.59,-8,-1.8],[.79,2,.7],[.9,-2,-.35],[1,0,0]],'recall-'+kind);
+  const pocket=document.createElement('span');
+  pocket.className='habit-item';
+  pocket.setAttribute('aria-hidden','true');
+  pocket.innerHTML=guarded?drawing('item',actor.id):drawing('rustle');
+  owner.append(pocket);
+  nodes.push(pocket);
+  const poses=guarded
+    ? [[0,0,8,.4,0],[.12,3,-4,1,1],[.34,5,7,1,1],[.42,-9,-7,1.09,1],
+      [.5,-19,-22,.73,1],[.61,-20,-24,.42,0],[1,-20,0,.4,0]]
+    : [[0,0,0,.3,0],[.29,0,0,.3,0],[.36,4,-11,1,1],[.51,5,-4,.64,0],[1,0,0,.3,0]];
+  run(pocket,poses.map(([offset,k,r,s,opacity])=>({offset,opacity,easing:ease,
+    transform:'translate('+x*k+'px,'+y*k+'px) rotate('+r*side+'deg) scale('+s+')'})));
+  return {clock, involves:el=>el===actor.card || el===other.card,
+    stop(){ for(const a of animations)a.cancel(); for(const node of nodes)node.remove(); }};
+}

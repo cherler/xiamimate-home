@@ -66,6 +66,7 @@ export function createMotives(mates, random = Math.random) {
         || missed.get(a+'/'+b)>now) return 'ignore';
     const role = character(b);
     let interest = .61 + (me.energy - 3)*.08;
+    if (mates.cautious?.(b,a,now)) interest-=.32;
     if (role.friend===a || character(a).friend===b) interest+=.14;
     if (distant) interest-=.25;
     if (me.mood==='shy' || role.nature==='shy') interest-=.15;

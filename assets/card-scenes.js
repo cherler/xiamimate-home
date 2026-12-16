@@ -5,11 +5,11 @@ import { createWishes, impulse } from './wishes.mjs?v=wishes-19';
 import { createPlaymates } from './playmates.mjs?v=wishes-19';
 import { character } from './characters.mjs?v=props-16';
 import { createMotives } from './motives.mjs?v=wishes-19';
-import { beginHint } from './anticipation.mjs?v=wishes-19';
+import { beginHint, recognize } from './anticipation.mjs?v=wishes-19';
 import { invitePlane, toss } from './flight.mjs?v=wishes-19';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
-import { bodyFrames, interpret, lookFor, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
+import { bodyFrames, interpret, lookFor, mitten, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
 const gallery = document.querySelector('.application-gallery');
@@ -85,7 +85,7 @@ function startDirector() {
   function dropHint() {
     hint?.stop();
     hint = null;
-    for (const key of ['motive','cue','starter','answer','want']) delete gallery.dataset[key];
+    for (const key of ['motive','cue','starter','answer','want','cause']) delete gallery.dataset[key];
   }
 
   function clearStage() {
@@ -117,11 +117,41 @@ function startDirector() {
     for (const node of props.splice(0)) node.remove();
   }
 
+  function experienced(lead,peer,action) {
+    if (!peer) return;
+    const result=playmates.experience(lead,peer,action,performance.now());
+    if (result) report({kind:'bond',lead:lead.id,to:peer.id,result});
+  }
+
+  function recollect(memory) {
+    const {actor,other,kind}=memory;
+    const part=kind!=='thanks' ? recognize(memory,lookFor,mitten)
+      : other.node ? respond({lead:other,target:actor,feeling:'thanks'},lookFor)
+      : toss({from:actor,to:other,beat:'thanks',memory:true},viewport(),lookFor);
+    Object.assign(gallery.dataset,{cause:kind,starter:actor.id,to:other.id});
+    showReaction(part,(_actors,_view,now)=>{
+      const result=playmates.finishMemory(memory,now);
+      if (result) report({kind:'bond',lead:actor.id,to:other.id,result});
+    },[actor.id,other.id]);
+  }
+
   // Nothing has been spent or promised yet. Only decide after the physical
   // cue, when we know both players are still there and nobody is browsing.
   function consider(lead, peer, options, proceed) {
     const { plan, partial } = options;
-    const idea = motives.plan(lead, peer, performance.now(), options);
+    const now=performance.now();
+    const idea = motives.plan(lead, peer, now, options);
+    if (!plan && peer?.card && lead.card && idea.motive!=='care') {
+      const memory=playmates.consequence(peer,lead,now);
+      if (memory && memory.kind!=='thanks' && (options.prop || Math.random()<.62)) {
+        wishes.finish('abandoned',now);
+        return recollect(memory);
+      }
+      if (options.prop && playmates.cautious(peer.id,lead.id,now)) {
+        wishes.finish('abandoned',now);
+        return settle([]);
+      }
+    }
     const part = hint = beginHint(idea, lookFor);
     const {source, listener, landmark} = idea;
     Object.assign(gallery.dataset, {motive:idea.motive, cue:idea.cue, starter:source.id});
@@ -138,6 +168,16 @@ function startDirector() {
       const at = performance.now();
       const answer = gallery.dataset.answer = motives.answer(idea, at);
       interrupt = current = null;
+      if (answer==='join' && idea.motive==='care' && !landmark) {
+        part.finish('continue');
+        const gift=toss({from:lead,to:peer,beat:'share'},viewport(),lookFor);
+        gallery.dataset.cause='care';
+        gift.commit=()=>{
+          wishes.finish('done',performance.now());
+          experienced(lead,peer,'care');
+        };
+        return showReaction(gift,()=>{},[lead.id,peer.id]);
+      }
       if (proceed && (answer === 'alone' || answer === 'join')) {
         // Release the actual header icon before its travelling body is measured.
         if (landmark) part.stop();
@@ -193,6 +233,7 @@ function startDirector() {
       clearStage();
       if (tracks.length === 2) {
         playmates.meet(tracks[0].actor,tracks[1].actor,actorsOnScreen(),now,{kind:'scene'});
+        if (trick) experienced(tracks[0].actor,tracks[1].actor,trick.kind);
       }
       settle(tracks.map(t=>t.actor.id));
     };
@@ -258,6 +299,7 @@ function startDirector() {
     current = part.clock;
     current.onfinish = () => {
       if (current !== part.clock) return;
+      if (available()) part.commit?.();
       const cancel = interrupt;
       interrupt = null;
       clearStage();
@@ -357,6 +399,9 @@ function startDirector() {
       delete gallery.dataset.visitor;
       const {lead, target} = outcome;
       const at = performance.now();
+      if (played && plan.prop?.peer) experienced(lead,target,plan.prop.kind);
+      if (played && reached && lead.id==='coffee') experienced(lead,target,'care');
+      if (played && reached && plan.kind==='chase') experienced(lead,target,'chase');
       if (!local) {
         if (played && !reached) playmates.deferred(outcome, at);
         else playmates.remember(outcome, played, at);
@@ -523,6 +568,11 @@ function startDirector() {
       return small(group, view, now, true);
     }
     prepare(actors, view, now);
+    if (Math.random()<.32) {
+      const cup=yard?.visiblePlaces(view,true).find(p=>p.id==='coffee');
+      const memory=playmates.recall(actors,view.gap,now,cup);
+      if (memory) return recollect(memory);
+    }
     if (yard && rhythm.canTravel(now) && Math.random()<.74 && roam(actors, view, now)) return;
     if (Math.random()<.21 && paperPlay(group, actors, view, now)) return;
     small(group, view, now, true);
@@ -547,6 +597,7 @@ function startDirector() {
 
   function lineUp() {
     motives.clear();
+    playmates.forgetExperiences();
     wishes.clear(performance.now());
     if (request) { request.abort(); request=null; }
     grip?.release();

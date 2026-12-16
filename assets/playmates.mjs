@@ -209,6 +209,9 @@ export function createPlaymates(random = Math.random) {
 
   return {
     choose, invite, options, remember, receive, suggest, mind, meet, avoiding, stories, ...crossroads,
+    experience:relationships.experience, consequence:relationships.consequence,
+    recall:relationships.recall, finishMemory:relationships.finishMemory,
+    cautious:relationships.cautious, forgetExperiences:relationships.forgetExperiences,
     deferred(plan, now) {
       finish(plan, now, false);
       blocked = { id: plan.lead.id, at: now };

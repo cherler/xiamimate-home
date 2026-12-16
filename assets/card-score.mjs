@@ -55,6 +55,12 @@ export function readWishes(raw, cast, reject = () => null) {
 function readOutcome(event, ids) {
   if (!event) return null;
   const { lead, to, kind, result, reason, actual } = event;
+  if (kind==='bond') {
+    if (!['helped','borrowed','mistaken','guarded','withdrew','thanked'].includes(result)
+      || lead===to || (!ids.includes(lead) && !(lead==='coffee' && result==='helped'))
+      || (!ids.includes(to) && !(to==='coffee' && result==='thanked'))) return null;
+    return {kind,lead,to,result};
+  }
   if (kind==='wish') {
     const {want}=event;
     if (!readWishes({wishes:[{lead,partner:to,want}]},ids)

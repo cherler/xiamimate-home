@@ -93,6 +93,7 @@ export function messagesFor(stage, repair = '') {
         '独处时 partner 写 null，want 选 rest 想歇会儿、practice 琢磨自己的东西、explore 想看看别处。',
         '对同伴的愿望必须填另一人的 ID。curiosity 想看看对方在忙什么、company 想待在一起、play 想切磋、care 想照顾、mischief 想捉弄一下。',
         '允许 {"wishes":[]}。根据实际经历判断，刚被冷落或被躲开的孩子可以放弃。不要替同伴决定，也无需总有新愿望。',
+        'bond 是已经发生的事。lead 拿过对方的东西 borrowed、玩笑被对方误会 mistaken、照顾过对方 helped，或向对方提防 guarded、退让 withdrew、道谢 thanked。尊重对方的反应，别反复逗同一个人。',
         repair && '请核对每个人的 ID 和愿望是否匹配，只给合法 JSON。',
       ].filter(Boolean).join('\n')},
       {role:'user',content:JSON.stringify(situation)},
