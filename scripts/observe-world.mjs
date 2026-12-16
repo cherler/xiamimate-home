@@ -23,7 +23,8 @@ async function observe(width,mode,seed) {
   const phone=width<600;
   const page=await browser.newPage({viewport:{width,height:phone?844:950},isMobile:phone,
     hasTouch:phone,colorScheme:phone?'dark':'light',reducedMotion:'no-preference'});
-  const errors=[], calls=[];
+  const errors=[], calls=[], cache=new Map();
+  let reused=0;
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const req=route.request();
@@ -33,7 +34,20 @@ async function observe(width,mode,seed) {
     calls.push(data.recess.execution.wishes?'wish':'score');
     if (mode==='offline') return route.abort();
     if (mode==='slow') await new Promise(r=>setTimeout(r,11000));
-    if (!page.isClosed()) await route.fulfill({json:fixture(data,mode,i),headers:{'Access-Control-Allow-Origin':url.origin}});
+    let json=fixture(data,mode,i);
+    if (mode==='reused' && json.wishes) {
+      const key=data.axis+'/'+data.cast.join(',');
+      const prior=cache.get(key);
+      if (prior) {
+        json={...prior,delivery:'reused'};
+        reused++;
+      } else {
+        const [lead,partner]=data.cast;
+        if (partner) json.wishes=[{lead,partner,want:'company'},{lead:partner,partner:lead,want:'play'}];
+        cache.set(key,json);
+      }
+    }
+    if (!page.isClosed()) await route.fulfill({json,headers:{'Access-Control-Allow-Origin':url.origin}});
   });
   await page.addInitScript(seed=>{
     Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
@@ -72,12 +86,13 @@ async function observe(width,mode,seed) {
   const stopped=await page.locator('.scene-control').getAttribute('aria-pressed')==='false';
   await page.close();
   const windows=[...new Set([5,25,seconds])].filter(t=>t<=seconds).map(t=>summarize(frames,t));
-  return {width,mode,seed,calls,outcomes,windows,errors,stopped,remains,total};
+  const offered=[...cache.values()].reduce((n,plan)=>n+plan.wishes.length,0);
+  return {width,mode,seed,calls,outcomes,windows,errors,stopped,remains,total,offered,reused};
 }
 
 try {
   const modes=(process.env.MODES||'fast,slow,offline').split(',');
-  assert.ok(modes.every(mode=>['fast','slow','offline','empty'].includes(mode)));
+  assert.ok(modes.every(mode=>['fast','slow','offline','empty','reused'].includes(mode)));
   const seed=Number(process.env.WORLD_SEED||431);
   const results=await Promise.all([1440,390].flatMap(w=>modes.map(mode=>observe(w,mode,seed))));
   console.log(JSON.stringify(results,null,2));
@@ -86,5 +101,10 @@ try {
     assert.ok(r.stopped && !r.remains && r.total===9 && !r.errors.length);
     assert.ok(all.largestGap<1000 && r.calls.length>0);
     assert.ok(!all.overlap && !all.blocked && all.links>0 && all.firstMs!==null && all.firstMs<5000);
+    if (r.mode==='reused' && r.offered) {
+      const ended=r.outcomes.filter(e=>e.kind==='wish' && e.result!=='waiting');
+      if (r.width===390 && seconds>=75) assert.ok(r.reused>0,'repeat the compact response at least once');
+      assert.ok(ended.length<=r.offered,'a reused batch must not restart an old invitation');
+    }
   }
 } finally { await browser.close(); }

@@ -444,13 +444,18 @@ function startDirector() {
         || !['generated', 'cached', 'shared', 'reused'].includes(data.delivery)) throw new Error('invalid_plan');
       outcomes.confirm(recess.execution.outcomes);
       control.dataset.plan = data.id;
+      cooldowns.set(key, performance.now() + 25000);
+      status(data.delivery, data.model);
+      // The relay can return the last batch while it cools down. Do not
+      // invite both friends a second time just because their turns took
+      // longer than the individual wish's cooldown. An empty batch still
+      // asks for quiet, and a visitor seeing a shared batch can use it.
+      if (proposals.length && data.delivery==='reused' && memory.some(m=>m.plan===data.id)) return;
       for (const {lead,partner} of proposals.length ? proposals : [{lead:stage.cast[0]}]) {
         recent.push({plan:data.id,lead,partner});
         if (recent.length>27) recent.shift();
       }
       wishes.offer(proposals,askedAt);
-      cooldowns.set(key, performance.now() + 25000);
-      status(data.delivery, data.model);
     } catch {
       if (request === ticket) {
         nextRequest = Math.max(nextRequest, performance.now() + 30000);
