@@ -203,6 +203,7 @@ function startDirector() {
       speech.textContent = entry.scene.line;
       label.append(speech);
       label.classList.add('is-speaking');
+      animate(speech, [{opacity:0},{offset:.12,opacity:1},{offset:.82,opacity:1},{opacity:0}]);
     }
     if (entry) {
       control.dataset.plan = entry.id;

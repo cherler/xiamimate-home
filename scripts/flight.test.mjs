@@ -56,3 +56,15 @@ test('L11: the nose waits for the reply, turns to a volunteer and the launch use
   assert.ok(phone.every(p => p.x <= 290 && p.y > 110));
   assert.ok(Math.sin(phone.at(-1).angle) > .95);
 });
+
+test('L18: a plane is visible at its source before a throw, not refolded during a relay',async()=>{
+  const {preparePlane}=await import('../assets/flight.mjs');
+  const path=arc({x:110,y:180},{x:505,y:195},{width:730,height:620},'throw');
+  const launch=preparePlane(path,1200,420);
+  assert.ok(launch.some(p=>p.scale>.55 && p.offset*1620<420 && Math.abs(p.x-110)<4));
+  assert.equal(launch[0].scale,0);
+  assert.deepEqual(launch.at(-1),path.at(-1));
+  assert.ok(launch.every((p,i)=>!i || launch[i-1].offset<p.offset));
+  const back=arc(path.at(-1),{x:110,y:180},{width:730,height:620},'return');
+  assert.deepEqual(preparePlane(back,970,0),back);
+});

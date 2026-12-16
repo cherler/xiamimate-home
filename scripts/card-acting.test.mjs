@@ -154,3 +154,15 @@ test('L10: a cue changes anticipation and focus while retaining the score and pe
     assert.equal(track.id, lead);
   }
 });
+
+test('L18: ordinary beats settle before the eyes do, a late beat still lands on time', () => {
+  const act=(lead,t)=>interpret({lead,partner:'chess',beats:[[21,1,1,1,1,1,1],[t,2,1,1,2,1,1]]}, lead,false,-1);
+  const a=act('runner',65), b=act('chaoshengli',65);
+  for(const track of [a,b]) {
+    assert.ok(track.poses.at(-2).length===1 && track.poses.at(-2)[0]<track.looks.at(-1)[0]);
+    assert.equal(track.poses.at(-1)[0],1);
+  }
+  assert.notDeepEqual(a.looks.at(-1),b.looks.at(-1));
+  const late=act('chess',99);
+  assert.equal(late.poses.at(-2)[0],.99);
+});

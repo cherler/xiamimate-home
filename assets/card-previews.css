@@ -15,7 +15,7 @@
 .feature-label > span { grid-area: 1 / 1; }
 .feature-category { opacity: calc(1 - var(--preview)); }
 .feature-action { opacity: var(--preview); }
-.feature-label.is-speaking > :not(.scene-line) { opacity: 0; transition: none; }
+.feature-label.is-speaking > :not(.scene-line) { opacity: 0; }
 .scene-line { color: var(--button-fill, #fff); }
 
 /* Keep the illustration's little clues clear of titles and live links. */

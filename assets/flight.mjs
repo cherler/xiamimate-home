@@ -99,18 +99,34 @@ export function offerPath(start, target, volunteer, reply, view) {
   }));
 }
 
+// Show the paper taking shape in a palm. Hands and faces use the original
+// clock, shifted by the same amount. Nothing pauses at a hand-off.
+export function preparePlane(path, duration, delay) {
+  if (!delay) return path;
+  const first=path[0], wait=delay/(duration+delay);
+  return [
+    first,
+    {...first,offset:.52*wait,scale:.63,angle:first.angle-.42,y:first.y+3},
+    {...first,offset:.77*wait,scale:.54,angle:first.angle-.25,y:first.y+2},
+    {...first,offset:wait,scale:.8},
+    ...path.slice(1).map(p=>({...p,offset:wait+(1-wait)*p.offset})),
+  ];
+}
+
 export function invitePlane(cue, view, lookFor) {
   const { reply } = cue.script;
   const lead = player(cue.from, lookFor), target = player(cue.to, lookFor);
   const other = cue.volunteer && player(cue.volunteer, lookFor);
   const prop = token(false), animations = [];
   const duration = reply === 'accept' ? 780 : other || reply === 'relent' ? 1540 : 1130;
+  const delay = 465;
   function run(el, frames, id) {
-    const anim = el.animate(frames, { duration, id, fill: 'both' });
+    const timing = el === prop ? {duration:duration+delay} : {duration,delay};
+    const anim = el.animate(frames, { ...timing, id, fill: 'both' });
     animations.push(anim);
     return anim;
   }
-  const path = offerPath(lead.palm, target.palm, other?.palm, reply, view);
+  const path = preparePlane(offerPath(lead.palm, target.palm, other?.palm, reply, view),duration,delay);
   const clock = run(prop, path.map(p => ({ offset: p.offset, transform: transform(p) })), 'paper-' + reply);
 
   function gaze(actor, start, toward, then, stays) {
@@ -173,13 +189,18 @@ export function toss(leg, view, lookFor, previous) {
   const pace = { playful: 880, curious: 975, bold: 920, shy: 1080 }[character(leg.from.id).nature];
   const duration = pace + Math.min(400, Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) * .43)
     + (leg.waving ? 210 : leg.memory ? 240 : 0);
+  const delay = previous || gift ? 0 : 420;
+  const last = leg.beat !== 'throw' || leg.script?.end === 'keep' || leg.memory;
   const animations = [];
   function run(el, frames, id = '') {
-    const animation = el.animate(frames, { duration, fill: 'both', id });
+    const timing = el === prop ? {duration:duration+delay} : {duration,delay};
+    const animation = el.animate(frames, { ...timing, fill: 'both', id });
     animations.push(animation);
     return animation;
   }
-  const clock = run(prop, points.map(p => ({ offset: p.offset, transform: transform(p) })), 'story-' + leg.beat);
+  const path = preparePlane(points,duration,delay);
+  const clock = run(prop, path.map(p => ({offset:p.offset,transform:transform(p),
+    opacity:last && p.offset===1 ? 0 : 1})), 'story-' + leg.beat);
   // Only a child who asked for the next turn raises a hand. It goes down
   // before the plane reaches the same spot beside the eyes.
   const hand = leg.waving && mitten(b.eyes);
@@ -202,7 +223,7 @@ export function toss(leg, view, lookFor, previous) {
       { offset: 0, opacity: previous && (!catching || (leg.script && ['throw', 'rescue'].includes(leg.beat))) ? 1 : 0 },
       { offset: .12, opacity: 1, scale: '1 1' }, { offset: blink - .04, scale: '1 1' },
       { offset: blink, scale: '1 .14' }, { offset: blink + .055, scale: '1 1.12' },
-      { offset: .91, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !gift && !leg.memory ? 1 : 0 },
+      { offset: .89, opacity: 1, scale: '1 1' }, { offset: 1, opacity: catching && !last ? 1 : 0 },
     ]);
     run(eyes.firstElementChild, points.map(({ offset, x, y }) => {
       // Recognize each other first, then follow the heart or the plane.

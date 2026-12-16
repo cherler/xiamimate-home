@@ -288,9 +288,9 @@ function expression(card, dir, walking, lookFor, run) {
   if (card.dataset.key === 'cards') {
     run(eyes.querySelector('.glance-mark'), fanFrames(walking ? dir : -dir, walking ? .45 : .66), 'owl-invite');
   }
-  const beats = walking ? [[0,0,0],[.05,1,-1],[.11,1,-1],[.14,1,1],[.46,1,1],[.5,1,0],[.65,1,0],[.71,1,1],[.89,1,1],[1,0,0]]
+  const beats = walking ? [[0,0,0],[.078,1,-1],[.11,1,-1],[.16,1,1],[.46,1,1],[.5,1,0],[.65,1,0],[.71,1,1],[.8,1,0],[.89,1,1],[1,0,0]]
     : [[0,0,0],[.34,0,0],[.4,1,-1],[.63,1,-1],[.66,1,0],[.78,1,0],[.82,1,-1],[.98,0,0],[1,0,0]];
-  run(eyes, beats.map(([offset,opacity]) => ({ offset, opacity, scale: offset === .65 || offset === .78 ? '1 .08' : '1 1' })));
+  run(eyes, beats.map(([offset,opacity]) => ({ offset, opacity, scale: !opacity || offset === .65 || offset === .78 ? '1 .08' : '1 1' })));
   run(eyes.firstElementChild, beats.map(([offset, , side]) => ({ offset,
     translate: (side * dir * 5) + 'px ' + (side ? walking ? 0 : -3 : 2) + 'px' })));
 }

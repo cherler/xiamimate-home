@@ -231,6 +231,10 @@ export function interpret(scene, id, vertical, direction) {
     tilt = Math.max(-4, Math.min(4, tilt));
     poses.push(vertical ? [t, lift, reach, tilt, 1, easing] : [t, reach, lift, tilt, 1, easing]);
   }
+  // Let the body settle before the last sidelong look. Keep late accents
+  // where the director placed them, even if it means skipping that pause.
+  const still = Math.max(.785, poses.at(-1)[0]+.065);
+  if (still < .88) poses.push([still]);
   poses.push([1]);
   const glance = Math.max(.24, Math.min(.68, accent));
   let looks = [[0, side], [glance, side], [glance + .12, scene.partner ? 0 : -side], [.88, side]];
@@ -239,6 +243,11 @@ export function interpret(scene, id, vertical, direction) {
     if (gesture === 'peek') looks = [[0,0], [.18,side], [.33,0], [.59,side], [.88,side]];
     if (gesture === 'shield') looks = [[0,-side], [.15,side], [.74,side], [.88,0]];
     if (gesture === 'listen' || gesture === 'echo') looks = [[0,0], [.22,side], [.78,side], [.91,0,1]];
+  }
+  if (still < .88) {
+    const check = ['messenger','guardian','skater','rascal'].includes(personality.trait);
+    looks = looks.filter(([at])=>at<.805);
+    looks.push([.81, 0, check ? .6 : 0], [.91, check ? side : 0, check ? 0 : .85]);
   }
   return { id, poses, side, accent, appear: delay, blink: glance + .09, end: .98, looks };
 }
@@ -298,10 +307,10 @@ export function showLook(face, track, vertical, animate) {
   const [pupils, mark] = eyes.children;
   animate(eyes, [
     { offset: 0, opacity: 0 }, { offset: appear, opacity: 0, transform: 'translateY(5px) scale(.75,.08)' },
-    { offset: appear + .046, opacity: 1, transform: 'scale(1,1.12)' },
-    { offset: appear + .08, transform: 'none' }, { offset: blink - .025, transform: 'none' },
+    { offset: appear + .076, opacity: 1, transform: 'scale(1,1.045)' },
+    { offset: appear + .108, transform: 'none' }, { offset: blink - .025, transform: 'none' },
     { offset: blink, transform: 'scaleY(.08)' }, { offset: blink + .026, transform: 'none' },
-    { offset: end - .045, opacity: 1, transform: 'none' },
+    { offset: end - .078, opacity: 1, transform: 'none' },
     { offset: end, opacity: 0, transform: 'scale(1,.1)' }, { offset: 1, opacity: 0 },
   ]);
   animate(pupils, looks.map(([offset, dir, down = 0]) => ({
