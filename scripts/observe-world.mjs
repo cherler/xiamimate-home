@@ -88,7 +88,7 @@ async function observe(width,mode,seed) {
   const {frames,outcomes,moments}=await page.evaluate(()=>window.samples);
   await page.locator('.scene-control').click();
   await page.waitForTimeout(400);
-  const remains=await page.locator('.walking,.habit-antenna,.habit-item,.story-flight,.prop-play,.jade-dragon').count();
+  const remains=await page.locator('.walking,.habit-antenna,.habit-item,.caught-blush,.story-flight,.prop-play,.jade-dragon').count();
   const total=await page.locator('.app-card:visible').count();
   const stopped=await page.locator('.scene-control').getAttribute('aria-pressed')==='false';
   await page.close();
@@ -108,6 +108,16 @@ try {
     assert.ok(r.stopped && !r.remains && r.total===9 && !r.errors.length);
     assert.ok(all.largestGap<1000 && r.calls.length>0);
     assert.ok(!all.overlap && !all.blocked && all.links>0 && all.firstMs!==null && all.firstMs<5000);
+    const attempts=r.moments.filter(m=>m.echo && !m.answer);
+    for (const [i,m] of attempts.entries()) {
+      // A look can start up to two seconds before it is committed. Allow
+      // a sample's slack at either end when checking the 24s memory.
+      assert.ok(r.moments.some(look=>look.starter===m.to && look.watching===m.starter && look.cue===m.echo
+        && m.at-look.at>=3700 && m.at-look.at<=26200),'the same neighbor must first see this gesture');
+      const samePair=old=>[old.starter,old.to].every(id=>id===m.starter || id===m.to);
+      assert.ok(attempts.slice(0,i).every(old=>m.at-old.at>=(samePair(old)?49800:20800)),
+        'a copy cannot immediately bounce to another onlooker');
+    }
     if (r.mode==='reused' && r.offered) {
       const ended=r.outcomes.filter(e=>e.kind==='wish' && e.result!=='waiting');
       if (r.width===390 && seconds>=75) assert.ok(r.reused>0,'repeat the compact response at least once');

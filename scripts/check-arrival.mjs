@@ -10,6 +10,7 @@ const idle='.scene-control[data-director]';
 
 async function exercise(width, scenario) {
   const mobile=width<600;
+  const fast=scenario==='fast' || scenario==='return';
   const page=await browser.newPage({viewport:{width,height:mobile?844:950},
     isMobile:mobile,hasTouch:mobile,colorScheme:mobile?'dark':'light',
     javaScriptEnabled:scenario!=='static',reducedMotion:scenario==='reduce'?'reduce':'no-preference'});
@@ -36,14 +37,18 @@ async function exercise(width, scenario) {
     if(scenario==='fail' && target.pathname.endsWith('.webp')) return route.abort();
     return route.continue();
   });
-  await page.addInitScript(()=>{
+  await page.addInitScript(reproduceReturn=>{
+    if(reproduceReturn) {
+      let seed=1103;
+      Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+    }
     window.cues=[];
     new MutationObserver(list=>{
       for(const item of list) {
         if(item.target.dataset.cue) window.cues.push(item.target.dataset.starter);
       }
     }).observe(document,{attributes:true,attributeFilter:['data-cue'],subtree:true});
-  });
+  },scenario==='return');
   const n=()=>page.locator('.app-card:visible').count();
   const cues=()=>page.evaluate(()=>window.cues);
   const ready=()=>page.waitForSelector(idle,{state:'attached'});
@@ -105,12 +110,12 @@ async function exercise(width, scenario) {
         await page.waitForURL('**/runner/',{waitUntil:'commit'});
       }
     } else {
-      if(scenario==='fast') release();
+      if(fast) release();
       await page.waitForSelector(first);
       assert.equal((await cues()).length,1);
       const actor=(await cues())[0];
       assert.ok((mobile?['runner','cards']:['runner','cards','chess']).includes(actor));
-      if(scenario!=='fast') assert.equal(requests,0);
+      if(!fast) assert.equal(requests,0);
       if(scenario==='pause') await press('.scene-control');
       if(scenario==='filter') await press('button[data-filter=learning]');
       if(scenario==='esc') await page.keyboard.press('Escape');
@@ -139,7 +144,15 @@ async function exercise(width, scenario) {
         }
         assert.equal(await page.locator('.habit-item').count(),0);
       }
-      await page.waitForTimeout(scenario==='fast'?3400:scenario==='handoff'?2200:1300);
+      if (fast) {
+        // A 1.06s clue + a 2.30s step + 470ms homeward can still be
+        // returning at 3.4s. Wait for that same opening to actually end.
+        const step='.application-gallery[data-recess="tiptoe"]';
+        if (scenario==='return' && !mobile) await page.waitForSelector(step);
+        await page.waitForSelector('.application-gallery:not([data-cue]):not([data-recess])',
+          {state:'attached',timeout:4400});
+        await page.waitForTimeout(500);
+      } else await page.waitForTimeout(scenario==='handoff'?2200:1300);
       assert.equal((await cues()).length,1,'only one opening');
       assert.equal(await page.locator('.habit-item,.walking,.prop-play').count(),0);
       if(scenario==='filter') assert.equal(await n(),1);
@@ -153,6 +166,6 @@ async function exercise(width, scenario) {
   } finally { release(); await page.close(); }
 }
 try {
-  for(const mode of (process.env.MODES||'handoff,takeover,late,fast,pause,filter,esc,reduce,reduce-mid,fail,solo,static,links,coffee').split(','))
+  for(const mode of (process.env.MODES||'handoff,takeover,late,fast,return,pause,filter,esc,reduce,reduce-mid,fail,solo,static,links,coffee').split(','))
     await Promise.all([1440,390].map(w=>exercise(w,mode)));
 } finally { await browser.close(); }
