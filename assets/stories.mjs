@@ -74,7 +74,7 @@ function distance(a, b) {
 
 // Only the current throw exists. The next player is chosen at the catch,
 // after a new score, a change of seat or someone leaving can affect it.
-export function createStories({ energy, goal, encourage }, { avoiding, opinion, recentlySeen, declined, helped }, random) {
+export function createStories({ energy, goal, encourage, mood }, { avoiding, opinion, recentlySeen, declined, helped, cautious }, random) {
   let nextGift = 0;
   // One plane, and at most one outstanding thank-you per child. Keep IDs,
   // never seats, DOM nodes, timers or a copy of the director's proposal.
@@ -99,7 +99,12 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     } else if (leg.beat !== 'return') {
       pending.set('plane', { from: owner, to: leg.from.id, beat: 'return', since: now });
     }
-    return { watch: owner };
+    if (!leg.live) return { watch: owner };
+    // Complete a record for the existing outcome protocol only now. A raised
+    // hand is not a receipt if the volunteer has since stepped away.
+    const script = { end: 'keep', ...leg.script };
+    if (script.reply === 'decline' && leg.beat !== 'rescue') delete script.join;
+    return { watch: owner, script };
   }
 
   function followUp(actors, view, now, meeting) {
@@ -113,6 +118,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
       const from = group.find(a => a.id === idea.from);
       const to = group.find(a => a.id === idea.to);
       if (!close(from, to, now) || energy(from.id, now) < 2 || energy(to.id, now) < 2) continue;
+      if (cautious(from.id, to.id, now) || cautious(to.id, from.id, now)) continue;
       // Once launched, cancellation must not cause another attempt.
       pending.delete(key);
       return { from, to, beat: idea.beat, memory: true };
@@ -167,14 +173,45 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     return best;
   }
 
+  function fold(lead, peer, actors, view, now) {
+    const pair = offer({ lead: lead.id, to: peer.id }, actors, view, now);
+    if (!pair || cautious(lead.id, peer.id, now)) return null;
+    return { from: pair.from, to: pair.to, beat: 'fold' };
+  }
+
+  const shy = (id, now) => (mood(id, now) || character(id).nature) === 'shy';
+
+  // The target sees the paper after the fold. If it declines, someone
+  // within reach of the sender can volunteer without joining the flight yet.
+  function replyTo(leg, actors, view, now) {
+    const pair = fold(leg.from, leg.to, actors, view, now);
+    if (!pair) return null;
+    const { from, to } = pair;
+    const timid = shy(to.id, now);
+    const friend = character(to.id).friend === from.id;
+    const interest = .75 + (friend ? .1 : 0) + .07 * opinion(to.id, from.id, now)
+      + (recentlySeen(to.id, now) ? .08 : 0) - (timid ? .2 : 0);
+    const chance = cautious(to.id, from.id, now) ? 0 : Math.min(.93, interest);
+    const roll = random();
+    const reply = roll >= chance ? 'decline' : roll < chance * (timid ? .45 : .7) ? 'accept' : 'relent';
+    const other = reply === 'decline' && neighbor(from, visible(actors, view), now, to.id, false, true);
+    const volunteer = other && (other.waving || random() < .65) ? other.actor : null;
+    const script = { lead: from.id, to: to.id, reply, ...(volunteer && { join: volunteer.id }) };
+    return { from, to, volunteer, script, live: true };
+  }
+
   function answer(cue, actors, view, now) {
     const { script } = cue;
     const fresh = offer(script, actors, view, now);
     if (!fresh) return null;
     const { from, to, volunteer } = fresh;
-    if (script.reply !== 'decline') return { next: { from, to, beat: 'throw', script } };
-    if (!cue.volunteer || !volunteer) return finishPaper(cue, from.id, now);
-    return { next: { from, to: volunteer, beat: 'rescue', script } };
+    const state = cue.live ? { live: true } : {};
+    if (cue.live && (cautious(from.id, to.id, now)
+      || (script.reply !== 'decline' && cautious(to.id, from.id, now)))) return null;
+    if (script.reply !== 'decline') return { next: { from, to, beat: 'throw', script, ...state } };
+    if (!cue.volunteer || !volunteer || (cue.live && (cautious(volunteer.id, from.id, now)
+      || cautious(from.id, volunteer.id, now)))) return finishPaper(cue, from.id, now);
+    return { next: { from, to: volunteer, beat: 'rescue', script, ...state } };
   }
 
   function open(plan, actors, view, now) {
@@ -185,7 +222,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     return { from, to, beat: 'throw' };
   }
 
-  function neighbor(from, group, now, except, sharing) {
+  function neighbor(from, group, now, except, sharing, interestedOnly = false) {
     const me = character(from.id);
     const wants = (a, b) => goal(a, 'play', now)?.to === b || goal(a, 'call', now)?.to === b;
     let best, high = -Infinity;
@@ -200,6 +237,8 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
       const friend = me.friend === id || character(id).friend === from.id;
       const trust = opinion(id, from.id, now) + opinion(from.id, id, now);
       const tired = 4 - energy(id, now);
+      if (interestedOnly && ((!invited && !noticed && !friend && trust <= .48)
+        || cautious(id, from.id, now) || cautious(from.id, id, now) || avoiding(id, from.id, now))) continue;
       if (sharing && !tired && !friend && trust <= 0) continue;
       if (!sharing && (tired > 2 || (me.nature === 'shy' && !invited && trust <= 0))) continue;
       const motive = sharing ? tired * 6 : invited ? 9 : noticed ? 4 : 0;
@@ -237,6 +276,7 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     const catcher = group.find(a => a.id === leg.to.id);
     const sender = group.find(a => a.id === leg.from.id);
     if (!catcher || !sender || avoiding(sender.id, catcher.id, now)) return null;
+    if (leg.live && !close(sender, catcher, now)) return null;
     if (leg.beat === 'share' || leg.beat === 'thanks') {
       if (leg.beat === 'share') rememberHelp(catcher.id, sender.id, now);
       encourage(catcher.id, leg.beat === 'thanks' ? 'bold' : 'playful', now);
@@ -244,6 +284,19 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
       return null;
     }
     if (leg.memory) return null;
+    if (leg.live && leg.beat === 'throw') {
+      if (energy(catcher.id, now) < 2) return finishPaper(leg, catcher.id, now);
+      const other = neighbor(catcher, group, now, sender.id, false, true);
+      const roll = random();
+      const pass = other && roll < (other.waving ? .88 : .42);
+      const sendBack = roll < (shy(catcher.id, now) ? .29 : .52) + .06 * opinion(catcher.id, sender.id, now)
+        && close(catcher, sender, now) && !cautious(catcher.id, sender.id, now) && energy(sender.id, now) >= 2;
+      if (!pass && !sendBack) return finishPaper(leg, catcher.id, now);
+      const end = pass ? 'pass' : 'return';
+      const to = pass ? other.actor : sender;
+      const script = { ...leg.script, end, ...(pass && { join: to.id }) };
+      return { next: { from: catcher, to, beat: end, waving: !!(pass && other.waving), script, live: true } };
+    }
     if (leg.script) {
       const { end, join } = leg.script;
       if (leg.beat === 'throw' && end !== 'keep' && energy(catcher.id, now) >= 2) {
@@ -260,5 +313,6 @@ export function createStories({ energy, goal, encourage }, { avoiding, opinion, 
     }
     return finishPaper(leg, catcher.id, now);
   }
-  return { seats, pick, offer, answer, open, after, land, followUp };
+  function clear() { pending.clear(); nextGift = 0; }
+  return { seats, pick, offer, fold, replyTo, answer, open, after, land, followUp, clear };
 }

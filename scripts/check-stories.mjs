@@ -16,6 +16,8 @@ async function visit(width,seed,scenario) {
   await page.addInitScript(seed=>{
     Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
     const trace=window.trace=[];
+    window.results=[];
+    document.addEventListener('card-outcome',e=>window.results.push(e.detail),true);
     let previous='';
     new MutationObserver(()=>{
       const d=document.querySelector('.application-gallery')?.dataset;
@@ -30,31 +32,57 @@ async function visit(width,seed,scenario) {
     const gallery=page.locator('.application-gallery');
     const read=()=>gallery.evaluate(el=>({...el.dataset}));
     const wait=attr=>page.locator('.application-gallery'+attr).waitFor();
-    await wait('[data-echo]');
-    const {starter,to,echo}=await read();
-    const history=await page.evaluate(()=>window.trace);
-    const source=history.find(e=>e.watching===starter && e.starter===to && e.cue===echo);
-    assert.ok(source && history.at(-1).time-source.time>=3900);
-    const owners=()=>page.locator('.habit-item[data-owner]').evaluateAll(nodes=>
-      nodes.map(n=>[n.dataset.owner,n.closest('.app-card').dataset.key]));
-    assert.deepEqual(await owners(),[[starter,starter]]);
-    if (scenario==='interrupt') {
-      await page.keyboard.press('Escape');
-    } else {
-      await wait('[data-echo][data-answer]');
-      assert.equal((await read()).answer,scenario);
-      if (scenario==='encourage') assert.deepEqual((await owners()).sort(),[[starter,starter],[to,to]].sort());
-      if (scenario==='caught') await page.locator('.caught-blush').waitFor();
-      await page.locator('[data-echo]').waitFor({state:'detached'});
+    async function plane() {
+      const replies=()=>page.evaluate(()=>window.results.filter(r=>r.kind==='paper'));
+      await wait('[data-story=fold]');
+      const {from,to}=await read();
+      const prop=page.locator('.story-flight');
+      assert.equal(await prop.count(),1);
+      assert.equal(await prop.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+      assert.deepEqual(await replies(),[]);
+      if (scenario==='cancel-fold') {
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await replies(),[]);
+        return;
+      }
+      await wait('[data-story=relent]');
+      await wait('[data-story=throw]');
+      assert.deepEqual(await replies(),[]);
+      await wait('[data-story=tuck]');
+      assert.equal((await read()).from,to);
+      assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'relent',end:'keep',result:'done',owner:to}]);
+      await prop.waitFor({state:'detached'});
     }
+    async function echo() {
+      await wait('[data-echo]');
+      const {starter,to,echo}=await read();
+      const history=await page.evaluate(()=>window.trace);
+      const source=history.find(e=>e.watching===starter && e.starter===to && e.cue===echo);
+      assert.ok(source && history.at(-1).time-source.time>=3900);
+      const owners=()=>page.locator('.habit-item[data-owner]').evaluateAll(nodes=>
+        nodes.map(n=>[n.dataset.owner,n.closest('.app-card').dataset.key]));
+      assert.deepEqual(await owners(),[[starter,starter]]);
+      if (scenario==='interrupt') {
+        await page.keyboard.press('Escape');
+      } else {
+        await wait('[data-echo][data-answer]');
+        assert.equal((await read()).answer,scenario);
+        if (scenario==='encourage') assert.deepEqual((await owners()).sort(),[[starter,starter],[to,to]].sort());
+        if (scenario==='caught') await page.locator('.caught-blush').waitFor();
+        await page.locator('[data-echo]').waitFor({state:'detached'});
+      }
+    }
+    if (scenario==='tuck' || scenario==='cancel-fold') await plane();
+    else await echo();
     await page.locator('.scene-control').click();
     await page.waitForTimeout(400);
     assert.equal(await page.locator('.habit-item,.caught-blush,.story-flight,.walking,.prop-play').count(),0);
     assert.deepEqual(await read(),{filter:'featured'});
     assert.deepEqual(errors,[]);
-    console.log('ok',width,seed,starter,echo,to,scenario);
+    console.log('ok',width,seed,scenario);
   } finally { await page.close(); }
 }
 try {
-  await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt')]);
+  await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt'),
+    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold')]);
 } finally {await browser.close();}

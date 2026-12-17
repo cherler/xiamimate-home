@@ -113,30 +113,65 @@ export function preparePlane(path, duration, delay) {
   ];
 }
 
-export function invitePlane(cue, view, lookFor) {
+// The paper can stop here in either hand. Keep one stage clock for the
+// plane and the eyes, and hand the exact final pose to the next gesture.
+function inHand(actor, eyes, path, id, duration, folding) {
+  const prop = token(false);
+  const timing = { duration, fill: 'both' };
+  const clock = prop.animate(path.map(p => ({ offset: p.offset, transform: transform(p) })), { ...timing, id });
+  const glance = eyes.animate(folding
+    ? [{opacity:0}, {opacity:1,offset:.34}, {opacity:1}]
+    : [{opacity:1}, {opacity:1,offset:.49}, {opacity:0,scale:'1 .25'}], timing);
+  const look = eyes.firstElementChild.animate([{translate:'-3px 3px'}, {translate:'-3px 3px'}], timing);
+  return {
+    clock, end: path.at(-1),
+    involves: card => card === actor.card,
+    stop() { clock.cancel(); glance.cancel(); look.cancel(); prop.remove(); },
+  };
+}
+
+export function foldPlane(leg, view, lookFor) {
+  const { palm, eyes } = player(leg.from, lookFor);
+  const target = player(leg.to, lookFor).palm;
+  const first = { offset: 0, scale: 0, angle: Math.atan2(target.y - palm.y, target.x - palm.x),
+    x: clamp(palm.x, 30, view.width - 30), y: clamp(palm.y + 5, 30, view.height - 33) };
+  const part = inHand(leg.from, eyes, preparePlane([first], 0, 540), 'paper-fold', 540, true);
+  part.involves = card => card === leg.from.card || card === leg.to.card;
+  return part;
+}
+
+export function pocketPlane(actor, pose, lookFor) {
+  const { eyes } = player(actor, lookFor);
+  const path = [{ ...pose, offset: 0 }, { ...pose, offset: .4, y: pose.y - 3, angle: pose.angle - .19 },
+    { ...pose, offset: 1, scale: 0, x: pose.x + 6, y: pose.y + 9, angle: pose.angle + .42 }];
+  return inHand(actor, eyes, path, 'paper-tuck', 430, false);
+}
+
+export function invitePlane(cue, view, lookFor, previous) {
   const { reply } = cue.script;
   const lead = player(cue.from, lookFor), target = player(cue.to, lookFor);
   const other = cue.volunteer && player(cue.volunteer, lookFor);
   const prop = token(false), animations = [];
   const duration = reply === 'accept' ? 780 : other || reply === 'relent' ? 1540 : 1130;
-  const delay = 465;
   function run(el, frames, id) {
-    const timing = el === prop ? {duration:duration+delay} : {duration,delay};
-    const anim = el.animate(frames, { ...timing, id, fill: 'both' });
+    const anim = el.animate(frames, { duration, id, fill: 'both' });
     animations.push(anim);
     return anim;
   }
-  const path = preparePlane(offerPath(lead.palm, target.palm, other?.palm, reply, view),duration,delay);
+  const path = offerPath(lead.palm, target.palm, other?.palm, reply, view);
+  path[0] = { ...previous, offset: 0 };
   const clock = run(prop, path.map(p => ({ offset: p.offset, transform: transform(p) })), 'paper-' + reply);
 
   function gaze(actor, start, toward, then, stays) {
-    run(actor.eyes, [{ offset: 0, opacity: 0 }, { offset: start, opacity: 0, scale: '1 .2' },
+    const ready = actor === lead;
+    run(actor.eyes, [{ offset: 0, opacity: ready ? 1 : 0 }, { offset: start, opacity: ready ? 1 : 0, scale: ready ? '1 1' : '1 .2' },
       { offset: start + .06, opacity: 1, scale: '1 1' }, { offset: .87, opacity: 1 }, { offset: 1, opacity: stays ? 1 : 0 }]);
     const look = (offset, p) => {
       const dx = p.at.x - actor.at.x, dy = p.at.y - actor.at.y, d = Math.max(1, Math.hypot(dx,dy));
       return { offset, translate: (5 * dx / d) + 'px ' + (4 * dy / d) + 'px' };
     };
-    run(actor.eyes.firstElementChild, [look(0, toward), look(.6, toward), look(.68, then), look(1, then)]);
+    run(actor.eyes.firstElementChild, [...(ready ? [{offset:0,translate:'-3px 3px'}] : []),
+      look(ready ? .14 : 0, toward), look(.6, toward), look(.68, then), look(1, then)]);
   }
   function gesture(actor, frames, id) {
     const size = view.mobile ? .72 : 1;

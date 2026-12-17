@@ -8,7 +8,7 @@ import { createMotives } from './motives.mjs?v=wishes-19';
 import { createMimicry } from './mimicry.mjs';
 import { imitate } from './imitation.mjs';
 import { beginHint, recognize } from './anticipation.mjs?v=wishes-19';
-import { invitePlane, toss } from './flight.mjs?v=wishes-19';
+import { foldPlane, invitePlane, pocketPlane, toss } from './flight.mjs?v=stories-23';
 import { nearest, respond } from './perception.mjs?v=world-1';
 import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
 import { bodyFrames, interpret, lookFor, mitten, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
@@ -384,29 +384,31 @@ export function startDirector(gallery, control, rhythm, opening) {
     gallery.dataset.storySource = leg.memory ? 'memory' : 'local';
     gallery.dataset.from = from.id;
     gallery.dataset.to = to.id;
-    if (script) interrupt = () => paperResult(script);
+    if (script?.end) interrupt = () => paperResult(script);
     showReaction(part, (actors, screen, now) => {
-      const caught = decide(leg, actors, screen, now);
+      const present = actors.filter(a => !wishes.resting(a.id, now));
+      const caught = decide(leg, present, screen, now);
+      if (leg.beat === 'fold') {
+        if (caught) playPaper(invitePlane(caught, screen, lookFor, part.end), caught, playmates.stories.answer);
+        return;
+      }
       if (caught?.next) return deliver(caught.next, screen, part.end);
-      if (script) paperResult(script, caught?.watch);
+      const actual = caught?.script || script;
+      if (actual?.end) paperResult(actual, caught?.watch);
       // A patrol may happen to meet the catcher. The catch itself never
       // schedules a patrol or advances the travel clock.
-      if (caught?.watch) caughtPlane = {owner:caught.watch, pose:part.end, until:now+24000};
+      if (!caught?.watch) return;
+      if (leg.beat) caughtPlane = {owner:caught.watch, pose:part.end, until:now+24000};
+      if (leg.live && (!leg.beat || leg.beat === 'throw')) {
+        const owner = leg.beat ? to : from;
+        Object.assign(gallery.dataset, { story:'tuck', storySource:'local', from:owner.id });
+        showReaction(pocketPlane(owner, part.end, lookFor), () => {}, [from.id, to.id]);
+      }
     }, [from.id, to.id]);
   }
 
-  function offerPaper(script) {
-    const view = viewport();
-    const cue = playmates.stories.offer(script, actorsOnScreen(), view, performance.now());
-    if (!cue) {
-      paperResult(script);
-      settle([]);
-      return;
-    }
-    playPaper(invitePlane(cue, view, lookFor), cue, playmates.stories.answer);
-  }
-
   function deliver(leg, view, previous) {
+    if (leg.memory && leg.beat === 'return') caughtPlane = null;
     playPaper(toss(leg, view, lookFor, previous), leg, playmates.stories.land);
   }
 
@@ -546,29 +548,18 @@ export function startDirector(gallery, control, rhythm, opening) {
   }
 
   function paperPlay(group, actors, view, now) {
-    const leg = playmates.stories.followUp(actors, view, now);
+    const {lead, peer} = group;
+    if (!peer) return false;
+    const leg = playmates.stories.followUp(actors, view, now, [lead.id, peer.id]);
     if (leg) {
       deliver(leg, view);
       return true;
     }
     if (now < nextPaper) return false;
-    if (!group.peer) return false;
-    const {lead,peer}=group;
-    if (Math.random()<.54) {
-      const cautious=playmates.mind(peer.id,now).mood==='shy' || character(peer.id).nature==='shy';
-      const chance=Math.random();
-      const reply=chance < (cautious ? .32 : .12) ? 'decline' : chance<.47 ? 'relent' : 'accept';
-      const script={lead:lead.id,to:peer.id,reply,end:reply!=='decline' && Math.random()<.36?'return':'keep'};
-      if (playmates.stories.offer(script,actors,view,now)) {
-        nextPaper=now+24000;
-        offerPaper(script);
-        return true;
-      }
-    }
-    const pass = playmates.stories.open({kind:'tiptoe', lead:group.lead, target:group.peer}, actors, view, now);
-    if (!pass) return false;
+    const cue = playmates.stories.fold(lead, peer, actors, view, now);
+    if (!cue) return false;
     nextPaper = now + 24000;
-    deliver(pass, view);
+    playPaper(foldPlane(cue, view, lookFor), cue, playmates.stories.replyTo);
     return true;
   }
 
@@ -677,6 +668,7 @@ export function startDirector(gallery, control, rhythm, opening) {
   function lineUp() {
     motives.clear();
     mimicry.clear();
+    playmates.stories.clear();
     playmates.forgetExperiences();
     wishes.clear(performance.now());
     if (request) { request.abort(); request=null; }
