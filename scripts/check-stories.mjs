@@ -33,6 +33,22 @@ async function visit(width,seed,scenario) {
     const read=()=>gallery.evaluate(el=>({...el.dataset}));
     // The 430 ms tuck can fall entirely between two locator retries.
     const wait=attr=>page.waitForFunction(attr=>!!document.querySelector('.application-gallery'+attr),attr);
+    async function handsAt(stage,progress,owner,gripping) {
+      await page.waitForFunction(({stage,progress})=>{
+        const clock=document.querySelector('.story-flight')?.getAnimations()[0];
+        return clock?.id===stage && clock.effect.getComputedTiming().progress>=progress;
+      },{stage,progress});
+      const info=await page.evaluate(owner=>{
+        const hands=[...document.querySelectorAll('.paper-hands [data-owner="'+owner+'"]')];
+        return {
+          count:hands.length,
+          free:hands.every(e=>getComputedStyle(e).pointerEvents==='none' && e.getBoundingClientRect().width>=28),
+          closed:hands.filter(e=>getComputedStyle(e.querySelector('.gripping')).opacity==='1').length,
+          planes:document.querySelectorAll('.story-flight').length,
+        };
+      },owner);
+      assert.deepEqual(info,{count:2,free:true,closed:gripping?2:0,planes:1},stage);
+    }
     async function checkOffer(from,to) {
       await page.waitForFunction(()=>{
         const a=document.querySelector('.story-flight')?.getAnimations()[0];
@@ -92,12 +108,47 @@ async function visit(width,seed,scenario) {
         assert.deepEqual(await replies(),[]);
         return;
       }
+      await handsAt('paper-relent',.715,'peer',false);
+      assert.equal(await page.locator('.prop-answer').evaluate(e=>e.getBoundingClientRect().height),0);
+      if(scenario==='cancel-reach' || scenario==='tap-reach') {
+        if(scenario==='tap-reach') await useLink('.app-card[data-key="'+to+'"]');
+        else await page.keyboard.press('Escape');
+        assert.deepEqual(await replies(),[]);
+        return;
+      }
       await wait('[data-story=throw]');
       assert.deepEqual(await replies(),[]);
+      await handsAt('story-throw',.65,'peer',true);
+      if (scenario==='cancel-catch') {
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await prop.waitFor({state:'detached',timeout:1000});
+        assert.deepEqual(await replies(),[]);
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        return;
+      }
       await wait('[data-story=tuck]');
       assert.equal((await read()).from,to);
       assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'relent',end:'keep',result:'done',owner:to}]);
       await prop.waitFor({state:'detached'});
+    }
+    async function returnFlight() {
+      await page.waitForFunction(()=>!!document.querySelector('.application-gallery[data-story=accept]'),null,{timeout:45000});
+      const {from,to}=await read();
+      await handsAt('story-throw',.69,'peer',true);
+      await handsAt('story-return',.12,'peer',true);
+      const back=await read();
+      assert.deepEqual([back.from,back.to],[to,from]);
+      const replies=()=>page.evaluate(()=>window.results.filter(r=>r.kind==='paper'));
+      assert.deepEqual(await replies(),[]);
+      if(scenario==='cancel-return') {
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'accept',end:'return',result:'interrupted'}]);
+        return;
+      }
+      await handsAt('story-return',.8,'giver',true);
+      await wait('[data-story=tuck]');
+      assert.equal((await read()).from,from);
+      assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'accept',end:'return',owner:from,result:'done'}]);
     }
     async function echo() {
       await wait('[data-echo]');
@@ -127,7 +178,11 @@ async function visit(width,seed,scenario) {
       });
       assert.equal(await page.locator('.prop-play .gripping').evaluateAll(els=>
         els.filter(el=>getComputedStyle(el).opacity==='1').length),2,'both hands grip before the release');
-      const point = await page.locator('.walking .card-primary').evaluate(el=>{
+      await useLink('.walking');
+      assert.deepEqual(await page.evaluate(()=>window.results.filter(r=>r.kind==='bond')),[]);
+    }
+    async function useLink(card) {
+      const point = await page.locator(card+' .card-primary').evaluate(el=>{
         const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
         if (!el.contains(document.elementFromPoint(x,y))) throw Error('link covered');
         el.addEventListener('click',e=>{
@@ -140,10 +195,10 @@ async function visit(width,seed,scenario) {
       else await page.mouse.click(point.x,point.y);
       await page.locator('.prop-play').waitFor({state:'detached',timeout:1000});
       assert.equal(await page.evaluate(()=>window.used),point.href);
-      assert.deepEqual(await page.evaluate(()=>window.results.filter(r=>r.kind==='bond')),[]);
     }
     if (scenario==='interrupt-tug') await interruptTug();
-    else if (['tuck','cancel-fold','cancel-offer','wary'].includes(scenario)) await plane();
+    else if (scenario==='return' || scenario==='cancel-return') await returnFlight();
+    else if (['tuck','cancel-fold','cancel-offer','cancel-reach','tap-reach','cancel-catch','wary'].includes(scenario)) await plane();
     else await echo();
     await page.locator('.scene-control').click();
     await page.waitForTimeout(400);
@@ -156,5 +211,7 @@ async function visit(width,seed,scenario) {
 try {
   await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt'),
     visit(1440,1103,'interrupt-tug'),visit(390,977,'interrupt-tug'),
-    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,1430,'cancel-offer'),visit(390,8453,'wary')]);
+    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,1430,'cancel-offer'),visit(390,8453,'wary'),
+    visit(390,1430,'cancel-reach'),visit(390,1430,'cancel-catch'),visit(1440,8453,'return'),
+    visit(1440,8453,'cancel-return'), visit(390,1430,'tap-reach')]);
 } finally {await browser.close();}

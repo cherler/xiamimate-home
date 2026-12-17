@@ -408,12 +408,13 @@ export function startDirector(gallery, control, rhythm, opening) {
       if (actual?.end) paperResult(actual, caught?.watch);
       // A patrol may happen to meet the catcher. The catch itself never
       // schedules a patrol or advances the travel clock.
-      if (!caught?.watch) return;
-      if (leg.beat) caughtPlane = {owner:caught.watch, pose:part.end, until:now+24000};
-      if (leg.live && (!leg.beat || leg.beat === 'throw')) {
+      const recalled=leg.memory && leg.beat==='return';
+      if (!caught?.watch && !recalled) return;
+      if (leg.beat && caught?.watch) caughtPlane = {owner:caught.watch, pose:part.end, until:now+24000};
+      if (leg.live || recalled) {
         const owner = leg.beat ? to : from;
-        Object.assign(gallery.dataset, { story:'tuck', storySource:'local', from:owner.id });
-        showReaction(pocketPlane(owner, part.end, lookFor), () => {}, [from.id, to.id]);
+        Object.assign(gallery.dataset, { story:'tuck', storySource:recalled?'memory':'local', from:owner.id });
+        showReaction(pocketPlane(owner, part.end, lookFor, part.owner), () => {}, [from.id, to.id]);
       }
     }, [from.id, to.id]);
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arc, offerPath, offerDuration } from '../assets/flight.mjs';
+import { arc, offerPath, offerDuration, transfer } from '../assets/flight.mjs';
 
 test('the paper follows its curve, returns from the exact catch, and never spins across the angle seam', () => {
   const view = { width: 1440, height: 880 };
@@ -96,5 +96,66 @@ test('L24: offer across the real seam, wait through the reply, then droop or lau
         assert.deepEqual({...last,offset:0},arc(last,end,view,'throw')[0]);
       }
     }
+  }
+});
+
+test('L25: a withdrawal, a wait and a second offer to the SAME child, in either axis and direction',()=>{
+  const view={width:1100,height:800,top:98};
+  const card=(left,top)=>({left,top,right:left+320,bottom:top+240,width:320,height:240});
+  const here=card(14,98),beside=card(354,98),below=card(14,356);
+  const pocket=r=>({x:r.right-72,y:r.top+106});
+  for(const [a,b] of [[here,beside],[beside,here],[here,below],[below,here]]) {
+    const start=pocket(a),end=pocket(b);
+    const path=offerPath(start,end,null,'relent',view,a,b);
+    const axis=a.top===b.top?'x':'y';
+    const edge=axis==='x'?344:347;
+    const fraction=p=>(p[axis]-start[axis])/(edge-start[axis]);
+    const away=path.findIndex(p=>p.offset>.42 && fraction(p)<.5);
+    assert.ok(away>0,'the plane actually moves back toward its sender');
+    const pause=path[away],last=path.at(-1);
+    assert.ok(path.some(p=>p.offset>pause.offset && (p.offset-pause.offset)*offerDuration('relent')>=300 &&
+      Math.hypot(p.x-pause.x,p.y-pause.y)<4),'sender waits before offering it again');
+    assert.ok(Math.abs(last[axis]-edge)<=5,'both parties meet on the same edge');
+    assert.ok(last.scale>=1 && (axis==='x'? Math.cos(last.angle):Math.sin(last.angle))*Math.sign(end[axis]-start[axis])>.95);
+  }
+});
+
+test('L25: the reaching hands carry the second offer, then hold it until a new decision',()=>{
+  const view={width:390,height:844,top:106,mobile:true};
+  const rim={x:263,y:364,angle:-Math.PI/2,scale:1.12}, b={x:302,y:211}, a={x:303,y:466};
+  const leg=(from,to,beat,reply='relent')=>transfer(from,to,view,beat,reply,610);
+  const first=leg(rim,b,'throw');
+  assert.equal(first.carried,true);
+  assert.equal(first.release,0);
+  const back=leg(first.path.at(-1),a,'return');
+  assert.equal(back.carried,false);
+  assert.deepEqual(back.path[0],{...first.path.at(-1),offset:0});
+  assert.ok(back.release*back.duration>=500,'look up and aim before leaving the hands');
+  for(const motion of [first,back,leg(rim,b,'throw','accept'),leg(rim,b,'rescue','decline')]) {
+    const {path,arrival,duration}=motion;
+    assert.ok(path.every((p,i)=>!i || (p.offset>path[i-1].offset && Math.abs(p.angle-path[i-1].angle)<=Math.PI)));
+    assert.ok((1-arrival)*duration>=600);
+    assert.ok(path.filter(p=>p.offset>=arrival).every(p=>p.scale>=.95 && Math.hypot(p.x-path.at(-1).x,p.y-path.at(-1).y)<25));
+    assert.equal(path.at(-1).offset,1);
+  }
+});
+
+test('L25: the lower child pulls the plane around the outside of its eyes on a 320 px screen',()=>{
+  const view={width:320,height:844,top:106,mobile:true};
+  const rim={x:189,y:364,angle:Math.PI/2,scale:1.12};
+  const {path}=transfer(rim,{x:237,y:468},view,'throw','relent',600);
+  const near=path.filter(p=>p.y>=385 && p.y<=412);
+  assert.ok(near.length && near.every(p=>p.x+42<230));
+});
+
+test('L25: turn to the next receiver, never back to the first by default',()=>{
+  const view={width:1440,height:950,top:114};
+  const p={x:855,y:216,angle:Math.PI-.22,scale:1.08};
+  for(const target of [{x:389,y:217},{x:1321,y:221}]) {
+    const {path,release}=transfer(p,target,view,'pass','accept',680);
+    const out=path.find(f=>f.offset===release);
+    assert.ok(Math.cos(out.angle)*(target.x-p.x)>0);
+    assert.ok(path.every(f=>f.y-f.scale*22>=view.top-12));
+    assert.ok(Math.abs(path.at(-1).x-target.x)<10);
   }
 });

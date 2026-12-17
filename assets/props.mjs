@@ -132,7 +132,7 @@ const palm='<path d="M12 32C7 24 2 19 6 16Q9 13 14 19L11 9Q11 3 16 6L20 14 20 6Q
 const mitt=fingers=>'<svg viewBox="0 0 44 44" fill="#fff8e8" stroke="#192d38" stroke-width="2.5" stroke-linejoin="round">'+
   fingers+'<path fill="currentColor" d="M10 31Q24 28 34 32L33 40H10Z"/></svg>';
 export const glove=mitt(palm);
-const grasp=mitt('<g>'+palm+'</g><g class="gripping">'+
+export const grasp=mitt('<g>'+palm+'</g><g class="gripping">'+
   '<path d="M12 33Q4 29 5 17L6 11Q8 5 14 8Q18 3 23 7Q29 4 32 9Q39 7 39 15L38 24Q37 30 31 34Z"/>'+
   '<path d="M14 8v9M23 7v9m9-7v8M38 20Q33 15 23 19Q18 24 29 26" fill="none" stroke-linecap="round"/></g>');
 const blink = `<svg viewBox="0 0 72 72" fill="#fff9c9" stroke="#ffc455" stroke-width="1.5">
