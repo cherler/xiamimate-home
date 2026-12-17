@@ -51,7 +51,8 @@ async function observe(width,mode,seed) {
   });
   await page.addInitScript(seed=>{
     Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-    const rec=window.samples={frames:[],outcomes:[],start:null};
+    const rec=window.samples={frames:[],outcomes:[],moments:[],start:null};
+    let previous='';
     document.addEventListener('card-outcome',e=>rec.outcomes.push(e.detail),true);
     const q=s=>document.querySelector(s);
     setInterval(()=>{
@@ -62,6 +63,12 @@ async function observe(width,mode,seed) {
       const zone=d.story?'flight':d.recess||d.encounter||'';
       const who=d.starter||d.from||d.visitor||'';
       const key=d.cause||d.cue||zone;
+      const state=[d.cue,d.starter,d.watching,d.echo,d.answer,d.story,d.from,d.to,d.cause].join('/');
+      if (state!==previous && (d.watching || d.echo || d.story || d.answer)) {
+        const {cue,starter,watching,echo,answer,story,from,to,cause}=d;
+        rec.moments.push({at:Math.round(performance.now()-rec.start),cue,starter,watching,echo,answer,story,from,to,cause});
+      }
+      previous=state;
       let blocked=0, links=0;
       if (!key) {
         for (const a of document.querySelectorAll('.app-card:not([hidden]) a.card-primary')) {
@@ -78,7 +85,7 @@ async function observe(width,mode,seed) {
   await page.goto(url.href);
   await page.waitForFunction(()=>window.samples.start!==null);
   await page.waitForFunction(ms=>performance.now()-window.samples.start>=ms,seconds*1000,{timeout:seconds*1000+6000});
-  const {frames,outcomes}=await page.evaluate(()=>window.samples);
+  const {frames,outcomes,moments}=await page.evaluate(()=>window.samples);
   await page.locator('.scene-control').click();
   await page.waitForTimeout(400);
   const remains=await page.locator('.walking,.habit-antenna,.habit-item,.story-flight,.prop-play,.jade-dragon').count();
@@ -87,7 +94,7 @@ async function observe(width,mode,seed) {
   await page.close();
   const windows=[...new Set([5,25,seconds])].filter(t=>t<=seconds).map(t=>summarize(frames,t));
   const offered=[...cache.values()].reduce((n,plan)=>n+plan.wishes.length,0);
-  return {width,mode,seed,calls,outcomes,windows,errors,stopped,remains,total,offered,reused};
+  return {width,mode,seed,calls,outcomes,windows,moments,errors,stopped,remains,total,offered,reused};
 }
 
 try {
