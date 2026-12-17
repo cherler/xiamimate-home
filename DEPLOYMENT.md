@@ -43,6 +43,8 @@ RTT=180 KBPS=2400 node scripts/observe-arrival.mjs http://127.0.0.1:8769/ 3
 
 第一项主动延迟或阻断互动脚本，检查暂停、键盘、筛选、触屏和静态入口。第二项输出每次首访与缓存访问的逐帧计时和资源记录。横向比较时，两版应使用相同的压缩与缓存设置。普通 Python 静态服务可以检查功能，[测量记录](WORLD.md#l22-首屏生命感与加载)使用支持 gzip 和缓存的静态服务。
 
+验证角色互动时，先在本机运行 `node scripts/check-stories.mjs http://127.0.0.1:8769/`，用固定随机数复查几次具体相遇。再用 `WORLD_SEED=977 MODES=fast,slow,offline,empty,reused node scripts/observe-world.mjs http://127.0.0.1:8769/ 75` 观察不同应答下的活动和停顿。两个脚本都拦截模型请求。前一项用于检查动作衔接和中断，出现频率以后一项的完整访问为准。
+
 ## 首页卡片的 MiniMax 中转
 
 首页继续由 Pages 发布。北京 ECS 的 `xiamimate-home-cards.service` 使用现有 MiniMax 凭据和 `/opt/xiamimate-llm/node`，监听 `127.0.0.1:7863`。Nginx 仅将 API 域名下的 `/api/home/cards/` 转给该服务。在该 ECS 的仓库副本中运行 `python3 ops/ecs/install-director.py` 可安装或更新服务，并校验 Nginx 配置。

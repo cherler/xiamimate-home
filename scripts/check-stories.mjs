@@ -34,6 +34,11 @@ async function visit(width,seed,scenario) {
     const wait=attr=>page.locator('.application-gallery'+attr).waitFor();
     async function plane() {
       const replies=()=>page.evaluate(()=>window.results.filter(r=>r.kind==='paper'));
+      if (scenario==='wary') {
+        await wait('[data-cause=guard]');
+        const {starter,to}=await read();
+        assert.deepEqual([starter,to],['runner','cards']);
+      }
       await wait('[data-story=fold]');
       const {from,to}=await read();
       const prop=page.locator('.story-flight');
@@ -43,6 +48,18 @@ async function visit(width,seed,scenario) {
       if (scenario==='cancel-fold') {
         await page.keyboard.press('Escape');
         assert.deepEqual(await replies(),[]);
+        return;
+      }
+      if (scenario==='wary') {
+        assert.deepEqual(await page.evaluate(()=>window.results.filter(r=>r.kind==='bond')),[
+          {kind:'bond',lead:from,to,result:'borrowed'},
+          {kind:'bond',lead:to,to:from,result:'guarded'},
+        ]);
+        await wait('[data-story=decline]');
+        await wait('[data-story=tuck]');
+        assert.equal((await read()).from,from);
+        assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'decline',end:'keep',result:'done',owner:from}]);
+        await prop.waitFor({state:'detached'});
         return;
       }
       await wait('[data-story=relent]');
@@ -72,7 +89,7 @@ async function visit(width,seed,scenario) {
         await page.locator('[data-echo]').waitFor({state:'detached'});
       }
     }
-    if (scenario==='tuck' || scenario==='cancel-fold') await plane();
+    if (['tuck','cancel-fold','wary'].includes(scenario)) await plane();
     else await echo();
     await page.locator('.scene-control').click();
     await page.waitForTimeout(400);
@@ -84,5 +101,5 @@ async function visit(width,seed,scenario) {
 }
 try {
   await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt'),
-    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold')]);
+    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,977,'wary')]);
 } finally {await browser.close();}
