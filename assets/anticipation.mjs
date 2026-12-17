@@ -115,6 +115,7 @@ function wakeLandmark(place, target, run, add) {
 
 export function beginHint(idea, lookFor) {
   const {source, listener, cue, landmark}=idea;
+  let observer=idea.observer;
   const nodes=[], animations=[];
   const add=(parent,node)=>{
     node.setAttribute('aria-hidden','true');
@@ -151,10 +152,15 @@ export function beginHint(idea, lookFor) {
     if (cue==='slip' && listener?.id==='chess') piece=item(listener,'ponder',.24);
   }
   if (landmark) wakeLandmark(landmark, source.node ? listener : source, run, add);
+  if (observer) beat(observer,source,.28,1,run,lookFor,true);
   const clock=animations[0];
 
-  function finish(response) {
+  function finish(response,lateLook) {
     duration=response==='continue'?265:response==='join'?1720:response==='hesitate'?1150:860;
+    if (lateLook) {
+      observer=lateLook.actor;
+      beat(observer,source,0,.93,run,lateLook.lookFor,true);
+    }
     const end=toy && run(toy,tuckFrames(cue,response),'tuck-'+cue);
     if (cue==='slip') run(toy.parentElement,[{opacity:1},{offset:.84,opacity:1},{opacity:0}]);
     if (piece) run(piece,tuckFrames('ponder',response),'place-piece');
@@ -166,7 +172,7 @@ export function beginHint(idea, lookFor) {
   }
   return {
     clock, finish,
-    involves: el=>[source,listener].some(a=>a && (a.card===el || a.node===el)),
+    involves: el=>[source,listener,observer].some(a=>a && (a.card===el || a.node===el)),
     stop() {
       for (const anim of animations) anim.cancel();
       for (const node of nodes) node.remove();

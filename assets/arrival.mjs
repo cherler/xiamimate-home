@@ -29,7 +29,7 @@ export function duringLoad(gallery, control, motion, rhythm) {
     part=beginHint({source,cue,ms});
     Object.assign(gallery.dataset,{starter:source.id,cue,motive:'practice'});
     part.clock.onfinish=()=>{
-      if (part) part.finish('alone').onfinish=finish;
+      if (part) part.finish('alone',opening.onTuck?.(source)).onfinish=finish;
     };
   }
 

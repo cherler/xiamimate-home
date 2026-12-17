@@ -5,6 +5,8 @@ import { createWishes, impulse } from './wishes.mjs?v=wishes-19';
 import { createPlaymates } from './playmates.mjs?v=wishes-19';
 import { character } from './characters.mjs?v=props-16';
 import { createMotives } from './motives.mjs?v=wishes-19';
+import { createMimicry } from './mimicry.mjs';
+import { imitate } from './imitation.mjs';
 import { beginHint, recognize } from './anticipation.mjs?v=wishes-19';
 import { invitePlane, toss } from './flight.mjs?v=wishes-19';
 import { nearest, respond } from './perception.mjs?v=world-1';
@@ -36,16 +38,36 @@ export function startDirector(gallery, control, rhythm, opening) {
   let firstLook = !opening, current = null;
   const playmates = createPlaymates();
   const motives = createMotives(playmates);
+  const mimicry = createMimicry(playmates);
   // Bind controls immediately. Only the next spontaneous action has to wait.
   let introducing = !!opening, prime = false;
-  if (opening) opening.finished.then(() => {
-    introducing = false;
-    if (!opening.interrupted) {
-      motives.remember(opening.id,opening.at,opening.cue);
-      prime = true;
-    }
-    if (available()) wake(0);
-  });
+  if (opening) {
+    // A late download can still catch the end of a gesture. Never infer a
+    // spectator retroactively when the object is already back in its pocket.
+    let sighting;
+    opening.onTuck=source=>{
+      if (!available(true)) return;
+      const idea={source,cue:opening.cue}, now=performance.now();
+      const actor=mimicry.watch(idea,availableSeats(now),viewport(),now);
+      if (!actor) return;
+      gallery.dataset.watching=actor.id;
+      sighting={idea,actor};
+      return {actor,lookFor};
+    };
+    opening.finished.then(() => {
+      introducing = false;
+      delete gallery.dataset.watching;
+      delete opening.onTuck;
+      if (!opening.interrupted) {
+        motives.remember(opening.id,opening.at,opening.cue);
+        if (sighting && available()) {
+          mimicry.remember(sighting.idea,sighting.actor,availableSeats(opening.at),viewport(),opening.at);
+        }
+        prime = true;
+      }
+      if (available()) wake(0);
+    });
+  }
   const wishes = createWishes(playmates, report);
   let hint = null;
   let yard, trip, lastMove = -Infinity, pointer = null, flinchAfter = Infinity;
@@ -64,8 +86,8 @@ export function startDirector(gallery, control, rhythm, opening) {
     control.title = enabled ? '暂停并归位 · Esc 归位 · ' + labels[state] + (model ? ' · ' + model : '') : '开启卡片小动作';
   }
 
-  function available() {
-    return !introducing && enabled && motion.matches && inView && focused && !document.hidden && !held
+  function available(duringOpening=false) {
+    return (!introducing || duringOpening) && enabled && motion.matches && inView && focused && !document.hidden && !held
       && !menu?.open && !gallery.closest('[inert]') && !gallery.querySelector('a:focus-visible');
   }
 
@@ -91,7 +113,7 @@ export function startDirector(gallery, control, rhythm, opening) {
     if (introducing) return;
     hint?.stop();
     hint = null;
-    for (const key of ['motive','cue','starter','answer','want','cause']) delete gallery.dataset[key];
+    for (const key of ['motive','cue','starter','answer','want','cause','watching','echo']) delete gallery.dataset[key];
   }
 
   function clearStage() {
@@ -141,6 +163,28 @@ export function startDirector(gallery, control, rhythm, opening) {
     },[actor.id,other.id]);
   }
 
+  function availableSeats(now) {
+    return actorsOnScreen().filter(a=>!wishes.resting(a.id,now));
+  }
+
+  function echo(attempt) {
+    const {actor,other,cue}=attempt;
+    const part=reaction=imitate(attempt,lookFor);
+    Object.assign(gallery.dataset,{starter:actor.id,to:other.id,cause:'imitate',echo:cue});
+    if (wishes.current) gallery.dataset.want=wishes.current;
+    current=part.clock;
+    current.onfinish=()=>{
+      if (current!==part.clock) return;
+      const at=performance.now();
+      const answer=available() && mimicry.react(attempt,availableSeats(at),viewport(),at);
+      if (!answer) return activity();
+      gallery.dataset.answer=answer;
+      part.clock=part.finish(answer);
+      part.commit=()=>wishes.finish(answer==='missed'?'unanswered':'done',performance.now());
+      showReaction(part,()=>{},answer==='missed'?[actor.id]:[actor.id,other.id]);
+    };
+  }
+
   // Nothing has been spent or promised yet. Only decide after the physical
   // cue, when we know both players are still there and nobody is browsing.
   function consider(lead, peer, options, proceed) {
@@ -158,6 +202,10 @@ export function startDirector(gallery, control, rhythm, opening) {
         return settle([]);
       }
     }
+    if (!partial && !plan && !idea.listener) {
+      idea.observer=mimicry.watch(idea,availableSeats(now),viewport(),now);
+      if (idea.observer) gallery.dataset.watching=idea.observer.id;
+    }
     const part = hint = beginHint(idea, lookFor);
     const {source, listener, landmark} = idea;
     Object.assign(gallery.dataset, {motive:idea.motive, cue:idea.cue, starter:source.id});
@@ -173,6 +221,10 @@ export function startDirector(gallery, control, rhythm, opening) {
       if (!available() || !present(lead) || (peer && !present(peer))) return activity();
       const at = performance.now();
       const answer = gallery.dataset.answer = motives.answer(idea, at);
+      if (idea.observer) {
+        mimicry.remember(idea,idea.observer,availableSeats(at),viewport(),at);
+        delete gallery.dataset.watching;
+      }
       interrupt = current = null;
       if (answer==='join' && idea.motive==='care' && !landmark) {
         part.finish('continue');
@@ -197,10 +249,16 @@ export function startDirector(gallery, control, rhythm, opening) {
           if (plan.source === 'minimax') report(tripResult(plan, 'deferred'));
         }
       }
+      const watching=listener?.card && !landmark && (answer==='join'||answer==='hesitate');
+      if (watching) gallery.dataset.watching=listener.id;
       const finish = current = part.finish(answer);
       finish.onfinish = () => {
         if (current !== finish) return;
         const joined = answer === 'join';
+        if (watching) {
+          const time=performance.now();
+          mimicry.remember(idea,listener,availableSeats(time),viewport(),time);
+        }
         wishes.finish(joined || !listener ? 'done' : 'unanswered',performance.now());
         clearStage();
         if (joined) playmates.meet(source, listener, actorsOnScreen(), performance.now(), {kind:'wave', reply:true});
@@ -559,6 +617,10 @@ export function startDirector(gallery, control, rhythm, opening) {
     const actors = visible.filter(a=>!wishes.resting(a.id,now));
     if (actors.length && wishes.pending) {
       const choice = wishes.decide(actors,view,now,!!yard && rhythm.canTravel(now));
+      if (choice?.state==='try' && choice.form!=='outing' && !choice.prop) {
+        const attempt=mimicry.tryIt(choice,actors,view,now);
+        if (attempt) return echo(attempt);
+      }
       if (choice) return pursue(choice,view,now);
     }
     const group = choose(firstLook ? openingSeats(actors) : actors, view, now);
@@ -588,6 +650,8 @@ export function startDirector(gallery, control, rhythm, opening) {
       const memory=playmates.recall(actors,view.gap,now,cup);
       if (memory) return recollect(memory);
     }
+    const attempt=mimicry.tryIt(group,actors,view,now);
+    if (attempt) return echo(attempt);
     if (yard && rhythm.canTravel(now) && Math.random()<.74 && roam(actors, view, now)) return;
     if (Math.random()<.21 && paperPlay(group, actors, view, now)) return;
     small(group, view, now, true);
@@ -612,6 +676,7 @@ export function startDirector(gallery, control, rhythm, opening) {
 
   function lineUp() {
     motives.clear();
+    mimicry.clear();
     playmates.forgetExperiences();
     wishes.clear(performance.now());
     if (request) { request.abort(); request=null; }
