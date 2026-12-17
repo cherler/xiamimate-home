@@ -26,6 +26,23 @@
 3. 名称、次序、成员或角色设定变化时，先同步编排服务的 `index.html` 和 `assets/characters.mjs`，重启并检查状态。服务按相同清单校验前端请求。
 4. 验证 `/`、`/#works`、`/#works/games` 以及关于页菜单。检查小屏、浏览器后退、断网时的动作和站内游戏路径。游戏构建仅在访客打开对应路径后加载。
 
+## 首页资源与首访复验
+
+GitHub Pages 直接发布 `main` 根目录。编辑 `assets/` 下的源脚本或四份源样式后，运行 `node scripts/build-home.mjs`。默认通过 npx 调用固定版本的 esbuild 0.28.2，也可以用 `ESBUILD_BINARY_PATH` 指向本机同版本的可执行文件。将变更过的源文件、生成文件与 `index.html` 一起提交。只修改卡片文字和地址时不用重打包。
+
+- `page.min.css` 合并站点和首页样式，`interaction.min.css` 合并卡片动作和赞赏弹窗样式。保持四份源样式的顺序。关于页仍使用原文件。
+- `entry.min.js` 接通入口和本地开场，`world.min.js` 负责拖动、同伴关系和模型愿望。系统要求减少动态效果时跳过后者。所有生成文件由内容摘要更新引用。运行 `node scripts/build-home.mjs --check` 可离线检查源文件与发布文件的摘要是否匹配页面。
+- 将 `fetchpriority="high"` 留给首排三张封面，其他封面用 `loading="lazy" fetchpriority="low"`。调整作品顺序时一起检查。访客开始操作前，开场角色按实际可见位置选择。
+
+按 README 启动本地静态服务，在装有 Playwright 和 Chromium 的环境中运行以下检查。可用 `PLAYWRIGHT_MODULE` 指定 Playwright 模块入口，用 `CHROME_CHANNEL=chrome` 指定本机 Chrome。测试均拦截模型请求。
+
+```sh
+node scripts/check-arrival.mjs http://127.0.0.1:8769/
+RTT=180 KBPS=2400 node scripts/observe-arrival.mjs http://127.0.0.1:8769/ 3
+```
+
+第一项主动延迟或阻断互动脚本，检查暂停、键盘、筛选、触屏和静态入口。第二项输出每次首访与缓存访问的逐帧计时和资源记录。横向比较时，两版应使用相同的压缩与缓存设置。普通 Python 静态服务可以检查功能，[测量记录](WORLD.md#l22-首屏生命感与加载)使用支持 gzip 和缓存的静态服务。
+
 ## 首页卡片的 MiniMax 中转
 
 首页继续由 Pages 发布。北京 ECS 的 `xiamimate-home-cards.service` 使用现有 MiniMax 凭据和 `/opt/xiamimate-llm/node`，监听 `127.0.0.1:7863`。Nginx 仅将 API 域名下的 `/api/home/cards/` 转给该服务。在该 ECS 的仓库副本中运行 `python3 ops/ecs/install-director.py` 可安装或更新服务，并校验 Nginx 配置。
