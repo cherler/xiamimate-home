@@ -72,7 +72,7 @@ export function chooseOpening(lead, peer, view, cue, avoiding, random = Math.ran
 // Use the upper rim to cross a row, the illustration side to cross a column.
 // All three tracks are sampled once. No layout reads during flight.
 export function propFrames(plan) {
-  if (plan.kind==='borrow') return borrowFrames(plan);
+  if (plan.kind==='borrow' || plan.kind==='guard') return borrowFrames(plan);
   const {kind,a,b,size:s,vertical,roof}=plan;
   const item = [], hand = [], answer = [];
   const side = vertical ? 1 : Math.sign(b.x-a.x) || 1;
@@ -184,7 +184,8 @@ export function playProp(plan, run, extras, lead, peer) {
   Object.assign(root.dataset,{kind,owner,lead:plan.lead,source});
   extras.push(root);
   const {item,hand,answer} = propFrames(plan);
-  follow(plan,run,lead,peer);
+  const guarding=kind==='guard';
+  if (!guarding) follow(plan,run,lead,peer);
   const add = (name,svg) => {
     const el = document.createElement('span');
     el.className = 'prop-'+name;
@@ -198,13 +199,13 @@ export function playProp(plan, run, extras, lead, peer) {
       easing: p.linear ? 'linear' : 'cubic-bezier(.24,.64,.28,1)'})), 'prop-'+name);
     return el;
   };
-  const borrowing = kind === 'borrow', own = borrowing ? b : a;
+  const borrowing = kind === 'borrow' || guarding, own = borrowing ? b : a;
   const rim = add('pocket','');
   const ring = (offset,scale) => ({offset, transform:translate({...own,angle:-5,scale:scale*s})});
   if (borrowing) {
     // The same object was already visible in the waking gesture. Transfer
     // it in this paint rather than fading one copy out and popping up two.
-    const cue = peer.querySelector('.habit-item');
+    const cue = !guarding && peer.querySelector('.habit-item');
     if (cue && !['steam','sigh','rustle','windup','listen','scan'].includes(cue.dataset.habit)) {
       const r=cue.getBoundingClientRect();
       Object.assign(item[0],{x:r.left+r.width/2,y:r.top+r.height/2,scale:r.width/72});
@@ -213,10 +214,16 @@ export function playProp(plan, run, extras, lead, peer) {
     sleeve(root,plan,a,hand,'#ffbf43',run);
     sleeve(root,plan,b,answer,'#36d5be',run);
   }
-  run(rim,borrowing ? [ring(0,0),ring(.18,0),ring(.25,.9),ring(.36,.9),ring(.465,0),
+  if (!guarding) run(rim,borrowing ? [ring(0,0),ring(.18,0),ring(.25,.9),ring(.36,.9),ring(.465,0),
     ring(.852,0),ring(.96,.98),ring(1,0)] :
     [ring(0,0),ring(.04,0),ring(.105,1.05),ring(.26,0),ring(.82,0),ring(.95,.98),ring(1,0)],'prop-pocket');
   const toy = move('item',propIcon(owner),item);
+  if (guarding) {
+    move('hand',glove,hand);
+    move('answer',glove,answer);
+    document.body.append(root);
+    return;
+  }
   const at = borrowing ? .383 : kind==='tease' ? .26 : .56;
   const turn = flourish[owner];
   const times = kind==='show' ? [.24,.42,.53,.66,.8] : [at-.108,at-.058,at,at+.056,at+.105];

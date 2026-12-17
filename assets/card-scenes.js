@@ -153,7 +153,9 @@ export function startDirector(gallery, control, rhythm, opening) {
 
   function recollect(memory) {
     const {actor,other,kind}=memory;
-    const part=kind!=='thanks' ? recognize(memory,lookFor,mitten)
+    const pocket=kind==='guard' && propPlan('borrow',other,actor,viewport());
+    const protect=pocket && ((run,nodes)=>playProp({...pocket,kind:'guard',source:'memory'},run,nodes,other.card,actor.card));
+    const part=kind!=='thanks' ? recognize(memory,lookFor,mitten,protect)
       : other.node ? respond({lead:other,target:actor,feeling:'thanks'},lookFor)
       : toss({from:actor,to:other,beat:'thanks',memory:true},viewport(),lookFor);
     Object.assign(gallery.dataset,{cause:kind,starter:actor.id,to:other.id});

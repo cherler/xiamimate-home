@@ -774,9 +774,9 @@
 }
 .prop-play > .prop-answer { color: #36d5be; }
 .prop-answer svg { scale: -1 1; }
-.prop-play[data-kind="borrow"] :is(.prop-hand, .prop-answer) svg { fill: currentColor; }
-.prop-play[data-kind="borrow"] :is(.prop-hand, .prop-answer) path:last-child { fill: #fff8e8; }
-.prop-play[data-kind="borrow"] .prop-item {
+.prop-play:is([data-kind="borrow"],[data-kind="guard"]) :is(.prop-hand, .prop-answer) svg { fill: currentColor; }
+.prop-play:is([data-kind="borrow"],[data-kind="guard"]) :is(.prop-hand, .prop-answer) path:last-child { fill: #fff8e8; }
+.prop-play:is([data-kind="borrow"],[data-kind="guard"]) .prop-item {
   filter: drop-shadow(0 0 1px #fff8e8) drop-shadow(0 3px 4px #07131fe6);
 }
 .prop-play > .prop-sleeve {

@@ -116,3 +116,16 @@ test('L24: the prize stays legible from its owner to a sustained hold, a shared 
     assert.equal(propDuration(null,1680),1680);
   }
 });
+
+test('L24: a repeat reach stops short and the original owner shields the same object',()=>{
+  for(const [lead,peer] of [[a,b],[b,a],[seat('runner',40,420),a],[a,seat('runner',40,420)]]) {
+    const plan=propPlan('borrow',lead,peer,{...view,gap:40});
+    const {hand,item,answer}=propFrames({...plan,kind:'guard'});
+    const axis=plan.vertical?'y':'x';
+    assert.ok(hand.some(f=>Math.abs(f[axis]-plan.b[axis])<115));
+    assert.ok(!hand.some(f=>f.contact));
+    assert.ok(answer.some(f=>f.contact));
+    assert.ok(item.every(p=>Math.abs(p[axis]-plan.b[axis])<62));
+  }
+  assert.equal(propPlan('guard',a,b,view),null,'only an actual memory can cause guarding');
+});

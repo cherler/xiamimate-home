@@ -1,6 +1,6 @@
 // Every hand holding the toy uses its exact position and timing. A tug
 // changes who holds it, never which copy of the illustration is visible.
-export function borrowFrames({a,b,size:s,vertical,roof}) {
+export function borrowFrames({a,b,size:s,vertical,roof,kind}) {
   const item=[],hand=[],answer=[];
   const dir=Math.sign(vertical?b.y-a.y:b.x-a.x);
   const shift=(p,x,y)=>({x:p.x+x*s,y:p.y+y*s});
@@ -34,6 +34,31 @@ export function borrowFrames({a,b,size:s,vertical,roof}) {
     }
   }
   pose(item,0,b,0,0);
+  if (kind==='guard') {
+    // Recognition interrupts the reach. The visitor never gets a grip.
+    const close=along(B,-40);
+    pose(hand,0,a,0,0);
+    pose(hand,.135,a,0,0);
+    grip(hand,.204,A,false,.91,true);
+    travel(hand,A,close,.204,.414,false);
+    grip(hand,.414,close,false);
+    grip(hand,.531,along(close,-9),false,.9,true);
+    travel(hand,along(close,-9),A,.531,.751,false);
+    grip(hand,.751,A,false,.8);
+    pose(hand,.82,a,0,0);
+    pose(answer,0,b,0,0);
+    pose(answer,.316,b,0,0);
+    hold(.12,B,1.2,2,[]);
+    hold(.32,B,1.2,-4,[]);
+    for(const [at,d,tilt] of [[.39,0,0],[.47,23,13],[.55,15,5],[.755,18,7],[.86,6,0]]) {
+      const p=along(B,d);
+      hold(at,p,1.22,tilt,[]);
+      pose(answer,at,along(p,-23),1.16,vertical?(dir>0?167:-13):dir*70,true);
+    }
+    pose(answer,.959,b,0,0);
+    pose(item,1,b,0,0);
+    return {item,hand,answer};
+  }
   pose(item,.045,B,1.12,-5);
   pose(hand,0,a,0,0);
   grip(hand,.055,A,false,.84,true);

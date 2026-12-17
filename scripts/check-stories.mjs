@@ -42,6 +42,7 @@ async function visit(width,seed,scenario) {
         await wait('[data-cause=guard]');
         const {starter,to}=await read();
         assert.deepEqual([starter,to],['runner','cards']);
+        assert.equal(await page.locator('.prop-play[data-kind=guard][data-owner=runner] .prop-item').count(),1);
       }
       await wait('[data-story=fold]');
       const {from,to}=await read();
