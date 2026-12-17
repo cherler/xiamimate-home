@@ -128,9 +128,13 @@ export function propFrames(plan) {
   return {item,hand,answer};
 }
 
-export const glove = `<svg viewBox="0 0 44 44" fill="#fff8e8" stroke="#192d38" stroke-width="2.5" stroke-linejoin="round">
-  <path d="M12 32C7 24 2 19 6 16Q9 13 14 19L11 9Q11 3 16 6L20 14 20 6Q22 1 26 6L27 15 30 9Q34 5 36 11L34 20Q43 13 41 23L32 34Z"/>
-  <path fill="currentColor" d="M10 31Q24 28 34 32L33 40H10Z"/></svg>`;
+const palm='<path d="M12 32C7 24 2 19 6 16Q9 13 14 19L11 9Q11 3 16 6L20 14 20 6Q22 1 26 6L27 15 30 9Q34 5 36 11L34 20Q43 13 41 23L32 34Z"/>';
+const mitt=fingers=>'<svg viewBox="0 0 44 44" fill="#fff8e8" stroke="#192d38" stroke-width="2.5" stroke-linejoin="round">'+
+  fingers+'<path fill="currentColor" d="M10 31Q24 28 34 32L33 40H10Z"/></svg>';
+export const glove=mitt(palm);
+const grasp=mitt('<g>'+palm+'</g><g class="gripping">'+
+  '<path d="M12 33Q4 29 5 17L6 11Q8 5 14 8Q18 3 23 7Q29 4 32 9Q39 7 39 15L38 24Q37 30 31 34Z"/>'+
+  '<path d="M14 8v9M23 7v9m9-7v8M38 20Q33 15 23 19Q18 24 29 26" fill="none" stroke-linecap="round"/></g>');
 const blink = `<svg viewBox="0 0 72 72" fill="#fff9c9" stroke="#ffc455" stroke-width="1.5">
   <path d="M8 0l2 6 6 2-6 2-2 7-2-7-6-2 6-2Zm54 9 2 8 7 2-7 2-2 9-2-9-7-2 7-2Zm-8 40 2 6 6 2-6 2-2 7-2-7-6-2 6-2Z"/></svg>`;
 const surprise = '<svg viewBox="0 0 72 72" stroke="#192d38" stroke-width="2" fill="#ffce56">' +
@@ -218,9 +222,19 @@ export function playProp(plan, run, extras, lead, peer) {
     ring(.852,0),ring(.96,.98),ring(1,0)] :
     [ring(0,0),ring(.04,0),ring(.105,1.05),ring(.26,0),ring(.82,0),ring(.95,.98),ring(1,0)],'prop-pocket');
   const toy = move('item',propIcon(owner),item);
+  function reach(name,track) {
+    if (!track.some(p=>p.contact)) return move(name,glove,track);
+    const el=move(name,grasp,track);
+    const changes=track.filter((p,i)=>!i || p.contact!==track[i-1].contact);
+    for (const fingers of el.querySelectorAll('g')) {
+      const closed=fingers.classList.contains('gripping');
+      run(fingers,changes.map(p=>({offset:p.offset,easing:'steps(1,end)',opacity:p.contact===closed?1:0})), 'grip-'+name);
+    }
+  }
+  reach('hand',hand);
+  if (answer.length) reach('answer',answer);
+  if (owner==='chaoshengli') run(toy.firstElementChild,item.map(p=>({offset:p.offset,rotate:(-p.angle)+'deg'})));
   if (guarding) {
-    move('hand',glove,hand);
-    move('answer',glove,answer);
     document.body.append(root);
     return;
   }
@@ -228,14 +242,11 @@ export function playProp(plan, run, extras, lead, peer) {
   const turn = flourish[owner];
   const times = kind==='show' ? [.24,.42,.53,.66,.8] : [at-.108,at-.058,at,at+.056,at+.105];
   if (!borrowing) run(toy.firstElementChild,['none',...turn,'none'].map((transform,i)=>({offset:times[i],transform})), 'prop-'+owner);
-  if (owner==='chaoshengli') run(toy.firstElementChild,item.map(p=>({offset:p.offset,rotate:(-p.angle)+'deg'})));
   const sparkle = add('gleam',blink);
   toy.append(sparkle);
   run(sparkle,[{offset:0,opacity:0},{offset:at-.07,opacity:0,scale:'.64'},
     {offset:at+.02,opacity:1,scale:'1.12'},{offset:at+.16,opacity:0,scale:'1.33'},{offset:1,opacity:0}]);
-  move('hand',glove,hand);
   if (answer.length) {
-    move('answer',glove,answer);
     const pop = add('surprise',surprise);
     const hit = borrowing ? .50 : .54;
     const react = (offset,scale) => ({offset,transform:translate({x:b.x-40*s,y:b.y-77*s,scale:scale*s,angle:-10})});

@@ -10,7 +10,7 @@ export function borrowFrames({a,b,size:s,vertical,roof,kind}) {
     path.push({offset,x:p.x,y:p.y,scale:scale*s,angle,contact,linear});
   function grip(track,at,p,closed=true,size=1,linear=false) {
     const side=track===hand ? 1 : -1;
-    const wrist=along(p,-27*side);
+    const wrist=along(p,(closed?-24:-27)*side);
     const palm=vertical ? shift(wrist,dir*side>0 ? 13 : 4,0) : shift(wrist,0,11);
     const angle=vertical ? (dir*side>0?171:-9) : dir*side*64;
     pose(track,at,palm,size,angle,closed,linear);

@@ -125,6 +125,8 @@ async function visit(width,seed,scenario) {
         const motion=document.querySelector('.prop-play[data-kind=borrow] .prop-item')?.getAnimations()[0];
         return motion && motion.effect.getComputedTiming().progress>=.65;
       });
+      assert.equal(await page.locator('.prop-play .gripping').evaluateAll(els=>
+        els.filter(el=>getComputedStyle(el).opacity==='1').length),2,'both hands grip before the release');
       const point = await page.locator('.walking .card-primary').evaluate(el=>{
         const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
         if (!el.contains(document.elementFromPoint(x,y))) throw Error('link covered');
