@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMimicry } from '../assets/mimicry.mjs';
 import { createPlaymates } from '../assets/playmates.mjs';
+import { createWishes } from '../assets/wishes.mjs';
 
 function seat(id,x=0,y=0) {
   return {id,card:{},rect:{left:x,top:y,right:x+300,bottom:y+240,width:300,height:240}};
@@ -78,4 +79,32 @@ test('a wish retains its subject and intention, and the original pair cannot bou
   assert.equal(attempt.other,column[1]);
   assert.equal(copies.remember({source:owl,cue:'slip'},skater,seats,view,11000),false);
   assert.equal(copies.tryIt({lead:skater},seats,view,18000),null);
+});
+
+test('the same later invitation may wait, stay nearby or go out, only after a completed reaction',()=>{
+  function later(answer,at) {
+    const {mates,copies,set}=setup();
+    copies.remember(seen,owl,seats,view,1000);
+    const attempt=copies.tryIt(group,seats,view,6600);
+    set({encourage:0,caught:.48,missed:.99}[answer]??0);
+    const reaction=copies.react(attempt,seats,view,7800);
+    assert.equal(mates.mind(owl.id,8000).mood,null);
+    if (answer) {
+      assert.equal(reaction,answer);
+      mates.afterImitation(attempt,reaction,9000);
+    }
+    assert.equal(mates.mind(skater.id,at).mood,null);
+    const wishes=createWishes(mates,()=>{},()=>.23);
+    const present=seats.map(s=>({...s,card:{classList:{contains:()=>false}}}));
+    assert.equal(wishes.pending,false);
+    wishes.offer([{lead:owl.id,partner:skater.id,want:'play'}],at);
+    const choice=wishes.decide(present,view,at,true);
+    return choice.form || choice.state;
+  }
+  assert.equal(later(null,15000),'move');
+  assert.equal(later('missed',15000),'move');
+  assert.equal(later('caught',15000),'waiting');
+  assert.equal(later('encourage',15000),'outing');
+  assert.equal(later('caught',24000),'move');
+  assert.equal(later('encourage',24000),'move');
 });

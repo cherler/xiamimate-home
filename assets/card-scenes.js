@@ -180,7 +180,11 @@ export function startDirector(gallery, control, rhythm, opening) {
       if (!answer) return activity();
       gallery.dataset.answer=answer;
       part.clock=part.finish(answer);
-      part.commit=()=>wishes.finish(answer==='missed'?'unanswered':'done',performance.now());
+      part.commit=()=>{
+        const now=performance.now();
+        playmates.afterImitation(attempt,answer,now);
+        wishes.finish(answer==='missed'?'unanswered':'done',now);
+      };
       showReaction(part,()=>{},answer==='missed'?[actor.id]:[actor.id,other.id]);
     };
   }

@@ -209,6 +209,12 @@ export function createPlaymates(random = Math.random) {
 
   return {
     choose, invite, options, remember, receive, suggest, mind, meet, avoiding, stories, ...crossroads,
+    // Give the next real choice a different starting mood. No new goal,
+    // stamina or invitation, and nothing to undo if the glance went unseen.
+    afterImitation({actor}, answer, now) {
+      if (answer === 'caught') feel(actor.id, 'shy', now, 10500);
+      if (answer === 'encourage') feel(actor.id, 'playful', now, 13000);
+    },
     experience:relationships.experience, consequence:relationships.consequence,
     recall:relationships.recall, finishMemory:relationships.finishMemory,
     cautious:relationships.cautious, forgetExperiences:relationships.forgetExperiences,
