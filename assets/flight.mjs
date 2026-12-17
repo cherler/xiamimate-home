@@ -1,5 +1,6 @@
 import { character } from './characters.mjs?v=props-16';
-import { fanFrames, mitten } from './card-acting.mjs?v=wishes-19';
+import { glove } from './props.mjs?v=props-16';
+import { mitten } from './card-acting.mjs?v=wishes-19';
 
 const isHeart = beat => beat === 'thanks' || beat === 'share';
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
@@ -77,26 +78,62 @@ function player(actor, lookFor) {
   return { face, eyes, at, palm };
 }
 
-// The plane stays in the sender's hand until somebody actually agrees.
-// First point the nose at the invitee, then dip or turn after the reply.
-export function offerPath(start, target, volunteer, reply, view) {
-  const aim = p => Math.atan2(p.y - start.y, p.x - start.x);
-  const angle = aim(target);
-  const turn = volunteer ? Math.atan2(Math.sin(aim(volunteer) - angle), Math.cos(aim(volunteer) - angle)) : 0;
-  const size = view.mobile ? .8 : 1;
-  const beats = [[0,0,5,0,0], [.14,0,-4,0,1], [.25,13,-1,0,.92]];
-  if (reply === 'accept') beats.push([.57,15,-3,0,.91]);
-  else {
-    beats.push([.48,13,0,0,.92], [.61,-4,10,0,.69]);
-    if (volunteer) beats.push([.68,-4,10,0,.69], [.85,3,-7,turn,.97]);
-    else if (reply === 'relent') beats.push([.72,-4,10,0,.69], [.86,9,-6,0,1]);
+// The hand may reach the shared edge. Only the next live decision can
+// release the paper. A refusal is followed by a withdrawal, not a throw.
+export function offerDuration(reply) {
+  return reply==='accept' ? 1480 : reply==='relent' ? 3080 : 2960;
+}
+
+export function offerPath(start,target,volunteer,reply,view,from,to) {
+  const column=Math.abs(target.y-start.y)>Math.abs(target.x-start.x);
+  const dx=Math.sign(target.x-start.x)||1,dy=Math.sign(target.y-start.y)||1;
+  const mid={x:(start.x+target.x)/2,y:(start.y+target.y)/2};
+  const rim=from && to ? column
+    ? {x:Math.min(from.right,to.right)-(dy>0?from.width*.36:Math.min(116,from.width*.3)),
+       y:dy>0?(from.bottom+to.top)/2:(from.top+to.bottom)/2}
+    : {x:dx>0?(from.right+to.left)/2:(from.left+to.right)/2,
+       y:Math.min(from.top,to.top)+15} : mid;
+  const raised=column?dy*Math.PI/2:dx>0?0:Math.PI;
+  const aim=p=>Math.atan2(p.y-start.y,p.x-start.x);
+  const sag=column ? (dy>0?1.92:.78) : dx>0?.81:Math.PI-.81;
+  const path=[];
+  const point=(offset,p,angle,scale)=>{
+    const last=path.at(-1)?.angle ?? angle;
+    const margin=Math.max(30,scale*28);
+    path.push({offset,angle:last+Math.atan2(Math.sin(angle-last),Math.cos(angle-last)),scale,
+      x:clamp(p.x,margin,view.width-margin),
+      y:clamp(p.y,Math.max(margin,(view.top||0)+(from?15:24)),view.height-margin)});
+  };
+  const approach=column ? {x:rim.x,y:start.y+(rim.y-start.y)*.35}
+    : {x:start.x+(rim.x-start.x)*.12,y:rim.y};
+  const size=view.mobile?1.15:1.24;
+  point(0,start,aim(target),.8);
+  point(.105,approach,raised,.99);
+  point(.245,rim,raised,size);
+  point(.33,rim,raised-.06,size);
+  if(reply==='accept') {
+    point(.83,rim,raised+.04,size);
+    point(1,rim,raised,1);
+  } else {
+    point(.62,rim,raised,size);
+    // First lose heart, then pull the plane in. Do not turn toward a
+    // third child until the original recipient has actually said no.
+    const retreat={x:rim.x+(start.x-rim.x)*.21,y:rim.y+(start.y-rim.y)*.21+(column?0:10)};
+    point(.695,retreat,raised+(sag-raised)*.38,1);
+    if(volunteer || reply==='relent') {
+      const next=volunteer||target;
+      point(.785,approach,raised+(sag-raised)*.46,.87);
+      point(.875,start,aim(next),1);
+      const distance=Math.max(1,Math.hypot(next.x-start.x,next.y-start.y));
+      const k=Math.min(.38,47/distance);
+      point(1,{x:start.x+k*(next.x-start.x),y:start.y+k*(next.y-start.y)},aim(next),1);
+    } else {
+      point(.842,approach,raised+(sag-raised)*.73,.99);
+      point(.935,start,sag,.9);
+      point(1,start,sag,.88);
+    }
   }
-  beats.push([1,0,0,turn,.8]);
-  return beats.map(([offset, reach, drop, delta, scale]) => ({
-    offset, angle: angle + delta + Math.cos(angle + delta) * drop * .045, scale: size * scale,
-    x: clamp(start.x + reach * Math.cos(angle + delta), 30, view.width - 30),
-    y: clamp(start.y + reach * Math.sin(angle + delta) + drop, Math.max(30, (view.top || 0) + 24), view.height - 30),
-  }));
+  return path;
 }
 
 // Show the paper taking shape in a palm. Hands and faces use the original
@@ -147,20 +184,52 @@ export function pocketPlane(actor, pose, lookFor) {
   return inHand(actor, eyes, path, 'paper-tuck', 430, false);
 }
 
+// The giver supports the tail. The other palm never touches the plane.
+// Keep the stop signal in the gap, away from the recipient's pupils.
+function offerHands(path,reply,view,run) {
+  const root=document.createElement('span');
+  root.className='prop-play';
+  root.dataset.kind='offer';
+  root.setAttribute('aria-hidden','true');
+  const mitt=(cls,poses,id)=>{
+    const el=document.createElement('span');
+    el.className=cls;
+    el.innerHTML=glove;
+    root.append(el);
+    run(el,poses.map(p=>({offset:p.offset,transform:transform(p),easing:'ease-in-out'})),id);
+  };
+  const offered=path.find(p=>p.offset===.245);
+  const dx=Math.round(Math.cos(offered.angle)),dy=Math.round(Math.sin(offered.angle));
+  mitt('prop-hand',path.map(p=>({offset:p.offset,angle:Math.sin(p.angle)*.27,
+    x:clamp(p.x-Math.cos(p.angle)*26-6,22,view.width-22),
+    y:clamp(p.y-Math.sin(p.angle)*24+(dy?10:3),22,view.height-22),
+    scale:p.offset===0||p.offset===1?0:.88})), 'paper-support');
+  if (reply!=='accept') {
+    const at=[[0,0,0],[.293,0,0],[.352,1.3,1],[.42,1.35,-1],[.49,1.35,1],[.565,1.35,-.84],
+      [.622,1.25,.18],[.686,0,0],[1,0,0]];
+    mitt('prop-answer',at.map(([offset,scale,sway])=>({offset,scale:dx?scale*.81:scale,angle:sway*.45,
+      x:clamp(offered.x+dx*57+sway*13,28,view.width-28),
+      y:clamp(offered.y+dy*56+(dx>0?-14:0),28,view.height-28)})), 'paper-stop');
+  }
+  document.body.append(root);
+  return root;
+}
+
 export function invitePlane(cue, view, lookFor, previous) {
   const { reply } = cue.script;
   const lead = player(cue.from, lookFor), target = player(cue.to, lookFor);
   const other = cue.volunteer && player(cue.volunteer, lookFor);
   const prop = token(false), animations = [];
-  const duration = reply === 'accept' ? 780 : other || reply === 'relent' ? 1540 : 1130;
+  const duration = offerDuration(reply);
   function run(el, frames, id) {
     const anim = el.animate(frames, { duration, id, fill: 'both' });
     animations.push(anim);
     return anim;
   }
-  const path = offerPath(lead.palm, target.palm, other?.palm, reply, view);
+  const path = offerPath(lead.palm, target.palm, other?.palm, reply, view, cue.from.rect, cue.to.rect);
   path[0] = { ...previous, offset: 0 };
-  const clock = run(prop, path.map(p => ({ offset: p.offset, transform: transform(p) })), 'paper-' + reply);
+  const clock = run(prop, path.map(p => ({ offset:p.offset, transform:transform(p),easing:'ease-in-out' })), 'paper-' + reply);
+  const hands=offerHands(path,reply,view,run);
 
   function gaze(actor, start, toward, then, stays) {
     const ready = actor === lead;
@@ -170,8 +239,10 @@ export function invitePlane(cue, view, lookFor, previous) {
       const dx = p.at.x - actor.at.x, dy = p.at.y - actor.at.y, d = Math.max(1, Math.hypot(dx,dy));
       return { offset, translate: (5 * dx / d) + 'px ' + (4 * dy / d) + 'px' };
     };
+    const away=ready && reply==='decline' && !other;
+    const last=away ? {at:{x:actor.at.x-2,y:actor.at.y+10}} : then;
     run(actor.eyes.firstElementChild, [...(ready ? [{offset:0,translate:'-3px 3px'}] : []),
-      look(ready ? .14 : 0, toward), look(.6, toward), look(.68, then), look(1, then)]);
+      look(ready ? .14 : 0, toward), look(.61, toward), look(.74,last), look(1,last)]);
   }
   function gesture(actor, frames, id) {
     const size = view.mobile ? .72 : 1;
@@ -182,26 +253,33 @@ export function invitePlane(cue, view, lookFor, previous) {
   gaze(lead, 0, target, other || target, true);
   gaze(target, .13, lead, other || lead, reply !== 'decline');
   const side = Math.sign(target.at.x - lead.at.x) || 1;
-  if (cue.from.id === 'cards' || cue.to.id === 'cards') {
-    const sending = cue.from.id === 'cards';
-    const owl = sending ? lead : target;
-    run(owl.eyes.querySelector('.glance-mark'), fanFrames(sending ? side : -side, sending ? .4 : .54, reply), 'owl-' + reply);
-  }
-  gesture(lead, [[.21,4*side,-4,.95*side],[.48,4*side,-4,.95*side],
-    [.61,0,reply === 'accept' ? 0 : 5,0],[.82,other ? -5*side : 0,-2,other ? -1.2*side : 0]], 'paper-offer');
+  const column=Math.abs(target.at.y-lead.at.y)>Math.abs(target.at.x-lead.at.x);
+  const reach=column ? Math.sign(target.at.y-lead.at.y)*7 : 0;
+  const lean=column ? 0 : 6*side;
+  const changed = reply==='relent' || other;
+  gesture(lead, [[.245,lean,reach,.9*side],[.62,lean,reach,.9*side],
+    [.75,0,reply==='accept'?0:7,0],[.91,other?-4*side:0,changed?-3:reply==='accept'?0:8,other?-side:0]],'paper-offer');
   if (reply === 'accept') {
     gesture(target, [[.27,0,0,0],[.43,0,-6,0],[.58,0,6,0],[.75,0,-2,0]], 'paper-nod');
   } else {
     const change = reply === 'relent';
-    gesture(target, [[.21,0,0,0],[.29,7,1,1.9],[.37,-7,1,-1.8],[.45,5,0,1.4],[.55,0,1,0],
-      [.63,0,2,0],[.75,0,change ? -11 : 0,change ? -1.4 : 0],[.88,0,change ? 3 : 0,0]], 'paper-shake');
+    const no=[[.27,0],[.35,1],[.422,-1],[.5,.9],[.575,-.86],[.63,0]];
+    gesture(target,[...no.map(([t,k])=>[t,k*11,t===.27?0:reach,k*2.5]),
+      [.712,0,change?-11:0,change?-1.4:0],[.858,0,change?5:0,0]],'paper-shake');
+    const room=!column && side<0 ? -50 : 0;
+    run(target.eyes,[[0,0],...no,[.88,0],[1,0]].map(([offset,k])=>({
+      offset,translate:((offset<.75?room:0)+k*9)+'px 0',scale:'1 '+(1-Math.abs(k)*.47),
+      easing:'ease-in-out'})), 'paper-squint');
+    if (!changed) run(lead.eyes,[{offset:.61,translate:'0 0',scale:'1'},
+      {offset:.75,translate:'0 7px',scale:'1 .78'},{offset:.89,translate:'0 9px',scale:'1 .55'},
+      {offset:1,translate:'0 0',scale:'1'}],'paper-sigh');
   }
   if (other) {
     gaze(other, .49, lead, lead, true);
     gesture(other, [[.52,0,0,0],[.61,0,4,0],[.72,0,-12,1.7*side],[.86,0,2,0]], 'paper-volunteer');
   }
   const hand = (other || reply === 'relent') && mitten((other || target).eyes);
-  if (hand) run(hand, [[0,0,0],[.55,0,24],[.65,1.18,-20],[.73,1,16],[.81,1,-12],[.9,.96,8],[1,0,0]]
+  if (hand) run(hand, [[0,0,0],[.675,0,24],[.735,1.18,-20],[.8,1,16],[.87,1,-12],[.925,.96,8],[1,0,0]]
     .map(([offset, scale, r]) => ({ offset, transform: 'rotate(' + r + 'deg) scale(' + scale + ')' })), 'paper-hand');
   return {
     clock, end: path.at(-1),
@@ -209,6 +287,7 @@ export function invitePlane(cue, view, lookFor, previous) {
     stop() {
       for (const a of animations) a.cancel();
       if (hand) hand.remove();
+      hands.remove();
       prop.remove();
     },
   };

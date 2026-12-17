@@ -33,6 +33,23 @@ async function visit(width,seed,scenario) {
     const read=()=>gallery.evaluate(el=>({...el.dataset}));
     // The 430 ms tuck can fall entirely between two locator retries.
     const wait=attr=>page.waitForFunction(attr=>!!document.querySelector('.application-gallery'+attr),attr);
+    async function checkOffer(from,to) {
+      await page.waitForFunction(()=>{
+        const a=document.querySelector('.story-flight')?.getAnimations()[0];
+        return a?.effect.getComputedTiming().progress>.39;
+      });
+      const result=await page.evaluate(([from,to])=>{
+        const el=document.querySelector('.story-flight');
+        const center=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
+        const rect=id=>document.querySelector('.app-card[data-key="'+id+'"]').getBoundingClientRect();
+        const a=rect(from),b=rect(to);
+        const stop=document.querySelector('.prop-play[data-kind=offer] .prop-answer');
+        const gap=a.top<b.top?(a.bottom+b.top)/2:(a.top+b.bottom)/2;
+        return {distance:Math.abs(center(el)-gap), facing:(center(stop)-gap)*(b.top-a.top)>0,
+          height:stop.getBoundingClientRect().height, free:getComputedStyle(stop).pointerEvents==='none'};
+      },[from,to]);
+      assert.ok(result.distance<6 && result.facing && result.height>=36 && result.free,JSON.stringify(result));
+    }
     async function plane() {
       const replies=()=>page.evaluate(()=>window.results.filter(r=>r.kind==='paper'));
       if (scenario==='wary') {
@@ -61,6 +78,7 @@ async function visit(width,seed,scenario) {
           {kind:'bond',lead:to,to:from,result:'guarded'},
         ]);
         await wait('[data-story=decline]');
+        await checkOffer(from,to);
         await wait('[data-story=tuck]');
         assert.equal((await read()).from,from);
         assert.deepEqual(await replies(),[{kind:'paper',lead:from,to,reply:'decline',end:'keep',result:'done',owner:from}]);
@@ -68,6 +86,12 @@ async function visit(width,seed,scenario) {
         return;
       }
       await wait('[data-story=relent]');
+      await checkOffer(from,to);
+      if(scenario==='cancel-offer') {
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await replies(),[]);
+        return;
+      }
       await wait('[data-story=throw]');
       assert.deepEqual(await replies(),[]);
       await wait('[data-story=tuck]');
@@ -117,7 +141,7 @@ async function visit(width,seed,scenario) {
       assert.deepEqual(await page.evaluate(()=>window.results.filter(r=>r.kind==='bond')),[]);
     }
     if (scenario==='interrupt-tug') await interruptTug();
-    else if (['tuck','cancel-fold','wary'].includes(scenario)) await plane();
+    else if (['tuck','cancel-fold','cancel-offer','wary'].includes(scenario)) await plane();
     else await echo();
     await page.locator('.scene-control').click();
     await page.waitForTimeout(400);
@@ -130,5 +154,5 @@ async function visit(width,seed,scenario) {
 try {
   await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt'),
     visit(1440,1103,'interrupt-tug'),visit(390,977,'interrupt-tug'),
-    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,8453,'wary')]);
+    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,1430,'cancel-offer'),visit(390,8453,'wary')]);
 } finally {await browser.close();}

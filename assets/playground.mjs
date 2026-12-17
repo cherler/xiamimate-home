@@ -5,7 +5,7 @@ import { patrol } from './patrol.mjs?v=jade-1';
 import { carryDragon, mountDragon } from './jade-dragon.mjs?v=jade-1';
 import { bodyFrames, fanFrames, mitten, showLook } from './card-acting.mjs?v=wishes-19';
 import { neighborGap } from './staging.mjs?v=paper-1';
-import { keepPlane } from './flight.mjs?v=wishes-19';
+import { keepPlane } from './flight.mjs?v=stories-23';
 import { playProp } from './props.mjs?v=props-16';
 export { restoreAll, reserved } from './roam.mjs?v=turn-2';
 

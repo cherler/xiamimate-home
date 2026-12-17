@@ -128,7 +128,7 @@ export function propFrames(plan) {
   return {item,hand,answer};
 }
 
-const glove = `<svg viewBox="0 0 44 44" fill="#fff8e8" stroke="#192d38" stroke-width="2.5" stroke-linejoin="round">
+export const glove = `<svg viewBox="0 0 44 44" fill="#fff8e8" stroke="#192d38" stroke-width="2.5" stroke-linejoin="round">
   <path d="M12 32C7 24 2 19 6 16Q9 13 14 19L11 9Q11 3 16 6L20 14 20 6Q22 1 26 6L27 15 30 9Q34 5 36 11L34 20Q43 13 41 23L32 34Z"/>
   <path fill="currentColor" d="M10 31Q24 28 34 32L33 40H10Z"/></svg>`;
 const blink = `<svg viewBox="0 0 72 72" fill="#fff9c9" stroke="#ffc455" stroke-width="1.5">

@@ -738,8 +738,14 @@
   width: 54px;
   height: 42px;
   pointer-events: none;
-  filter: drop-shadow(0 2px 1px #192d385e) drop-shadow(0 0 2px #fff5c26b);
+  filter: drop-shadow(0 2px 2px #192d38aa) drop-shadow(0 0 2px #fff5c29c);
 }
+.prop-play[data-kind="offer"] { z-index: 13; }
+.prop-play[data-kind="offer"] .prop-answer svg {
+  fill: #76f4cb;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.prop-play[data-kind="offer"] .prop-hand svg { fill: #ffcd64; }
 .story-flight svg { display: block; width: 100%; height: 100%; }
 .prop-play, .prop-play * { pointer-events: none; }
 .prop-play {
