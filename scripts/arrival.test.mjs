@@ -5,8 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { openingSeats, createRhythm } from '../assets/rhythm.mjs';
 
 const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-test('L22: one stylesheet, usable controls and one independent world download',()=>{
-  assert.equal(home.match(/rel="stylesheet"/g)?.length,1);
+test('L22: parallel styles, usable controls and one independent world download',()=>{
+  assert.equal(home.match(/rel="stylesheet"/g)?.length,2);
+  assert.match(home,/page\.min\.css\?v=[0-9a-f]+"[^]*interaction\.min\.css\?v=[0-9a-f]+"/);
   assert.equal(home.match(/rel="modulepreload"/g)?.length,1);
   assert.match(home, /<script [^>]*entry\.min\.js\?v=[0-9a-f]+"[^>]*defer/);
   assert.match(home, /<link [^>]*data-world[^>]*world\.min\.js\?v=[0-9a-f]+"/);

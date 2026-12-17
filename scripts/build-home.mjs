@@ -18,10 +18,16 @@ function build(args,input) {
   });
 }
 
-const styles=['site.css','home.css','card-previews.css','support.css'];
+// Two small parallel transfers preserve the cascade and cut time to paint
+// on slow links compared to a single blocking stylesheet.
+const styles={
+  'page.min.css':['site.css','home.css'],
+  'interaction.min.css':['card-previews.css','support.css'],
+};
 const source=readdirSync(dir).filter(name=>!name.endsWith('.min.js') && /\.m?js$/.test(name)).sort();
-const stamp=hash([read(new URL(import.meta.url)), ...[...styles,...source].map(name=>name+'\n'+read(new URL(name,dir)))].join('\n'));
-const files=['page.min.css','entry.min.js','world.min.js'];
+const inputs=[...Object.values(styles).flat(),...source];
+const stamp=hash([read(new URL(import.meta.url)), ...inputs.map(name=>name+'\n'+read(new URL(name,dir)))].join('\n'));
+const files=[...Object.keys(styles),'entry.min.js','world.min.js'];
 let html=read(page);
 function revision(pattern,value) {
   if (!pattern.test(html)) throw new Error('Missing home asset reference '+pattern);
@@ -33,8 +39,8 @@ const flags=['--minify','--charset=utf8','--target=es2022'];
 for (const name of files) {
   const url=new URL(name,dir);
   if (!check) {
-    const data=name==='page.min.css'
-      ? build(['--minify-whitespace','--loader=css'],styles.map(s=>read(new URL(s,dir))).join('\n'))
+    const data=styles[name]
+      ? build(['--minify-whitespace','--loader=css'],styles[name].map(s=>read(new URL(s,dir))).join('\n'))
       : build([...flags,'--bundle',...(name==='entry.min.js'
         ? ['--format=iife','entry.mjs'] : ['--format=esm','card-scenes.js'])]);
     writeFileSync(url,data);
