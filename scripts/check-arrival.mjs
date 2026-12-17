@@ -145,12 +145,16 @@ async function exercise(width, scenario) {
         assert.equal(await page.locator('.habit-item').count(),0);
       }
       if (fast) {
-        // A 1.06s clue + a 2.30s step + 470ms homeward can still be
-        // returning at 3.4s. Wait for that same opening to actually end.
+        // A real hand-off has its own hold, tug and return. Limit the extra
+        // wait to that move and keep the old bound for ordinary openings.
         const step='.application-gallery[data-recess="tiptoe"]';
         if (scenario==='return' && !mobile) await page.waitForSelector(step);
-        await page.waitForSelector('.application-gallery:not([data-cue]):not([data-recess])',
-          {state:'attached',timeout:4400});
+        const done='.application-gallery:not([data-cue]):not([data-recess])';
+        const borrow='.prop-play[data-kind="borrow"]';
+        await page.waitForSelector(done+','+borrow,{state:'attached',timeout:4400});
+        if (await page.locator(borrow).count()) {
+          await page.waitForSelector(done,{state:'attached',timeout:6500});
+        }
         await page.waitForTimeout(500);
       } else await page.waitForTimeout(scenario==='handoff'?2200:1300);
       assert.equal((await cues()).length,1,'only one opening');

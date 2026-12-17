@@ -10,7 +10,7 @@ import { imitate } from './imitation.mjs';
 import { beginHint, recognize } from './anticipation.mjs?v=wishes-19';
 import { foldPlane, invitePlane, pocketPlane, toss } from './flight.mjs?v=stories-23';
 import { nearest, respond } from './perception.mjs?v=world-1';
-import { chooseOpening, createPropMemory, playProp, propPlan } from './props.mjs?v=props-16';
+import { chooseOpening, createPropMemory, playProp, propPlan, propDuration } from './props.mjs?v=props-16';
 import { bodyFrames, interpret, lookFor, mitten, openingScore, showLook } from './card-acting.mjs?v=wishes-19';
 
 const endpoint = 'https://api.xiamimate.com/api/home/cards/plan';
@@ -274,12 +274,19 @@ export function startDirector(gallery, control, rhythm, opening) {
   // Both spontaneous impulses and wishes use the same acting vocabulary.
   // Record only completed performances. Losing focus cancels the clock.
   function play(tracks, duration, prop, gap, vertical) {
+    const proposed = prop && propPlan(prop,tracks[0].actor,tracks[1]?.actor,viewport());
+    const trick = propMemory.start(proposed,performance.now(),propDuration(proposed,duration)) && proposed;
+    duration = propDuration(trick,duration);
     const animate = (el, frames, id = '') => {
       animations.push(el.animate(frames, { duration, id }));
     };
     for (const track of tracks) {
       const { actor: { card, rect, id }, poses, accent } = track;
       const face = card.querySelector('.card-face');
+      if (trick?.kind==='borrow') {
+        lookFor(face);
+        continue;
+      }
       if (!(hover.matches && card.matches(':hover'))) {
         animate(face, bodyFrames(poses, rect, gap, vertical), (wishes.current ? 'wish-' : 'opening-') + id);
       }
@@ -289,10 +296,8 @@ export function startDirector(gallery, control, rhythm, opening) {
         { offset: accent, '--preview': '1' }, { offset: Math.min(1, accent + .21), '--preview': '1' }, { offset: 1, '--preview': '0' },
       ]);
     }
-    const clock = animations.at(-1);
-    const proposed = prop && propPlan(prop,tracks[0].actor,tracks[1]?.actor,viewport());
-    const trick = propMemory.start(proposed,performance.now(),duration) && proposed;
     if (trick) playProp({...trick,source:'wish'}, animate, props, tracks[0].actor.card, tracks[1]?.actor.card);
+    const clock = animations.at(-1);
     current = clock;
     clock.onfinish = () => {
       if (current !== clock) return;
@@ -578,9 +583,11 @@ export function startDirector(gallery, control, rhythm, opening) {
       const ms = Math.round(1680 + Math.random()*620);
       const prop = chance < .69 && chooseOpening(lead, neighbor, view, null, (a,b) => playmates.avoiding(a,b,now));
       const target = prop?.kind === 'show' ? null : neighbor;
-      return consider(lead, target, {kind:'tiptoe', prop:prop?.kind}, at =>
-        takeTrip({kind:'tiptoe', lead, target:target || lead, ms, mood:character(lead.id).nature, source:'local',
-          prop:propMemory.start(prop,at,ms) ? prop : null}, view));
+      return consider(lead, target, {kind:'tiptoe', prop:prop?.kind}, at => {
+        const trick = propMemory.start(prop,at,propDuration(prop,ms)) ? prop : null;
+        takeTrip({kind:'tiptoe', lead, target:target || lead, ms:propDuration(trick,ms),
+          mood:character(lead.id).nature, source:'local', prop:trick}, view);
+      });
     }
     // One card can look up even when nobody is beside it, or when only
     // the top of a cover fits on a short screen. Leave both hit areas put.

@@ -31,10 +31,14 @@ async function visit(width,seed,scenario) {
     await page.goto(url.href,{waitUntil:'commit'});
     const gallery=page.locator('.application-gallery');
     const read=()=>gallery.evaluate(el=>({...el.dataset}));
-    const wait=attr=>page.locator('.application-gallery'+attr).waitFor();
+    // The 430 ms tuck can fall entirely between two locator retries.
+    const wait=attr=>page.waitForFunction(attr=>!!document.querySelector('.application-gallery'+attr),attr);
     async function plane() {
       const replies=()=>page.evaluate(()=>window.results.filter(r=>r.kind==='paper'));
       if (scenario==='wary') {
+        const item=page.locator('.prop-play[data-kind=borrow] .prop-item');
+        await item.waitFor();
+        assert.deepEqual(await item.evaluate(el=>[el.parentNode.dataset.lead,el.parentNode.dataset.owner]),['cards','runner']);
         await wait('[data-cause=guard]');
         const {starter,to}=await read();
         assert.deepEqual([starter,to],['runner','cards']);
@@ -89,7 +93,30 @@ async function visit(width,seed,scenario) {
         await page.locator('[data-echo]').waitFor({state:'detached'});
       }
     }
-    if (['tuck','cancel-fold','wary'].includes(scenario)) await plane();
+    async function interruptTug() {
+      // Use a real point at the moving link. The target must remain usable
+      // even during the short moment when both children grip the toy.
+      await page.waitForFunction(()=>{
+        const motion=document.querySelector('.prop-play[data-kind=borrow] .prop-item')?.getAnimations()[0];
+        return motion && motion.effect.getComputedTiming().progress>=.65;
+      });
+      const point = await page.locator('.walking .card-primary').evaluate(el=>{
+        const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        if (!el.contains(document.elementFromPoint(x,y))) throw Error('link covered');
+        el.addEventListener('click',e=>{
+          window.used=!e.defaultPrevented && e.isTrusted && el.pathname;
+          e.preventDefault();
+        });
+        return {x,y,href:el.pathname};
+      });
+      if(phone) await page.touchscreen.tap(point.x,point.y);
+      else await page.mouse.click(point.x,point.y);
+      await page.locator('.prop-play').waitFor({state:'detached',timeout:1000});
+      assert.equal(await page.evaluate(()=>window.used),point.href);
+      assert.deepEqual(await page.evaluate(()=>window.results.filter(r=>r.kind==='bond')),[]);
+    }
+    if (scenario==='interrupt-tug') await interruptTug();
+    else if (['tuck','cancel-fold','wary'].includes(scenario)) await plane();
     else await echo();
     await page.locator('.scene-control').click();
     await page.waitForTimeout(400);
@@ -101,5 +128,6 @@ async function visit(width,seed,scenario) {
 }
 try {
   await Promise.all([visit(390,3,'encourage'),visit(390,431,'caught'),visit(1440,431,'interrupt'),
-    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,977,'wary')]);
+    visit(1440,1103,'interrupt-tug'),visit(390,977,'interrupt-tug'),
+    visit(390,1430,'tuck'),visit(390,1430,'cancel-fold'),visit(390,8453,'wary')]);
 } finally {await browser.close();}

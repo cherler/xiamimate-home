@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cardIds } from '../director/roster.mjs';
 import { character } from '../assets/characters.mjs';
-import { propPlan, propFrames, propIcon, chooseOpening, createPropMemory } from '../assets/props.mjs';
+import { propPlan, propFrames, propDuration, propIcon, chooseOpening, createPropMemory } from '../assets/props.mjs';
 
 const view = { width: 1366, height: 850, gap: 20 };
 function seat(id, x, y, width = 390, height = 250) {
@@ -82,4 +82,37 @@ test('a missing, distant or clipped peer cannot lend an item, and solo shows rem
   assert.equal(propPlan('script',a,b,view),null);
   assert.equal(chooseOpening(a,b,view,{lead:'cards',partner:'chess',prop:'borrow'}).source,'minimax');
   assert.equal(chooseOpening(a,b,view,{lead:'cards',partner:'runner',prop:'borrow'}).source,'local');
+});
+
+test('L24: the prize stays legible from its owner to a sustained hold, a shared tug and a return', () => {
+  const phone = {width:390,height:844,gap:14};
+  const high=seat('runner',16,110,358), low=seat('cards',16,374,358);
+  for (const [lead,owner,screen] of [[low,high,phone],[high,low,phone],[a,b,view],[b,a,view]]) {
+    const plan=propPlan('borrow',lead,owner,screen);
+    const {item,hand,answer}=propFrames(plan);
+    const duration=propDuration(plan,1680);
+    assert.ok(duration>=4900 && duration<=5600);
+    const axis=plan.vertical?'y':'x', dir=Math.sign(plan.b[axis]-plan.a[axis]);
+    const held=item.filter(p=>Math.abs(p[axis]-plan.a[axis])<62 && p.scale>=plan.size);
+    assert.ok((held.at(-1).offset-held[0].offset)*duration>=1300);
+    const tug=[];
+    for (const p of item.filter(p=>p.offset>=.1 && p.offset<=.92)) {
+      assert.ok(p.scale>=plan.size*.94, 'keep the silhouette in flight');
+      const hands=[hand,answer].map(track=>track.find(f=>f.offset===p.offset && f.contact));
+      if (p.offset>=.2 && p.offset<.9) assert.ok(hands.some(Boolean),'no loose frames');
+      for (const h of hands.filter(Boolean)) {
+        const reach=Math.hypot(p.x-h.x,p.y-h.y)/plan.size;
+        assert.ok(reach>=22 && reach<=37);
+      }
+      if (hands.every(Boolean)) {
+        assert.ok((hands[1][axis]-hands[0][axis])*dir>40*plan.size);
+        tug.push(p.offset);
+      }
+    }
+    assert.ok((tug.at(-1)-tug[0])*duration>=350);
+    assert.ok(answer.find(f=>f.contact).offset>held[0].offset);
+    assert.ok(item.some(p=>p.offset>=.88 && p.scale>=plan.size && Math.abs(p[axis]-plan.b[axis])<50));
+    for (const kind of ['tease','show']) assert.equal(propDuration({...plan,kind},1680),1680);
+    assert.equal(propDuration(null,1680),1680);
+  }
 });

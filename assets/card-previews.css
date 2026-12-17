@@ -774,6 +774,18 @@
 }
 .prop-play > .prop-answer { color: #36d5be; }
 .prop-answer svg { scale: -1 1; }
+.prop-play[data-kind="borrow"] :is(.prop-hand, .prop-answer) svg { fill: currentColor; }
+.prop-play[data-kind="borrow"] :is(.prop-hand, .prop-answer) path:last-child { fill: #fff8e8; }
+.prop-play[data-kind="borrow"] .prop-item {
+  filter: drop-shadow(0 0 1px #fff8e8) drop-shadow(0 3px 4px #07131fe6);
+}
+.prop-play > .prop-sleeve {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .prop-gleam { position: absolute; inset: -10%; opacity: 0; }
 .walking-limbs, .walking-limbs * { position: absolute; pointer-events: none; }
 .walking-limbs { inset: 0; z-index: 1; filter: drop-shadow(0 1px 1px #06152230); }

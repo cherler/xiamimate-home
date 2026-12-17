@@ -2,7 +2,15 @@ import { neighborGap } from './staging.mjs?v=paper-1';
 import { propIcon } from './prop-art.mjs?v=props-16';
 import { character } from './characters.mjs?v=props-16';
 
+import { borrowFrames, borrowLooks, sleeve } from './borrowing.mjs';
+
 export { propIcon };
+
+// Only a real hand-off gets more time. Keep the child's original pace
+// within a narrow range, including when a longer wish proposed the move.
+export function propDuration(plan,ms) {
+  return plan?.kind==='borrow' ? Math.min(5550,Math.max(5100,ms+3400)) : ms;
+}
 const point = (p,dx,dy) => ({x:p.x+dx,y:p.y+dy});
 const pocket = r => ({ x: r.right - r.width * .155, y: r.top + r.height * .54 });
 
@@ -63,89 +71,60 @@ export function chooseOpening(lead, peer, view, cue, avoiding, random = Math.ran
 
 // Use the upper rim to cross a row, the illustration side to cross a column.
 // All three tracks are sampled once. No layout reads during flight.
-export function propFrames({kind, a, b, size:s, vertical, roof}) {
+export function propFrames(plan) {
+  if (plan.kind==='borrow') return borrowFrames(plan);
+  const {kind,a,b,size:s,vertical,roof}=plan;
   const item = [], hand = [], answer = [];
   const side = vertical ? 1 : Math.sign(b.x-a.x) || 1;
   const peak = p => point(p,-5*s,-38*s);
   const grip = (p,dir) => point(p,19*s*dir,22*s);
   const pose = (frames,offset,p,scale=1,angle=0) =>
     frames.push({offset,x:p.x,y:p.y,scale:scale*s,angle:angle*side});
-  function cross(frames,from,to,start,stop,angle,held=false) {
+  function cross(frames,from,to,start,stop,angle) {
     for (let i=1; i<16; i++) {
       const u = i/16, t = u*u*(3-2*u), arc = Math.sin(u*Math.PI);
       const level = from.y+(to.y-from.y)*t;
       const x = from.x+(to.x-from.x)*t + (vertical ? 11*s*arc : 0);
       const y = vertical ? level : level+(roof-level)*Math.min(1,arc*1.55);
-      pose(frames,start+(stop-start)*u, {x,y:y+(held ? 13*s : 0)},
+      pose(frames,start+(stop-start)*u, {x,y},
         (frames===item ? 1-.44*arc : .82-.14*arc),angle*arc);
       frames.at(-1).linear = true;
     }
   }
-  const src = kind==='borrow' ? b : a;
   const A = peak(a), B = peak(b);
-  const first = kind==='borrow' ? .18 : .08;
-  pose(item,0,src,0);
-  pose(item,first,src,0,-18);
+  pose(item,0,a,0);
+  pose(item,.08,a,0,-18);
   pose(hand,0,a,0);
   pose(hand,.066,grip(a,side),.88,10);
-  if (kind==='borrow') {
-    // Empty glove first. The owner waits until the thief is admiring the
-    // prize, then reaches in and pulls it back in a single quick motion.
-    cross(hand,A,b,.066,.18,25);
-    pose(hand,.18,grip(b,side),1,15);
-    pose(item,.295,B,1.08,6);
-    pose(hand,.295,grip(B,side),1,21);
-    cross(item,B,A,.295,.47,-53);
-    cross(hand,B,A,.295,.47,-23,true);
-    pose(item,.47,A,1.05,-12);
-    pose(hand,.47,grip(A,side),1,-10);
-    pose(item,.56,point(A,-6*s,-9*s),1.22,15);
-    pose(hand,.56,grip(A,side),1,12);
-    pose(item,.675,A,1.04,-6);
-    pose(hand,.675,grip(A,side),1,8);
-    pose(answer,.49,b,0);
-    pose(answer,.55,grip(B,-side),1,-18);
-    cross(answer,B,A,.55,.665,-24);
-    pose(answer,.665,grip(A,-side),1.16,-16);
-    pose(hand,.73,point(A,-22*s*side,21*s),1,38);
-    pose(hand,.85,a,0);
-    cross(item,A,B,.675,.833,56);
-    cross(answer,A,B,.675,.833,25,true);
-    pose(item,.833,B,1.15,9);
-    pose(answer,.833,grip(B,-side),1.05,-14);
-    pose(item,.9,B,.93,-5);
-    pose(answer,.96,b,0);
+  pose(item,.225,A,1.04,9);
+  pose(hand,.225,grip(A,side),1,15);
+  if (kind==='tease') {
+    pose(item,.34,point(A,-12*s*side,8*s),.95,-22);
+    pose(hand,.34,grip(A,side),.96,-26);
+    pose(hand,.41,point(A,22*s*side,0),1.12,47);
+    cross(item,A,B,.34,.549,88);
+    pose(item,.549,B,.92,13);
+    pose(answer,.42,b,0);
+    pose(answer,.52,grip(B,-side),.95,-18);
+    pose(answer,.569,point(B,-16*s*side,-5*s),1.18,-58);
+    pose(answer,.69,b,0);
+    pose(hand,.55,a,.65,0);
+    cross(item,B,A,.549,.754,-110);
+    pose(item,.754,A,1.02,-13);
+    pose(hand,.754,grip(A,side),1,-17);
   } else {
-    pose(item,.225,A,1.04,9);
-    pose(hand,.225,grip(A,side),1,15);
-    if (kind==='tease') {
-      pose(item,.34,point(A,-12*s*side,8*s),.95,-22);
-      pose(hand,.34,grip(A,side),.96,-26);
-      pose(hand,.41,point(A,22*s*side,0),1.12,47);
-      cross(item,A,B,.34,.549,88);
-      pose(item,.549,B,.92,13);
-      pose(answer,.42,b,0);
-      pose(answer,.52,grip(B,-side),.95,-18);
-      pose(answer,.569,point(B,-16*s*side,-5*s),1.18,-58);
-      pose(answer,.69,b,0);
-      pose(hand,.55,a,.65,0);
-      cross(item,B,A,.549,.754,-110);
-      pose(item,.754,A,1.02,-13);
-      pose(hand,.754,grip(A,side),1,-17);
-    } else {
-      pose(item,.32,point(A,0,8*s),.96,-7);
-      pose(hand,.32,grip(A,side),1.06,-6);
-      pose(item,.49,point(A,0,-12*s),1.25,-9);
-      pose(hand,.49,grip(A,side),.86,16);
-      pose(item,.64,point(A,-2*s,-6*s),1.18,15);
-      pose(hand,.7,grip(A,side),1,8);
-    }
-    pose(item,.835,A,1,4);
-    pose(hand,.85,grip(A,side),1,8);
-    pose(hand,.98,a,0);
+    pose(item,.32,point(A,0,8*s),.96,-7);
+    pose(hand,.32,grip(A,side),1.06,-6);
+    pose(item,.49,point(A,0,-12*s),1.25,-9);
+    pose(hand,.49,grip(A,side),.86,16);
+    pose(item,.64,point(A,-2*s,-6*s),1.18,15);
+    pose(hand,.7,grip(A,side),1,8);
   }
-  pose(item,.977,src,0,28);
-  pose(item,1,src,0);
+  pose(item,.835,A,1,4);
+  pose(hand,.85,grip(A,side),1,8);
+  pose(hand,.98,a,0);
+  pose(item,.977,a,0,28);
+  pose(item,1,a,0);
   return {item,hand,answer};
 }
 
@@ -176,10 +155,10 @@ const flourish = {
 const translate = ({x,y,angle,scale}) =>
   'translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg) scale('+scale+')';
 
-// A borrower checks the owner before looking down at the prize. The owner
-// notices a moment later and follows the object back to the pocket.
 function follow(plan, run, lead, peer) {
   const {a,b,kind,vertical} = plan;
+  if (kind==='borrow') return borrowLooks(plan,run,lead,peer);
+  if (kind==='show') return;
   const side = vertical ? Math.sign(b.y-a.y) : Math.sign(b.x-a.x);
   const look = (card,beats) => {
     const pupils = card?.querySelector('.glance-pupils');
@@ -188,17 +167,10 @@ function follow(plan, run, lead, peer) {
       translate: !dir ? '0px 4px' : vertical ? '0px '+(side*dir*4)+'px' : (side*dir*5)+'px 1px',
     })), 'prop-gaze');
   };
-  if (kind==='borrow') {
-    look(lead,[[0,1],[.34,1],[.48,0],[.59,0],[.66,1],[.91,1]]);
-    look(peer,[[0,0],[.39,0],[.465,-1],[.68,-1],[.83,0],[1,0]]);
-  } else if (kind==='tease') {
-    look(lead,[[0,0],[.27,0],[.39,1],[.64,1],[.76,0],[1,0]]);
-    look(peer,[[0,-1],[.45,-1],[.54,0],[.64,-1],[1,-1]]);
-  }
-  const eyes = peer?.querySelector('.card-glance');
-  if (kind==='show' || !eyes) return;
-  const y = kind==='borrow' ? -9 : 8;
-  const t = kind==='borrow' ? .48 : .55;
+  look(lead,[[0,0],[.27,0],[.39,1],[.64,1],[.76,0],[1,0]]);
+  look(peer,[[0,-1],[.45,-1],[.54,0],[.64,-1],[1,-1]]);
+  const eyes = peer.querySelector('.card-glance');
+  const y = 8, t = .55;
   run(eyes,[{offset:0,translate:'0 0'},{offset:t-.055,translate:'0 0'},
     {offset:t,translate:'0 '+y+'px'},{offset:t+.12,translate:'0 0'}], 'prop-flinch');
 }
@@ -229,14 +201,26 @@ export function playProp(plan, run, extras, lead, peer) {
   const borrowing = kind === 'borrow', own = borrowing ? b : a;
   const rim = add('pocket','');
   const ring = (offset,scale) => ({offset, transform:translate({...own,angle:-5,scale:scale*s})});
-  const start = borrowing ? .18 : .08;
-  run(rim,[ring(0,0),ring(start-.04,0),ring(start+.025,1.05),ring(start+.18,0),
-    ring(.82,0),ring(.95,.98),ring(1,0)],'prop-pocket');
+  if (borrowing) {
+    // The same object was already visible in the waking gesture. Transfer
+    // it in this paint rather than fading one copy out and popping up two.
+    const cue = peer.querySelector('.habit-item');
+    if (cue && !['steam','sigh','rustle','windup','listen','scan'].includes(cue.dataset.habit)) {
+      const r=cue.getBoundingClientRect();
+      Object.assign(item[0],{x:r.left+r.width/2,y:r.top+r.height/2,scale:r.width/72});
+      cue.style.display='none';
+    }
+    sleeve(root,plan,a,hand,'#ffbf43',run);
+    sleeve(root,plan,b,answer,'#36d5be',run);
+  }
+  run(rim,borrowing ? [ring(0,0),ring(.18,0),ring(.25,.9),ring(.36,.9),ring(.465,0),
+    ring(.852,0),ring(.96,.98),ring(1,0)] :
+    [ring(0,0),ring(.04,0),ring(.105,1.05),ring(.26,0),ring(.82,0),ring(.95,.98),ring(1,0)],'prop-pocket');
   const toy = move('item',propIcon(owner),item);
-  const at = kind==='tease' ? .26 : .56;
+  const at = borrowing ? .383 : kind==='tease' ? .26 : .56;
   const turn = flourish[owner];
   const times = kind==='show' ? [.24,.42,.53,.66,.8] : [at-.108,at-.058,at,at+.056,at+.105];
-  run(toy.firstElementChild,['none',...turn,'none'].map((transform,i)=>({offset:times[i],transform})), 'prop-'+owner);
+  if (!borrowing) run(toy.firstElementChild,['none',...turn,'none'].map((transform,i)=>({offset:times[i],transform})), 'prop-'+owner);
   if (owner==='chaoshengli') run(toy.firstElementChild,item.map(p=>({offset:p.offset,rotate:(-p.angle)+'deg'})));
   const sparkle = add('gleam',blink);
   toy.append(sparkle);
@@ -246,7 +230,7 @@ export function playProp(plan, run, extras, lead, peer) {
   if (answer.length) {
     move('answer',glove,answer);
     const pop = add('surprise',surprise);
-    const hit = borrowing ? .48 : .54;
+    const hit = borrowing ? .50 : .54;
     const react = (offset,scale) => ({offset,transform:translate({x:b.x-40*s,y:b.y-77*s,scale:scale*s,angle:-10})});
     run(pop,[react(0,0),react(hit-.05,0),react(hit+.02,1.08),react(hit+.13,0),react(1,0)]);
   }

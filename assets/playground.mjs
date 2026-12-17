@@ -497,7 +497,8 @@ export function performTrip(plan, view, lookFor, done, consult) {
       continue;
     }
     if (actor.card) {
-      expression(actor.card, direction, true, lookFor, run);
+      if (plan.prop?.kind==='borrow') lookFor(actor.card.querySelector('.card-face'));
+      else expression(actor.card, direction, true, lookFor, run);
       if (kind !== 'tiptoe') {
         for (const text of actor.card.querySelectorAll('.card-description, .card-copy .card-note, .card-type')) {
           track(text, next => next.frames.map(f => ({ offset: f.offset, opacity: f.scale < .72 ? 0 : 1 })));
@@ -533,7 +534,8 @@ export function performTrip(plan, view, lookFor, done, consult) {
   } else if (plan.kind === 'chase') {
     expression(plan.target.card, -moves[0].direction, false, lookFor, listen);
   } else if (plan.target.card && !moves.some(m => m.actor.card === plan.target.card)) {
-    expression(plan.target.card, moves[0].direction, false, lookFor, listen);
+    if (plan.prop?.kind==='borrow') lookFor(plan.target.card.querySelector('.card-face'));
+    else expression(plan.target.card, moves[0].direction, false, lookFor, listen);
   } else if (plan.target.node) {
     const mark = plan.target.node.querySelector('img, svg, .gallery-filter span');
     if (mark) listen(mark, [{ offset: .43, rotate: '0deg' }, { offset: .56, rotate: '14deg', scale: '1.24' },
